@@ -20,6 +20,7 @@ import {
   FileText,
   Database,
   ChevronRight,
+  ChevronLeft,
   Menu,
   X
 } from "lucide-react";
@@ -96,6 +97,7 @@ const MENU_CATEGORIES: MenuCategory[] = [
 export default function ConfiguracoesPage() {
   const [activeTab, setActiveTab] = useState<TabId>("dashboard");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const renderActiveTab = () => {
     switch (activeTab) {
@@ -155,14 +157,28 @@ export default function ConfiguracoesPage() {
 
         {/* Sidebar de Navegação */}
         <div className={cn(
-          "w-full lg:w-72 flex-shrink-0 flex flex-col gap-6",
+          "flex-shrink-0 flex flex-col gap-6 transition-all duration-300 relative",
+          isSidebarCollapsed ? "w-20" : "w-full lg:w-72",
           isMobileMenuOpen ? "flex" : "hidden lg:flex"
         )}>
+          {/* Botão de recolher/expandir (apenas desktop) */}
+          <div className="hidden lg:flex items-center justify-end mb-2 px-2">
+            <button 
+              onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+              className="p-1.5 hover:bg-superficie rounded-lg text-texto-secundario hover:text-texto transition-colors border border-transparent hover:border-madeira/50"
+              title={isSidebarCollapsed ? "Expandir menu" : "Recolher menu"}
+            >
+              {isSidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+          </div>
+
           {MENU_CATEGORIES.map((category, idx) => (
             <div key={idx} className="flex flex-col gap-1">
-              <h3 className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-2">
-                {category.title}
-              </h3>
+              {!isSidebarCollapsed && (
+                <h3 className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-2">
+                  {category.title}
+                </h3>
+              )}
               {category.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
@@ -174,18 +190,20 @@ export default function ConfiguracoesPage() {
                       setActiveTab(item.id);
                       setIsMobileMenuOpen(false);
                     }}
+                    title={isSidebarCollapsed ? item.label : undefined}
                     className={cn(
-                      "flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-all text-left w-full group",
+                      "flex items-center justify-between py-2.5 rounded-lg text-sm transition-all text-left w-full group",
+                      isSidebarCollapsed ? "px-0 justify-center" : "px-3",
                       isActive
                         ? "bg-superficie-elevada border border-madeira-clara text-brasa shadow-sm font-bold"
                         : "text-texto hover:bg-superficie-elevada font-medium border border-transparent"
                     )}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className={cn("flex items-center", isSidebarCollapsed ? "justify-center w-full" : "gap-3")}>
                       <Icon className={cn("w-4 h-4", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
-                      <span>{item.label}</span>
+                      {!isSidebarCollapsed && <span>{item.label}</span>}
                     </div>
-                    {isActive && <ChevronRight className="w-4 h-4 text-brasa" />}
+                    {!isSidebarCollapsed && isActive && <ChevronRight className="w-4 h-4 text-brasa" />}
                   </button>
                 );
               })}

@@ -1,17 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { FileText, Search, Filter } from "lucide-react";
 
 export function LogsTab() {
-  const logs = [
-    { id: 1, date: "26/08/2026", time: "19:45:12", user: "Gabriel Ramos", action: "Criou novo lote", module: "Lotes", details: "Lote LOT-0043 (Eucalipto Urograndis)" },
-    { id: 2, date: "26/08/2026", time: "18:22:05", user: "Sistema Automático", action: "Alerta de temperatura", module: "Monitoramento", details: "Forno 02 excedeu 450°C" },
-    { id: 3, date: "26/08/2026", time: "14:10:00", user: "Carlos Silva", action: "Iniciou carbonização", module: "Fornos", details: "Forno 05 alterado para Produzindo" },
-    { id: 4, date: "25/08/2026", time: "09:05:33", user: "Gabriel Ramos", action: "Alterou configurações", module: "Segurança", details: "Ativou backup automático" },
-    { id: 5, date: "25/08/2026", time: "08:00:11", user: "Ana Paula", action: "Login realizado", module: "Autenticação", details: "IP 192.168.1.100" },
-  ];
-
+  const [logs] = useState<any[]>([]);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
@@ -46,22 +40,30 @@ export function LogsTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/30">
-              {logs.map((log) => (
-                <tr key={log.id} className="hover:bg-fundo/20 transition-colors">
-                  <td className="px-4 py-3">
-                    <span className="text-sm font-semibold text-texto block">{log.date}</span>
-                    <span className="text-xs text-texto-secundario">{log.time}</span>
+              {logs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-texto-secundario">
+                    Nenhum log registrado no momento.
                   </td>
-                  <td className="px-4 py-3 text-sm font-medium text-texto">{log.user}</td>
-                  <td className="px-4 py-3 text-sm text-texto">{log.action}</td>
-                  <td className="px-4 py-3">
-                    <span className="text-[10px] font-bold text-brasa bg-brasa/10 px-2 py-1 rounded border border-brasa/20 uppercase tracking-wider">
-                      {log.module}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-texto-secundario">{log.details}</td>
                 </tr>
-              ))}
+              ) : (
+                logs.map((log) => (
+                  <tr key={log.id} className="hover:bg-fundo/20 transition-colors">
+                    <td className="px-4 py-3">
+                      <span className="text-sm font-semibold text-texto block">{log.date}</span>
+                      <span className="text-xs text-texto-secundario">{log.time}</span>
+                    </td>
+                    <td className="px-4 py-3 text-sm font-medium text-texto">{log.user}</td>
+                    <td className="px-4 py-3 text-sm text-texto">{log.action}</td>
+                    <td className="px-4 py-3">
+                      <span className="text-[10px] font-bold text-brasa bg-brasa/10 px-2 py-1 rounded border border-brasa/20 uppercase tracking-wider">
+                        {log.module}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-texto-secundario">{log.details}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
