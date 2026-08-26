@@ -1,290 +1,211 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { PageHeader } from "@/components/shared/page-header";
-import {
-  Settings,
-  Bell,
-  Shield,
-  User,
-  Database,
-  CheckCircle2,
-  KeyRound,
-  Lock,
-  Globe,
-  Radio,
-  Save
-} from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  LayoutDashboard,
+  Building,
+  Users,
+  TrendingUp,
+  Flame,
+  TreePine,
+  Truck,
+  BellRing,
+  Map,
+  Palette,
+  Plug,
+  ShieldCheck,
+  FileText,
+  Database,
+  ChevronRight,
+  Menu,
+  X
+} from "lucide-react";
+
+// Importando todos os componentes das abas
+import { DashboardTab } from "@/components/configuracoes/dashboard-tab";
+import { GeralTab } from "@/components/configuracoes/geral-tab";
+import { UsuariosTab } from "@/components/configuracoes/usuarios-tab";
+import { FornosTab } from "@/components/configuracoes/fornos-tab";
+import { MadeiraTab } from "@/components/configuracoes/madeira-tab";
+import { FornecedoresTab } from "@/components/configuracoes/fornecedores-tab";
+import { AlertasTab } from "@/components/configuracoes/alertas-tab";
+import { SegurancaTab } from "@/components/configuracoes/seguranca-tab";
+import { LogsTab } from "@/components/configuracoes/logs-tab";
+import { MapaTab } from "@/components/configuracoes/mapa-tab";
+import { PersonalizacaoTab } from "@/components/configuracoes/personalizacao-tab";
+import { IntegracoesTab } from "@/components/configuracoes/integracoes-tab";
+import { ProducaoTab } from "@/components/configuracoes/producao-tab";
+import { BancoDadosTab } from "@/components/configuracoes/banco-dados-tab";
+
+type TabId = 
+  | "dashboard" | "geral" | "usuarios" | "producao" 
+  | "fornos" | "madeira" | "fornecedores" 
+  | "alertas" | "mapa" | "personalizacao" 
+  | "integracoes" | "seguranca" | "logs" | "bancodados";
+
+interface MenuCategory {
+  title: string;
+  items: { id: TabId; label: string; icon: any }[];
+}
+
+const MENU_CATEGORIES: MenuCategory[] = [
+  {
+    title: "Painel Principal",
+    items: [
+      { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    ]
+  },
+  {
+    title: "Administração",
+    items: [
+      { id: "geral", label: "Geral", icon: Building },
+      { id: "usuarios", label: "Gestão de Usuários", icon: Users },
+      { id: "producao", label: "Metas e Produção", icon: TrendingUp },
+    ]
+  },
+  {
+    title: "Cadastros Base",
+    items: [
+      { id: "fornos", label: "Parâmetros dos Fornos", icon: Flame },
+      { id: "madeira", label: "Tipos de Madeira", icon: TreePine },
+      { id: "fornecedores", label: "Fornecedores", icon: Truck },
+    ]
+  },
+  {
+    title: "Sistema & Visual",
+    items: [
+      { id: "alertas", label: "Central de Alertas", icon: BellRing },
+      { id: "mapa", label: "Configuração do Mapa", icon: Map },
+      { id: "personalizacao", label: "Personalização", icon: Palette },
+    ]
+  },
+  {
+    title: "Segurança & Dados",
+    items: [
+      { id: "integracoes", label: "Integrações (APIs)", icon: Plug },
+      { id: "seguranca", label: "Segurança & Backup", icon: ShieldCheck },
+      { id: "logs", label: "Logs e Auditoria", icon: FileText },
+      { id: "bancodados", label: "Banco de Dados", icon: Database },
+    ]
+  }
+];
 
 export default function ConfiguracoesPage() {
-  const [activeTab, setActiveTab] = useState<"profile" | "notifications" | "security" | "integrations">("profile");
-  const [savedMessage, setSavedMessage] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabId>("dashboard");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Notification toggles
-  const [notifyTempAlert, setNotifyTempAlert] = useState(true);
-  const [notifyCoolingDone, setNotifyCoolingDone] = useState(true);
-  const [notifyBatchCompleted, setNotifyBatchCompleted] = useState(true);
-  const [notifyDailyReport, setNotifyDailyReport] = useState(false);
+  const renderActiveTab = () => {
+    switch (activeTab) {
+      case "dashboard": return <DashboardTab />;
+      case "geral": return <GeralTab />;
+      case "usuarios": return <UsuariosTab />;
+      case "producao": return <ProducaoTab />;
+      case "fornos": return <FornosTab />;
+      case "madeira": return <MadeiraTab />;
+      case "fornecedores": return <FornecedoresTab />;
+      case "alertas": return <AlertasTab />;
+      case "mapa": return <MapaTab />;
+      case "personalizacao": return <PersonalizacaoTab />;
+      case "integracoes": return <IntegracoesTab />;
+      case "seguranca": return <SegurancaTab />;
+      case "logs": return <LogsTab />;
+      case "bancodados": return <BancoDadosTab />;
+      default: return <DashboardTab />;
+    }
+  };
 
-  // Security
-  const [twoFactor, setTwoFactor] = useState(true);
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavedMessage(true);
-    setTimeout(() => setSavedMessage(false), 3000);
+  const getActiveTabLabel = () => {
+    for (const category of MENU_CATEGORIES) {
+      const item = category.items.find(i => i.id === activeTab);
+      if (item) return item.label;
+    }
+    return "Configurações";
   };
 
   return (
     <motion.div
-      className="flex flex-col gap-8 pb-12"
+      className="flex flex-col gap-6 pb-12"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
       <PageHeader
-        title="Configurações da Plataforma"
-        description="Gerencie perfil, preferências de alerta térmico, credenciais de telemetria e segurança."
+        title="Centro Administrativo"
+        description="Gerencie todos os aspectos do CarvoTrack: usuários, produção, cadastros e segurança em um só lugar."
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Menu Lateral */}
-        <div className="col-span-1 flex flex-col gap-2">
-          {[
-            { id: "profile", label: "Perfil e Conta", icon: User },
-            { id: "notifications", label: "Alertas & Notificações", icon: Bell },
-            { id: "security", label: "Segurança & 2FA", icon: Shield },
-            { id: "integrations", label: "Integrações & Sensores", icon: Database },
-          ].map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id as typeof activeTab)}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left",
-                  isActive
-                    ? "bg-superficie-elevada border border-madeira-clara text-brasa shadow-sm"
-                    : "text-texto-secundario hover:bg-superficie-elevada hover:text-texto"
-                )}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+      <div className="flex flex-col lg:flex-row gap-8">
+        
+        {/* Toggle Menu Mobile */}
+        <div className="lg:hidden">
+          <button 
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="flex items-center justify-between w-full bg-superficie rounded-xl border border-madeira/50 p-4 shadow-sm"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-texto-secundario">Navegando em:</span>
+              <span className="text-sm font-bold text-brasa">{getActiveTabLabel()}</span>
+            </div>
+            {isMobileMenuOpen ? <X className="w-5 h-5 text-texto" /> : <Menu className="w-5 h-5 text-texto" />}
+          </button>
         </div>
 
-        {/* Tab Content */}
-        <div className="col-span-1 lg:col-span-3 bg-superficie rounded-2xl border border-madeira/50 p-6 lg:p-8 shadow-xl">
-          {savedMessage && (
-            <div className="mb-6 p-4 rounded-xl bg-verde-ambiental/10 border border-verde-ambiental/30 text-verde-ambiental text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" />
-              Configurações salvas e sincronizadas com sucesso!
-            </div>
-          )}
-
-          {activeTab === "profile" && (
-            <form onSubmit={handleSave} className="flex flex-col gap-6">
-              <div>
-                <h2 className="text-lg font-bold text-texto">Informações Pessoais</h2>
-                <p className="text-xs text-texto-secundario mt-0.5">Dados de identificação e contato corporativo.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">Nome Completo</label>
-                  <input type="text" defaultValue="Gabri" className="bg-fundo border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors" />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">E-mail Corporativo</label>
-                  <input type="email" defaultValue="gabri@carvotrack.com" className="bg-fundo border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">Unidade Industrial</label>
-                  <input type="text" defaultValue="Unidade Matriz — Curvelo/MG" disabled className="bg-fundo/50 border border-madeira/30 rounded-xl px-4 py-2.5 text-sm text-texto-secundario cursor-not-allowed" />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">Nível de Permissão</label>
-                  <input type="text" defaultValue="Super Administrador (Acesso Total)" disabled className="bg-fundo/50 border border-madeira/30 rounded-xl px-4 py-2.5 text-sm text-texto-secundario cursor-not-allowed" />
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-madeira/30 flex justify-end">
-                <button type="submit" className="inline-flex items-center gap-2 px-6 py-2.5 bg-brasa text-fundo font-bold text-sm rounded-xl hover:bg-brasa/90 transition-all shadow-md">
-                  <Save className="w-4 h-4" />
-                  Salvar Alterações
-                </button>
-              </div>
-            </form>
-          )}
-
-          {activeTab === "notifications" && (
-            <div className="flex flex-col gap-6">
-              <div>
-                <h2 className="text-lg font-bold text-texto">Regras de Alerta & Telemetria</h2>
-                <p className="text-xs text-texto-secundario mt-0.5">Defina quando o sistema deve disparar avisos sonoros e notificações por e-mail/SMS.</p>
-              </div>
-
-              <div className="divide-y divide-madeira/30">
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-texto">Alerta de Sobreaquecimento (&gt; 460°C)</h3>
-                    <p className="text-xs text-texto-secundario">Disparo instantâneo se algum forno ultrapassar a faixa ideal de pirólise.</p>
-                  </div>
+        {/* Sidebar de Navegação */}
+        <div className={cn(
+          "w-full lg:w-72 flex-shrink-0 flex flex-col gap-6",
+          isMobileMenuOpen ? "flex" : "hidden lg:flex"
+        )}>
+          {MENU_CATEGORIES.map((category, idx) => (
+            <div key={idx} className="flex flex-col gap-1">
+              <h3 className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-2">
+                {category.title}
+              </h3>
+              {category.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                
+                return (
                   <button
-                    type="button"
-                    onClick={() => setNotifyTempAlert(!notifyTempAlert)}
+                    key={item.id}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setIsMobileMenuOpen(false);
+                    }}
                     className={cn(
-                      "w-12 h-6 rounded-full p-1 transition-colors relative",
-                      notifyTempAlert ? "bg-brasa" : "bg-superficie-elevada border border-madeira/50"
+                      "flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-all text-left w-full group",
+                      isActive
+                        ? "bg-superficie-elevada border border-madeira-clara text-brasa shadow-sm font-bold"
+                        : "text-texto hover:bg-superficie-elevada font-medium border border-transparent"
                     )}
                   >
-                    <div className={cn("w-4 h-4 rounded-full bg-white transition-transform", notifyTempAlert ? "translate-x-6" : "translate-x-0")} />
-                  </button>
-                </div>
-
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-texto">Aviso de Fim de Resfriamento (&lt; 60°C)</h3>
-                    <p className="text-xs text-texto-secundario">Notifica a equipe de pátio que o forno está liberado para abertura e descarga.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setNotifyCoolingDone(!notifyCoolingDone)}
-                    className={cn(
-                      "w-12 h-6 rounded-full p-1 transition-colors relative",
-                      notifyCoolingDone ? "bg-brasa" : "bg-superficie-elevada border border-madeira/50"
-                    )}
-                  >
-                    <div className={cn("w-4 h-4 rounded-full bg-white transition-transform", notifyCoolingDone ? "translate-x-6" : "translate-x-0")} />
-                  </button>
-                </div>
-
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-texto">Conclusão de Lote de Balança</h3>
-                    <p className="text-xs text-texto-secundario">Emite romaneio e envia resumo de rendimento gravimétrico para a gerência.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setNotifyBatchCompleted(!notifyBatchCompleted)}
-                    className={cn(
-                      "w-12 h-6 rounded-full p-1 transition-colors relative",
-                      notifyBatchCompleted ? "bg-brasa" : "bg-superficie-elevada border border-madeira/50"
-                    )}
-                  >
-                    <div className={cn("w-4 h-4 rounded-full bg-white transition-transform", notifyBatchCompleted ? "translate-x-6" : "translate-x-0")} />
-                  </button>
-                </div>
-
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-texto">Resumo Executivo Diário por E-mail</h3>
-                    <p className="text-xs text-texto-secundario">Envia relatório matinal consolidado às 06:00 com a produção das últimas 24 horas.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setNotifyDailyReport(!notifyDailyReport)}
-                    className={cn(
-                      "w-12 h-6 rounded-full p-1 transition-colors relative",
-                      notifyDailyReport ? "bg-brasa" : "bg-superficie-elevada border border-madeira/50"
-                    )}
-                  >
-                    <div className={cn("w-4 h-4 rounded-full bg-white transition-transform", notifyDailyReport ? "translate-x-6" : "translate-x-0")} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "security" && (
-            <div className="flex flex-col gap-6">
-              <div>
-                <h2 className="text-lg font-bold text-texto">Segurança & Autenticação</h2>
-                <p className="text-xs text-texto-secundario mt-0.5">Proteja os registros de produção e dados operacionais da empresa.</p>
-              </div>
-
-              <div className="p-5 rounded-xl bg-superficie-elevada/60 border border-madeira/30 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-lg bg-verde-ambiental/10 border border-verde-ambiental/30 text-verde-ambiental">
-                    <KeyRound className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-texto">Autenticação em Duas Etapas (2FA)</h3>
-                    <p className="text-xs text-texto-secundario">Protege o acesso com aplicativo autenticador (Google Authenticator / Authy).</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setTwoFactor(!twoFactor)}
-                  className={cn(
-                    "px-4 py-2 rounded-xl text-xs font-bold transition-all",
-                    twoFactor ? "bg-verde-ambiental/20 text-verde-ambiental border border-verde-ambiental/40" : "bg-brasa text-fundo"
-                  )}
-                >
-                  {twoFactor ? "2FA Ativado" : "Ativar 2FA"}
-                </button>
-              </div>
-
-              <div className="p-5 rounded-xl bg-superficie-elevada/60 border border-madeira/30 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-lg bg-ambar/10 border border-ambar/30 text-ambar">
-                    <Lock className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-texto">Trocar Senha de Acesso</h3>
-                    <p className="text-xs text-texto-secundario">Última alteração realizada há 45 dias.</p>
-                  </div>
-                </div>
-                <button className="px-4 py-2 rounded-xl bg-superficie hover:bg-superficie-elevada border border-madeira/50 text-xs font-bold text-texto transition-all">
-                  Alterar Senha
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "integrations" && (
-            <div className="flex flex-col gap-6">
-              <div>
-                <h2 className="text-lg font-bold text-texto">Concentrador IoT & Sensores de Pátio</h2>
-                <p className="text-xs text-texto-secundario mt-0.5">Status de conexão dos transmissores wireless e balanças eletrônicas.</p>
-              </div>
-
-              <div className="space-y-3.5">
-                <div className="p-4 rounded-xl bg-superficie-elevada/40 border border-madeira/30 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Radio className="w-5 h-5 text-verde-ambiental animate-pulse" />
-                    <div>
-                      <h4 className="text-xs font-bold text-texto">Gateway LoRaWAN — Bateria Norte</h4>
-                      <p className="text-[11px] text-texto-secundario">IP 192.168.1.104 • 8 termopares pareados • Latência: 45ms</p>
+                    <div className="flex items-center gap-3">
+                      <Icon className={cn("w-4 h-4", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
+                      <span>{item.label}</span>
                     </div>
-                  </div>
-                  <span className="text-[11px] font-bold text-verde-ambiental bg-verde-ambiental/10 px-2.5 py-1 rounded-full border border-verde-ambiental/30">
-                    Online
-                  </span>
-                </div>
-
-                <div className="p-4 rounded-xl bg-superficie-elevada/40 border border-madeira/30 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Radio className="w-5 h-5 text-verde-ambiental animate-pulse" />
-                    <div>
-                      <h4 className="text-xs font-bold text-texto">Balança Rodoviária Toledo 80t</h4>
-                      <p className="text-[11px] text-texto-secundario">Porta Serial RS-485 • Calibração INMETRO válida até 12/2026</p>
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-bold text-verde-ambiental bg-verde-ambiental/10 px-2.5 py-1 rounded-full border border-verde-ambiental/30">
-                    Conectada
-                  </span>
-                </div>
-              </div>
+                    {isActive && <ChevronRight className="w-4 h-4 text-brasa" />}
+                  </button>
+                );
+              })}
             </div>
-          )}
+          ))}
+        </div>
+
+        {/* Área de Conteúdo Principal */}
+        <div className="flex-1 bg-superficie rounded-2xl border border-madeira/50 p-6 lg:p-8 shadow-xl min-h-[600px]">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 10 }}
+              transition={{ duration: 0.2 }}
+            >
+              {renderActiveTab()}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </motion.div>
