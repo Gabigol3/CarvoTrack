@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Cores CarvoTrack */
+  --color-carvao-profundo: #0D0C0A;
+  --color-carvao: #141310;
+  --color-superficie: #1B1915;
+  --color-superficie-elevada: #242019;
+  --color-madeira: #30251C;
+  --color-madeira-clara: #6B4930;
+  --color-brasa: #C86B32;
+  --color-ambar: #D99A45;
+  --color-verde-musgo: #667A4A;
+  --color-verde-ambiental: #849B62;
+  --color-texto: #E8E3D9;
+  --color-texto-secundario: #918B82;
+
+  /* Mapeamento Shadcn */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  /* Forçando Dark Mode como padrão absoluto do projeto */
+  --background: #0D0C0A;
+  --foreground: #E8E3D9;
+  
+  --card: #1B1915;
+  --card-foreground: #E8E3D9;
+  
+  --popover: #1B1915;
+  --popover-foreground: #E8E3D9;
+  
+  --primary: #C86B32;
+  --primary-foreground: #FFFFFF;
+  
+  --secondary: #242019;
+  --secondary-foreground: #E8E3D9;
+  
+  --muted: #141310;
+  --muted-foreground: #918B82;
+  
+  --accent: #242019;
+  --accent-foreground: #E8E3D9;
+  
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  
+  --border: #30251C;
+  --input: #141310;
+  --ring: #C86B32;
+  
+  --radius: 1rem; /* 16px border radius base, per instructions */
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: dark;
+  }
+}
+
+@layer utilities {
+  .animate-spin-slow {
+    animation: spin 12s linear infinite;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #30251C;
+    border-radius: 999px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #6B4930;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

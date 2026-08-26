@@ -1,0 +1,66 @@
+// ─── Furnace Types ────────────────────────────────────────────────
+
+export type FurnaceOperationalStatus =
+  | "available"
+  | "producing"
+  | "finished"
+  | "maintenance"
+  | "disabled";
+
+export const FURNACE_STATUS_LABELS: Record<FurnaceOperationalStatus, string> = {
+  available: "Livre",
+  producing: "Produzindo",
+  finished: "Finalizado",
+  maintenance: "Manutenção",
+  disabled: "Desativado",
+};
+
+export const FURNACE_STATUS_COLORS: Record<FurnaceOperationalStatus, { bg: string; text: string; dot: string }> = {
+  available:    { bg: "bg-verde-ambiental/10", text: "text-verde-ambiental", dot: "bg-verde-ambiental" },
+  producing:    { bg: "bg-brasa/10",           text: "text-brasa",           dot: "bg-brasa" },
+  finished:     { bg: "bg-blue-500/10",        text: "text-blue-400",        dot: "bg-blue-400" },
+  maintenance:  { bg: "bg-ambar/10",           text: "text-ambar",           dot: "bg-ambar" },
+  disabled:     { bg: "bg-texto-secundario/10", text: "text-texto-secundario", dot: "bg-texto-secundario" },
+};
+
+export interface Furnace {
+  id: string;
+  name: string;
+  code: string;
+  unitId: string;
+  unitName: string;
+  location: string;
+  lat?: number;
+  lng?: number;
+  capacityKg: number;
+  model: string;            // Novo campo: Modelo
+  type: string;             // Novo campo: Tipo
+  status: FurnaceOperationalStatus;
+  currentTemperature: number | null;
+  targetTemperature: number | null;
+  currentBatchCode: string | null;
+  currentLotId: string | null;
+  progressPercentage: number;
+  currentStage: string | null;
+  operationStartedAt: string | null;
+  estimatedCompletionAt: string | null;
+  operatorName: string | null;
+  sensorOnline: boolean;
+  lastSensorUpdate: string | null;
+  totalBatches: number;
+  createdAt: string;
+}
+
+export interface FurnaceEvent {
+  id: string;
+  furnaceId: string;
+  title: string;
+  description?: string;
+  timestamp: string;
+  type: "info" | "warning" | "success" | "error";
+}
+
+export interface TemperatureReading {
+  time: string;
+  temperature: number;
+}

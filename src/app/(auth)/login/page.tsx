@@ -1,0 +1,152 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
+import { useAuth } from "@/contexts/auth-context";
+import { motion } from "framer-motion";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const { login } = useAuth();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (!email.trim()) {
+      setError("Informe o e-mail.");
+      return;
+    }
+    if (!password.trim()) {
+      setError("Informe a senha.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const success = await login(email, password);
+      if (success) {
+        router.push("/visao-geral");
+      } else {
+        setError("Credenciais inválidas. Verifique e tente novamente.");
+      }
+    } catch {
+      setError("Erro ao conectar. Tente novamente em instantes.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="w-full"
+    >
+      <div className="text-center mb-8">
+        <h1 className="text-2xl font-bold text-texto tracking-tight">
+          Bem-vindo de volta
+        </h1>
+        <p className="text-sm text-texto-secundario mt-1">
+          Acesse sua conta para gerenciar a operação
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        {/* Email */}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="login-email" className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
+            E-mail
+          </label>
+          <input
+            id="login-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="seu@email.com"
+            autoComplete="email"
+            className="w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 text-sm text-texto placeholder:text-texto-secundario/50 focus:outline-none focus:border-brasa focus:ring-1 focus:ring-brasa/30 transition-colors"
+          />
+        </div>
+
+        {/* Password */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="login-password" className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
+              Senha
+            </label>
+            <button
+              type="button"
+              className="text-xs text-brasa hover:text-ambar transition-colors"
+              tabIndex={-1}
+            >
+              Esqueci minha senha
+            </button>
+          </div>
+          <div className="relative">
+            <input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              className="w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 pr-11 text-sm text-texto placeholder:text-texto-secundario/50 focus:outline-none focus:border-brasa focus:ring-1 focus:ring-brasa/30 transition-colors"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-texto-secundario hover:text-texto transition-colors"
+              tabIndex={-1}
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Error */}
+        {error && (
+          <motion.p
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"
+          >
+            {error}
+          </motion.p>
+        )}
+
+        {/* Submit */}
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="flex items-center justify-center gap-2 w-full bg-brasa hover:bg-brasa/90 text-white font-semibold rounded-xl px-4 py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-1"
+        >
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <LogIn className="h-4 w-4" />
+          )}
+          {isLoading ? "Entrando..." : "Entrar"}
+        </button>
+      </form>
+
+      {/* Register link */}
+      <p className="text-center text-sm text-texto-secundario mt-8">
+        Não possui conta?{" "}
+        <Link href="/cadastro" className="text-brasa hover:text-ambar font-semibold transition-colors">
+          Criar conta
+        </Link>
+      </p>
+    </motion.div>
+  );
+}
