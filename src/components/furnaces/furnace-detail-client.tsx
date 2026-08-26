@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useState } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -12,26 +12,30 @@ import {
   Wifi,
   WifiOff,
   Box,
+  Cpu,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { Timeline } from "@/components/shared/timeline";
 import { useData } from "@/contexts/data-context";
-import { mockFurnaceEvents, mockTemperatureHistory } from "@/data/furnaces-mock";
+
 import { FURNACE_STATUS_LABELS, FURNACE_STATUS_COLORS } from "@/types/furnace";
 import { TemperatureChart } from "@/components/furnaces/temperature-chart";
 import { motion } from "framer-motion";
 
 export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { furnaces } = useData();
+  const { furnaces, sensors, updateFurnace, updateSensor } = useData();
   const furnace = furnaces.find((f) => f.id === id);
+  const [selectedSensorId, setSelectedSensorId] = useState("");
 
   if (!furnace) return notFound();
 
   const statusStyle = FURNACE_STATUS_COLORS[furnace.status];
-  const events = mockFurnaceEvents[furnace.id] ?? [];
-  const tempHistory = mockTemperatureHistory[furnace.id] ?? [];
+  const events: any[] = [];
+  const tempHistory: any[] = [];
 
 
   const timelineEvents = events.map((evt) => ({
@@ -41,6 +45,31 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
     time: evt.timestamp,
     status: evt.type === "success" ? "completed" as const : evt.type === "warning" ? "active" as const : "pending" as const,
   }));
+
+  const linkedSensors = sensors.filter(s => furnace.sensorIds?.includes(s.id));
+  const availableSensors = sensors.filter(s => !s.furnaceId);
+
+  const handleLinkSensor = () => {
+    if (!selectedSensorId) return;
+    const sensor = sensors.find(s => s.id === selectedSensorId);
+    if (!sensor) return;
+
+    updateFurnace(furnace.id, {
+      sensorIds: [...(furnace.sensorIds || []), selectedSensorId],
+      sensorOnline: sensor.status === 'active' || (furnace.sensorIds?.length ? furnace.sensorOnline : false)
+    });
+    updateSensor(selectedSensorId, { furnaceId: furnace.id });
+    setSelectedSensorId("");
+  };
+
+  const handleUnlinkSensor = (sensorId: string) => {
+    const newSensorIds = (furnace.sensorIds || []).filter(id => id !== sensorId);
+    updateFurnace(furnace.id, {
+      sensorIds: newSensorIds,
+      sensorOnline: newSensorIds.length > 0 ? furnace.sensorOnline : false
+    });
+    updateSensor(sensorId, { furnaceId: null });
+  };
 
   return (
     <div className="flex flex-col gap-8 pb-12">
@@ -192,6 +221,8 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-4 gap-x-8">
           {[
             { label: "Código", value: furnace.code },
+            { label: "Modelo", value: furnace.model || "—" },
+            { label: "Tipo", value: furnace.type || "—" },
             { label: "Unidade", value: furnace.unitName },
             { label: "Localização", value: furnace.location },
             { label: "Capacidade", value: `${(furnace.capacityKg / 1000).toLocaleString("pt-BR")} t` },
@@ -204,6 +235,63 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Sensors section */}
+      <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
+            Sensores Vinculados
+          </h3>
+          <div className="flex items-center gap-2">
+            <select
+              value={selectedSensorId}
+              onChange={(e) => setSelectedSensorId(e.target.value)}
+              className="bg-superficie-elevada border border-madeira/50 rounded-lg px-3 py-1.5 text-xs text-texto"
+            >
+              <option value="">— Selecionar Sensor —</option>
+              {availableSensors.map(s => (
+                <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
+              ))}
+            </select>
+            <button
+              onClick={handleLinkSensor}
+              disabled={!selectedSensorId}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brasa text-white text-xs font-bold hover:bg-brasa/90 disabled:opacity-50 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" /> Vincular
+            </button>
+          </div>
+        </div>
+        
+        {linkedSensors.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {linkedSensors.map(sensor => (
+              <div key={sensor.id} className="flex items-center justify-between p-4 rounded-xl border border-madeira/30 bg-superficie-elevada">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-superficie border border-madeira/50">
+                    <Cpu className="w-4 h-4 text-texto-secundario" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-texto">{sensor.name}</p>
+                    <p className="text-xs text-texto-secundario">{sensor.type} • {sensor.code}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleUnlinkSensor(sensor.id)}
+                  className="p-2 rounded-lg hover:bg-red-500/10 text-texto-secundario hover:text-red-500 transition-colors"
+                  title="Desvincular sensor"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-texto-secundario py-4 text-center">
+            Nenhum sensor vinculado a este forno.
+          </p>
+        )}
       </div>
     </div>
   );

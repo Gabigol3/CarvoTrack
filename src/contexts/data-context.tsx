@@ -6,18 +6,21 @@ import {
   useState,
   useCallback,
   useMemo,
+  useEffect,
   type ReactNode,
 } from "react";
 import type { Furnace } from "@/types/furnace";
 import type { Lot } from "@/types/lot";
 import type { Order } from "@/types/order";
 import type { HistoryRecord } from "@/types/history";
+import type { Sensor } from "@/types/sensor";
 
 // ─── Seed Data (coerente entre si) ────────────────────────────────
 const SEED_FURNACES: Furnace[] = [];
 const SEED_LOTS: Lot[] = [];
 const SEED_ORDERS: Order[] = [];
 const SEED_HISTORY: HistoryRecord[] = [];
+const SEED_SENSORS: Sensor[] = [];
 
 // ─── Context Interface ─────────────────────────────────────────────
 interface DataContextType {
@@ -26,6 +29,7 @@ interface DataContextType {
   lots: Lot[];
   orders: Order[];
   history: HistoryRecord[];
+  sensors: Sensor[];
 
   // Computed metrics (derived from real data)
   metrics: {
@@ -37,6 +41,8 @@ interface DataContextType {
     avgYieldPercentage: number;
     pendingOrders: number;
     co2ReducedKg: number;
+    activeSensors: number;
+    totalSensors: number;
   };
 
   // Mutations
@@ -47,13 +53,16 @@ interface DataContextType {
   addOrder: (order: Order) => void;
   updateOrder: (id: string, patch: Partial<Order>) => void;
   addHistory: (record: HistoryRecord) => void;
+  addSensor: (sensor: Sensor) => void;
+  updateSensor: (id: string, patch: Partial<Sensor>) => void;
+  deleteSensor: (id: string) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-const STORAGE_KEY = "carvotrack_data_v3";
+const STORAGE_KEY = "carvotrack_data_v4";
 
-function loadFromStorage(): { furnaces: Furnace[]; lots: Lot[]; orders: Order[]; history: HistoryRecord[] } | null {
+function loadFromStorage(): { furnaces: Furnace[]; lots: Lot[]; orders: Order[]; history: HistoryRecord[]; sensors: Sensor[] } | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -64,7 +73,7 @@ function loadFromStorage(): { furnaces: Furnace[]; lots: Lot[]; orders: Order[];
   return null;
 }
 
-function saveToStorage(data: { furnaces: Furnace[]; lots: Lot[]; orders: Order[]; history: HistoryRecord[] }) {
+function saveToStorage(data: { furnaces: Furnace[]; lots: Lot[]; orders: Order[]; history: HistoryRecord[]; sensors: Sensor[] }) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
@@ -80,71 +89,56 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [lots, setLots] = useState<Lot[]>(stored?.lots ?? SEED_LOTS);
   const [orders, setOrders] = useState<Order[]>(stored?.orders ?? SEED_ORDERS);
   const [history, setHistory] = useState<HistoryRecord[]>(stored?.history ?? SEED_HISTORY);
+  const [sensors, setSensors] = useState<Sensor[]>(stored?.sensors ?? SEED_SENSORS);
 
-  const persist = useCallback(
-    (f: Furnace[], l: Lot[], o: Order[], h: HistoryRecord[]) => saveToStorage({ furnaces: f, lots: l, orders: o, history: h }),
-    []
-  );
+  useEffect(() => {
+    saveToStorage({ furnaces, lots, orders, history, sensors });
+  }, [furnaces, lots, orders, history, sensors]);
 
   // ── Furnace mutations ──
   const addFurnace = useCallback((furnace: Furnace) => {
-    setFurnaces((prev) => {
-      const next = [furnace, ...prev];
-      persist(next, lots, orders, history);
-      return next;
-    });
-  }, [lots, orders, history, persist]);
+    setFurnaces((prev) => [furnace, ...prev]);
+  }, []);
 
   const updateFurnace = useCallback((id: string, patch: Partial<Furnace>) => {
-    setFurnaces((prev) => {
-      const next = prev.map((f) => (f.id === id ? { ...f, ...patch } : f));
-      persist(next, lots, orders, history);
-      return next;
-    });
-  }, [lots, orders, history, persist]);
+    setFurnaces((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
+  }, []);
 
   // ── Lot mutations ──
   const addLot = useCallback((lot: Lot) => {
-    setLots((prev) => {
-      const next = [lot, ...prev];
-      persist(furnaces, next, orders, history);
-      return next;
-    });
-  }, [furnaces, orders, history, persist]);
+    setLots((prev) => [lot, ...prev]);
+  }, []);
 
   const updateLot = useCallback((id: string, patch: Partial<Lot>) => {
-    setLots((prev) => {
-      const next = prev.map((l) => (l.id === id ? { ...l, ...patch } : l));
-      persist(furnaces, next, orders, history);
-      return next;
-    });
-  }, [furnaces, orders, history, persist]);
+    setLots((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  }, []);
 
   // ── Order mutations ──
   const addOrder = useCallback((order: Order) => {
-    setOrders((prev) => {
-      const next = [order, ...prev];
-      persist(furnaces, lots, next, history);
-      return next;
-    });
-  }, [furnaces, lots, history, persist]);
+    setOrders((prev) => [order, ...prev]);
+  }, []);
 
   const updateOrder = useCallback((id: string, patch: Partial<Order>) => {
-    setOrders((prev) => {
-      const next = prev.map((o) => (o.id === id ? { ...o, ...patch } : o));
-      persist(furnaces, lots, next, history);
-      return next;
-    });
-  }, [furnaces, lots, history, persist]);
+    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+  }, []);
 
   // ── History mutations ──
   const addHistory = useCallback((record: HistoryRecord) => {
-    setHistory((prev) => {
-      const next = [record, ...prev];
-      persist(furnaces, lots, orders, next);
-      return next;
-    });
-  }, [furnaces, lots, orders, persist]);
+    setHistory((prev) => [record, ...prev]);
+  }, []);
+
+  // ── Sensor mutations ──
+  const addSensor = useCallback((sensor: Sensor) => {
+    setSensors((prev) => [sensor, ...prev]);
+  }, []);
+
+  const updateSensor = useCallback((id: string, patch: Partial<Sensor>) => {
+    setSensors((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  }, []);
+
+  const deleteSensor = useCallback((id: string) => {
+    setSensors((prev) => prev.filter((s) => s.id !== id));
+  }, []);
 
   // ── Computed metrics ──
   const metrics = useMemo(() => {
@@ -165,10 +159,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const avgYieldPercentage =
       yieldsWithData.length > 0
         ? yieldsWithData.reduce((acc, l) => acc + (l.yieldPercentage ?? 0), 0) / yieldsWithData.length
-        : 0; // Changed default from 33.2 to 0 when there's no data
+        : 0; 
     const pendingOrders = orders.filter((o) => o.status === "pending" || o.status === "approved").length;
     const totalFinalKg = lots.filter(l => l.finalWeightKg !== null).reduce((acc, l) => acc + (l.finalWeightKg ?? 0), 0);
     const co2ReducedKg = Math.round(totalFinalKg * 1.4);
+
+    const activeSensors = sensors.filter(s => s.status === 'active').length;
+    const totalSensors = sensors.length;
 
     return {
       activeFurnaces,
@@ -179,8 +176,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       avgYieldPercentage,
       pendingOrders,
       co2ReducedKg,
+      activeSensors,
+      totalSensors,
     };
-  }, [furnaces, lots, orders]);
+  }, [furnaces, lots, orders, sensors]);
 
   return (
     <DataContext.Provider
@@ -189,6 +188,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         lots,
         orders,
         history,
+        sensors,
         metrics,
         addFurnace,
         updateFurnace,
@@ -197,6 +197,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addOrder,
         updateOrder,
         addHistory,
+        addSensor,
+        updateSensor,
+        deleteSensor,
       }}
     >
       {children}

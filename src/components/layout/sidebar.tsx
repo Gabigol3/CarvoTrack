@@ -19,6 +19,7 @@ import {
   LogOut,
   Map,
   Percent,
+  Cpu,
 } from "lucide-react";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ const mainNav = [
   { name: "Lotes", href: "/lotes", icon: Boxes, implemented: true },
   { name: "Monitoramento", href: "/monitoramento", icon: Activity, implemented: true },
   { name: "Mapa", href: "/mapa", icon: Map, implemented: true },
+  { name: "Sensores IoT", href: "/sensores", icon: Cpu, implemented: true },
   { name: "Encomendas", href: "/encomendas", icon: ClipboardList, implemented: true },
   { name: "Transporte", href: "/transporte", icon: Truck, implemented: true },
   { name: "Estoques", href: "/estoques", icon: Package, implemented: true },

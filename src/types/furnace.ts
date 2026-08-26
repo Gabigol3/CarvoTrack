@@ -60,6 +60,7 @@ export interface Furnace {
   operationStartedAt: string | null;
   estimatedCompletionAt: string | null;
   operatorName: string | null;
+  sensorIds: string[]; // Novo campo: Vínculo de sensores (1 ou N)
   sensorOnline: boolean;
   lastSensorUpdate: string | null;
   totalBatches: number;

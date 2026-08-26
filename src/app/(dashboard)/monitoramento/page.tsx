@@ -48,7 +48,8 @@ function RealtimeTimer({ startedAt }: { startedAt: string | null }) {
 export default function MonitoramentoPage() {
   const { furnaces, lots, updateFurnace, updateLot, addHistory } = useData();
 
-  const producingFurnaces = furnaces.filter((f) => f.status === "producing");
+  const activeStatuses = ["loading", "drying", "carbonization", "producing", "cooling"];
+  const producingFurnaces = furnaces.filter((f) => activeStatuses.includes(f.status));
   const availableFurnaces = furnaces.filter((f) => f.status === "available");
   const finishedFurnaces = furnaces.filter((f) => f.status === "finished");
   const maintenanceFurnaces = furnaces.filter((f) => f.status === "maintenance");

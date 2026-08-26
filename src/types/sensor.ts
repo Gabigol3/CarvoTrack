@@ -1,0 +1,33 @@
+export type SensorStatus = "active" | "inactive" | "maintenance" | "defect";
+
+export const SENSOR_STATUS_LABELS: Record<SensorStatus, string> = {
+  active: "Ativo",
+  inactive: "Inativo",
+  maintenance: "Manutenção",
+  defect: "Defeituoso",
+};
+
+export const SENSOR_STATUS_COLORS: Record<SensorStatus, { bg: string; text: string; dot: string }> = {
+  active: { bg: "bg-verde-ambiental/10", text: "text-verde-ambiental", dot: "bg-verde-ambiental" },
+  inactive: { bg: "bg-texto-secundario/10", text: "text-texto-secundario", dot: "bg-texto-secundario" },
+  maintenance: { bg: "bg-ambar/10", text: "text-ambar", dot: "bg-ambar" },
+  defect: { bg: "bg-red-500/10", text: "text-red-500", dot: "bg-red-500" },
+};
+
+export interface Sensor {
+  id: string;
+  name: string;
+  code: string;
+  type: string;
+  manufacturer: string;
+  model: string;
+  serialNumber: string;
+  unit: string;
+  precision: string;
+  status: SensorStatus;
+  notes: string;
+  furnaceId: string | null;
+  lastReading: number | null;
+  lastCommunication: string | null;
+  createdAt: string;
+}
