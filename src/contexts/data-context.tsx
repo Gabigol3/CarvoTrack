@@ -60,7 +60,7 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-const STORAGE_KEY = "carvotrack_data_v4";
+const STORAGE_KEY = "carvotrack_data_v5";
 
 function loadFromStorage(): { furnaces: Furnace[]; lots: Lot[]; orders: Order[]; history: HistoryRecord[]; sensors: Sensor[] } | null {
   if (typeof window === "undefined") return null;

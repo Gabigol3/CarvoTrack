@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { showToast } from "@/lib/toast";
 
 import { useState } from "react";
@@ -73,44 +73,7 @@ const TEMPLATES = [
   },
 ];
 
-const RECENT_REPORTS: GeneratedReport[] = [
-  {
-    id: "gen-1",
-    name: "Relatorio_Producao_Consolidado_Julho_2026.pdf",
-    category: "ProduÃ§Ã£o",
-    period: "01/07/2026 - 31/07/2026",
-    format: "PDF",
-    generatedAt: "01/08/2026 Ã s 08:30",
-    fileSize: "2.4 MB",
-  },
-  {
-    id: "gen-2",
-    name: "Balanco_Carbono_ESG_Q2_2026.pdf",
-    category: "Sustentabilidade",
-    period: "01/04/2026 - 30/06/2026",
-    format: "PDF",
-    generatedAt: "05/07/2026 Ã s 14:15",
-    fileSize: "4.1 MB",
-  },
-  {
-    id: "gen-3",
-    name: "Rendimento_Gravimetrico_Lotes_Ativos.xlsx",
-    category: "Rendimento",
-    period: "Ãšltimos 30 Dias",
-    format: "XLSX",
-    generatedAt: "Hoje Ã s 09:12",
-    fileSize: "840 KB",
-  },
-  {
-    id: "gen-4",
-    name: "Telemetria_Temperaturas_Fornos_Bateria_A.csv",
-    category: "Telemetria",
-    period: "Ãšltimos 7 Dias",
-    format: "CSV",
-    generatedAt: "Ontem Ã s 18:45",
-    fileSize: "1.2 MB",
-  },
-];
+const RECENT_REPORTS: GeneratedReport[] = [];
 
 export default function RelatoriosPage() {
   const [period, setPeriod] = useState("month");
@@ -258,6 +221,11 @@ export default function RelatoriosPage() {
                   </td>
                 </tr>
               ))}
+              {RECENT_REPORTS.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-texto-secundario">Nenhum relatório gerado recentemente.</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

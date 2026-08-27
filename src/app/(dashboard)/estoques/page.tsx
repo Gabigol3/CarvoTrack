@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 import { showToast } from "@/lib/toast";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
 import {
   Package,
   ArrowDownRight,
@@ -32,107 +33,9 @@ interface StockProduct {
   lastUpdated: string;
 }
 
-const INITIAL_STOCK: StockProduct[] = [
-  {
-    id: "prod-1",
-    name: "CarvÃ£o SiderÃºrgico a Granel",
-    category: "granel",
-    currentStockKg: 145000,
-    minStockKg: 50000,
-    maxCapacityKg: 200000,
-    location: "Silo Principal â€” Setor A",
-    averageUnitPrice: 850, // por tonelada
-    moisturePercentage: 5.8,
-    lastUpdated: "Hoje, 14:30",
-  },
-  {
-    id: "prod-2",
-    name: "CarvÃ£o Vegetal Ensacado 15kg (Premium)",
-    category: "ensacado",
-    currentStockKg: 42000,
-    minStockKg: 15000,
-    maxCapacityKg: 60000,
-    location: "GalpÃ£o de ExpediÃ§Ã£o â€” Bloco B1",
-    averageUnitPrice: 1200,
-    moisturePercentage: 6.2,
-    lastUpdated: "Hoje, 11:15",
-  },
-  {
-    id: "prod-3",
-    name: "CarvÃ£o Vegetal Ensacado 5kg (Varejo)",
-    category: "ensacado",
-    currentStockKg: 14500,
-    minStockKg: 10000,
-    maxCapacityKg: 30000,
-    location: "GalpÃ£o de ExpediÃ§Ã£o â€” Bloco B2",
-    averageUnitPrice: 1400,
-    moisturePercentage: 6.0,
-    lastUpdated: "Ontem, 17:40",
-  },
-  {
-    id: "prod-4",
-    name: "Briquetes EcolÃ³gicos de CarvÃ£o",
-    category: "subproduto",
-    currentStockKg: 18200,
-    minStockKg: 5000,
-    maxCapacityKg: 25000,
-    location: "GalpÃ£o de Prensagem â€” Bloco C",
-    averageUnitPrice: 680,
-    moisturePercentage: 4.5,
-    lastUpdated: "Hoje, 09:20",
-  },
-  {
-    id: "prod-5",
-    name: "Finos de CarvÃ£o (Subproduto Filtrado)",
-    category: "subproduto",
-    currentStockKg: 8400,
-    minStockKg: 2000,
-    maxCapacityKg: 20000,
-    location: "Silo 4 â€” Reaproveitamento",
-    averageUnitPrice: 320,
-    moisturePercentage: 7.1,
-    lastUpdated: "24/08/2026",
-  },
-];
+const INITIAL_STOCK: StockProduct[] = [];
 
-const MOVEMENTS = [
-  {
-    id: "mov-1",
-    type: "in",
-    product: "CarvÃ£o SiderÃºrgico a Granel",
-    amountKg: 13400,
-    origin: "Descarga Forno 06 (Lote LOT-2026-006)",
-    date: "Hoje, 14:30",
-    operator: "Roberto Lima",
-  },
-  {
-    id: "mov-2",
-    type: "out",
-    product: "CarvÃ£o Vegetal Ensacado 15kg (Premium)",
-    amountKg: 8500,
-    origin: "ExpediÃ§Ã£o Pedido PED-2026-002 (Distribuidora NorteMinas)",
-    date: "Hoje, 10:45",
-    operator: "Carlos Mendes",
-  },
-  {
-    id: "mov-3",
-    type: "in",
-    product: "Briquetes EcolÃ³gicos de CarvÃ£o",
-    amountKg: 3200,
-    origin: "Prensagem Lote BQ-04",
-    date: "Ontem, 16:15",
-    operator: "Ana Paula Reis",
-  },
-  {
-    id: "mov-4",
-    type: "out",
-    product: "CarvÃ£o SiderÃºrgico a Granel",
-    amountKg: 25000,
-    origin: "Carregamento Carreta 03 â€” SiderÃºrgica Minasligas",
-    date: "Ontem, 08:30",
-    operator: "Carlos Mendes",
-  },
-];
+const MOVEMENTS: any[] = [];
 
 export default function EstoquesPage() {
   const [products] = useState<StockProduct[]>(INITIAL_STOCK);
@@ -258,7 +161,8 @@ export default function EstoquesPage() {
       </div>
 
       {/* Products Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {filteredProducts.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredProducts.map((product) => {
           const occupancy = Math.round((product.currentStockKg / product.maxCapacityKg) * 100);
           const isLow = product.currentStockKg <= product.minStockKg;
@@ -333,7 +237,15 @@ export default function EstoquesPage() {
             </div>
           );
         })}
-      </div>
+        </div>
+      ) : (
+        <EmptyState 
+          title="Nenhum produto em estoque"
+          description="Ajuste os filtros ou registre a primeira movimentação."
+          actionLabel="Limpar filtros"
+          onAction={() => { setSearch(""); setSelectedCategory("all"); }}
+        />
+      )}
 
       {/* Movements Table */}
       <div className="flex flex-col bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6">
@@ -376,6 +288,11 @@ export default function EstoquesPage() {
                   <td className="py-3.5 text-right text-texto-secundario">{mov.date}</td>
                 </tr>
               ))}
+              {MOVEMENTS.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-texto-secundario">Nenhuma movimentação recente registrada.</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 import { showToast } from "@/lib/toast";
 
 import { motion } from "framer-motion";
 import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useData } from "@/contexts/data-context";
 import {
   Leaf,
@@ -29,23 +30,8 @@ import {
   Bar
 } from "recharts";
 
-const EMISSIONS_DATA = [
-  { month: "Jan", evitado: 42, mineral: 98 },
-  { month: "Fev", evitado: 48, mineral: 112 },
-  { month: "Mar", evitado: 55, mineral: 128 },
-  { month: "Abr", evitado: 52, mineral: 120 },
-  { month: "Mai", evitado: 64, mineral: 145 },
-  { month: "Jun", evitado: 70, mineral: 160 },
-  { month: "Jul", evitado: 68, mineral: 155 },
-  { month: "Ago", evitado: 78, mineral: 175 },
-];
-
-const ORIGINS_DATA = [
-  { name: "Fazenda SÃ£o JoÃ£o (Curvelo)", percent: 45, cert: "FSC 100%" },
-  { name: "Fazenda Boa Vista (Montes Claros)", percent: 28, cert: "PEFC" },
-  { name: "Fazenda Cachoeira (Sete Lagoas)", percent: 18, cert: "FSC 100%" },
-  { name: "Fazenda EsperanÃ§a (VÃ¡rzea da Palma)", percent: 9, cert: "Manejo SustentÃ¡vel" },
-];
+const EMISSIONS_DATA: any[] = [];
+const ORIGINS_DATA: any[] = [];
 
 export default function SustentabilidadePage() {
   const { metrics } = useData();
@@ -145,24 +131,31 @@ export default function SustentabilidadePage() {
           </div>
 
           <div className="h-[260px] w-full mt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={EMISSIONS_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorGreen" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#849B62" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#849B62" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#242019" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#918B82", fontSize: 11 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: "#918B82", fontSize: 11 }} tickFormatter={(v) => `${v}t`} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: "#1B1915", borderColor: "#30251C", color: "#E8E3D9", borderRadius: "8px" }}
-                  formatter={(value: unknown) => [`${value} toneladas`, "COâ‚‚ Evitado"]}
-                />
-                <Area type="monotone" dataKey="evitado" stroke="#849B62" strokeWidth={2.5} fill="url(#colorGreen)" />
-              </AreaChart>
-            </ResponsiveContainer>
+            {EMISSIONS_DATA.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={EMISSIONS_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorGreen" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#849B62" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#849B62" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#242019" />
+                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#918B82", fontSize: 11 }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "#918B82", fontSize: 11 }} tickFormatter={(v) => `${v}t`} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "#1B1915", borderColor: "#30251C", color: "#E8E3D9", borderRadius: "8px" }}
+                    formatter={(value: unknown) => [`${value} toneladas`, "CO₂ Evitado"]}
+                  />
+                  <Area type="monotone" dataKey="evitado" stroke="#849B62" strokeWidth={2.5} fill="url(#colorGreen)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <EmptyState 
+                title="Sem dados de emissões" 
+                description="Os gráficos de redução de carbono aparecerão aqui conforme as produções avançam." 
+              />
+            )}
           </div>
         </div>
 
@@ -173,20 +166,26 @@ export default function SustentabilidadePage() {
           </h3>
 
           <div className="space-y-4">
-            {ORIGINS_DATA.map((item) => (
-              <div key={item.name} className="flex flex-col gap-1.5">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-texto truncate">{item.name}</span>
-                  <span className="font-bold text-verde-ambiental">{item.percent}%</span>
+            {ORIGINS_DATA.length > 0 ? (
+              ORIGINS_DATA.map((item) => (
+                <div key={item.name} className="flex flex-col gap-1.5">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-semibold text-texto truncate">{item.name}</span>
+                    <span className="font-bold text-verde-ambiental">{item.percent}%</span>
+                  </div>
+                  <div className="w-full bg-superficie-elevada h-2 rounded-full overflow-hidden">
+                    <div className="bg-verde-ambiental h-full rounded-full" style={{ width: `${item.percent}%` }} />
+                  </div>
+                  <span className="text-[10px] text-texto-secundario flex items-center gap-1">
+                    <FileCheck2 className="w-3 h-3 text-verde-ambiental" /> Selo: {item.cert}
+                  </span>
                 </div>
-                <div className="w-full bg-superficie-elevada h-2 rounded-full overflow-hidden">
-                  <div className="bg-verde-ambiental h-full rounded-full" style={{ width: `${item.percent}%` }} />
-                </div>
-                <span className="text-[10px] text-texto-secundario flex items-center gap-1">
-                  <FileCheck2 className="w-3 h-3 text-verde-ambiental" /> Selo: {item.cert}
-                </span>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p className="text-sm text-texto-secundario text-center py-6">
+                Nenhum dado de rastreabilidade disponível.
+              </p>
+            )}
           </div>
 
           <div className="mt-auto pt-4 border-t border-madeira/30 text-center">

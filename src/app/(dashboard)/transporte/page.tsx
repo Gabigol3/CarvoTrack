@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 import { showToast } from "@/lib/toast";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
 import {
   Truck,
   Plus,
@@ -35,68 +36,7 @@ interface FleetVehicle {
   lastCheckpoint: string;
 }
 
-const FLEET: FleetVehicle[] = [
-  {
-    id: "trip-1",
-    code: "TRA-2026-081",
-    plate: "RNG-4B92",
-    driver: "Marcos VinÃ­cius Silva",
-    driverPhone: "(31) 98765-4321",
-    cargoType: "CarvÃ£o SiderÃºrgico a Granel",
-    weightTons: 32.5,
-    origin: "Unidade Matriz (Curvelo/MG)",
-    destination: "SiderÃºrgica Minasligas (Pirapora/MG)",
-    status: "transit",
-    eta: "Hoje Ã s 18:30 (~1h 20m restante)",
-    progressPercent: 68,
-    lastCheckpoint: "Posto Fiscal BR-135 km 48",
-  },
-  {
-    id: "trip-2",
-    code: "TRA-2026-082",
-    plate: "GVP-8821",
-    driver: "JosÃ© Eduardo Fontes",
-    driverPhone: "(38) 99123-8877",
-    cargoType: "CarvÃ£o Vegetal Ensacado 15kg",
-    weightTons: 15.0,
-    origin: "Unidade Matriz (Curvelo/MG)",
-    destination: "Distribuidora NorteMinas (Montes Claros/MG)",
-    status: "transit",
-    eta: "AmanhÃ£ Ã s 07:00",
-    progressPercent: 30,
-    lastCheckpoint: "Trevo de BocaiÃºva",
-  },
-  {
-    id: "trip-3",
-    code: "TRA-2026-083",
-    plate: "HLM-3310",
-    driver: "AntÃ´nio Carlos Rocha",
-    driverPhone: "(31) 99876-1122",
-    cargoType: "Toras de Madeira Verde (Eucalipto)",
-    weightTons: 45.0,
-    origin: "Fazenda SÃ£o JoÃ£o (Curvelo/MG)",
-    destination: "PÃ¡tio Central de Fornos",
-    status: "loading",
-    eta: "Hoje Ã s 16:45",
-    progressPercent: 15,
-    lastCheckpoint: "Carregamento no TalhÃ£o 04",
-  },
-  {
-    id: "trip-4",
-    code: "TRA-2026-080",
-    plate: "BRA-9X12",
-    driver: "Lucas Peixoto",
-    driverPhone: "(31) 98455-6677",
-    cargoType: "CarvÃ£o SiderÃºrgico a Granel",
-    weightTons: 34.0,
-    origin: "Unidade Matriz (Curvelo/MG)",
-    destination: "Gerdau AÃ§os Longos (DivinÃ³polis/MG)",
-    status: "completed",
-    eta: "Entregue hoje Ã s 11:20",
-    progressPercent: 100,
-    lastCheckpoint: "Descarga e Pesagem ConcluÃ­das",
-  },
-];
+const FLEET: FleetVehicle[] = [];
 
 export default function TransportePage() {
   const [search, setSearch] = useState("");
@@ -220,7 +160,8 @@ export default function TransportePage() {
       </div>
 
       {/* Fleet Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {filteredFleet.length > 0 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {filteredFleet.map((trip) => {
           return (
             <div
@@ -301,7 +242,15 @@ export default function TransportePage() {
             </div>
           );
         })}
-      </div>
+        </div>
+      ) : (
+        <EmptyState 
+          title="Nenhuma viagem registrada"
+          description="Ajuste os filtros ou emita uma nova Ordem de Carga."
+          actionLabel="Limpar filtros"
+          onAction={() => { setSearch(""); setStatusFilter("all"); }}
+        />
+      )}
     </motion.div>
   );
 }

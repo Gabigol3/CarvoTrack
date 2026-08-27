@@ -20,8 +20,8 @@ import {
   Map,
   Percent,
   Cpu,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
@@ -29,20 +29,40 @@ import { useAuth } from "@/contexts/auth-context";
 import { USER_ROLE_LABELS } from "@/types/user";
 import { useSidebar } from "@/contexts/sidebar-context";
 
-const mainNav = [
-  { name: "Visão Geral", href: "/visao-geral", icon: Home, implemented: true },
-  { name: "Produção", href: "/producao", icon: BarChart3, implemented: true },
-  { name: "Rendimento", href: "/rendimento", icon: Percent, implemented: true },
-  { name: "Fornos", href: "/fornos", icon: Flame, implemented: true },
-  { name: "Lotes", href: "/lotes", icon: Boxes, implemented: true },
-  { name: "Monitoramento", href: "/monitoramento", icon: Activity, implemented: true },
-  { name: "Mapa", href: "/mapa", icon: Map, implemented: true },
-  { name: "Sensores IoT", href: "/sensores", icon: Cpu, implemented: true },
-  { name: "Encomendas", href: "/encomendas", icon: ClipboardList, implemented: true },
-  { name: "Transporte", href: "/transporte", icon: Truck, implemented: true },
-  { name: "Estoques", href: "/estoques", icon: Package, implemented: true },
-  { name: "Sustentabilidade", href: "/sustentabilidade", icon: Leaf, implemented: true },
-  { name: "Relatórios", href: "/relatorios", icon: FileText, implemented: true },
+const navGroups = [
+  {
+    title: "Principal",
+    items: [
+      { name: "Visão Geral", href: "/visao-geral", icon: Home, implemented: true },
+      { name: "Mapa", href: "/mapa", icon: Map, implemented: true },
+    ]
+  },
+  {
+    title: "Operação",
+    items: [
+      { name: "Fornos", href: "/fornos", icon: Flame, implemented: true },
+      { name: "Lotes", href: "/lotes", icon: Boxes, implemented: true },
+      { name: "Sensores IoT", href: "/sensores", icon: Cpu, implemented: true },
+      { name: "Monitoramento", href: "/monitoramento", icon: Activity, implemented: true },
+    ]
+  },
+  {
+    title: "Logística",
+    items: [
+      { name: "Encomendas", href: "/encomendas", icon: ClipboardList, implemented: true },
+      { name: "Estoques", href: "/estoques", icon: Package, implemented: true },
+      { name: "Transporte", href: "/transporte", icon: Truck, implemented: true },
+    ]
+  },
+  {
+    title: "Performance",
+    items: [
+      { name: "Produção", href: "/producao", icon: BarChart3, implemented: true },
+      { name: "Rendimento", href: "/rendimento", icon: Percent, implemented: true },
+      { name: "Sustentabilidade", href: "/sustentabilidade", icon: Leaf, implemented: true },
+      { name: "Relatórios", href: "/relatorios", icon: FileText, implemented: true },
+    ]
+  }
 ];
 
 const secondaryNav = [
@@ -69,53 +89,69 @@ export function Sidebar() {
         isCollapsed ? "w-[80px]" : "w-[260px]"
       )}
     >
+      {/* Header / Logo */}
       <div className={cn("flex h-16 items-center border-b border-madeira/50 transition-all overflow-hidden", isCollapsed ? "px-0 justify-center" : "px-6")}>
-        <div className={cn("transition-opacity duration-200", isCollapsed ? "w-8 opacity-0" : "w-auto opacity-100")}>
+        <div className={cn("transition-opacity duration-200 flex justify-center w-full", isCollapsed ? "opacity-0 hidden" : "opacity-100 block")}>
           {!isCollapsed && <Logo />}
         </div>
         {isCollapsed && (
-          <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-brasa/20 border border-brasa/30 text-brasa font-bold">
-            C
+          <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-brasa/20 border border-brasa/30 text-brasa font-bold shrink-0">
+            CT
           </div>
         )}
       </div>
 
+      {/* Nav Links */}
       <div className={cn("flex-1 overflow-y-auto py-6 custom-scrollbar flex flex-col gap-6", isCollapsed ? "px-2" : "px-3")}>
-        <nav className="flex flex-col gap-1">
-          {mainNav.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-            const Icon = item.icon;
+        
+        {navGroups.map((group, idx) => (
+          <div key={group.title} className="flex flex-col">
+            {/* Título do grupo ou Divisor */}
+            {!isCollapsed ? (
+              <span className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-3">
+                {group.title}
+              </span>
+            ) : (
+              idx !== 0 && <div className="h-px bg-madeira/50 mx-2 mb-3 mt-1" />
+            )}
+            
+            <nav className="flex flex-col gap-1">
+              {group.items.map((item) => {
+                const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+                const Icon = item.icon;
 
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                title={isCollapsed ? item.name : undefined}
-                className={cn(
-                  "flex items-center rounded-lg py-2 text-sm font-medium transition-all group overflow-hidden relative",
-                  isActive
-                    ? "bg-superficie-elevada text-brasa border-l-2 border-brasa"
-                    : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent",
-                  isCollapsed ? "justify-center px-0" : "gap-3 px-3"
-                )}
-              >
-                <Icon className={cn("shrink-0", isCollapsed ? "w-6 h-6" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
-                {!isCollapsed && (
-                  <>
-                    <span className="flex-1 whitespace-nowrap">{item.name}</span>
-                    {!item.implemented && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-ambar/10 text-ambar/70 border border-ambar/20 shrink-0">
-                        BETA
-                      </span>
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    title={isCollapsed ? item.name : undefined}
+                    className={cn(
+                      "flex items-center rounded-lg py-2 text-sm font-medium transition-all group overflow-hidden relative",
+                      isActive
+                        ? "bg-superficie-elevada text-brasa border-l-2 border-brasa"
+                        : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent",
+                      isCollapsed ? "justify-center px-0" : "gap-3 px-3"
                     )}
-                  </>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+                  >
+                    <Icon className={cn("shrink-0", isCollapsed ? "w-6 h-6" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
+                    {!isCollapsed && (
+                      <>
+                        <span className="flex-1 whitespace-nowrap">{item.name}</span>
+                        {!item.implemented && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-ambar/10 text-ambar/70 border border-ambar/20 shrink-0">
+                            BETA
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        ))}
 
-        <div className={cn("h-px bg-madeira/50", isCollapsed ? "mx-2" : "mx-3")} />
+        <div className={cn("h-px bg-madeira/50", isCollapsed ? "mx-2" : "mx-3 mt-2")} />
 
         <nav className="flex flex-col gap-1">
           {secondaryNav.map((item) => {
@@ -143,18 +179,29 @@ export function Sidebar() {
         </nav>
       </div>
 
-      <div className={cn("p-4 mt-auto border-t border-madeira/50 flex flex-col gap-2 relative", isCollapsed ? "items-center" : "")}>
-        {/* Botão para Expandir/Recolher Sidebar */}
+      {/* Footer / Toggle & Profile */}
+      <div className={cn("p-4 mt-auto border-t border-madeira/50 flex flex-col gap-3 transition-all", isCollapsed ? "items-center" : "")}>
+        
+        {/* Toggle Button */}
         <button
           onClick={toggleSidebar}
-          className={cn(
-            "absolute -right-3 top-[-16px] flex h-6 w-6 items-center justify-center rounded-full bg-superficie-elevada border border-madeira/80 text-texto-secundario shadow-md hover:text-brasa hover:border-brasa transition-all z-10"
-          )}
           title={isCollapsed ? "Expandir menu" : "Recolher menu"}
+          className={cn(
+            "flex items-center rounded-lg transition-colors text-texto-secundario hover:text-texto hover:bg-superficie/50 w-full",
+            isCollapsed ? "justify-center py-2" : "gap-3 px-3 py-2"
+          )}
         >
-          {isCollapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
+          {isCollapsed ? (
+            <PanelLeftOpen className="w-5 h-5 shrink-0" />
+          ) : (
+            <>
+              <PanelLeftClose className="w-5 h-5 shrink-0" />
+              <span className="text-sm font-medium whitespace-nowrap">Recolher Menu</span>
+            </>
+          )}
         </button>
 
+        {/* Profile / Logout */}
         {!isCollapsed ? (
           <>
             <Link
@@ -180,7 +227,7 @@ export function Sidebar() {
             </button>
           </>
         ) : (
-          <div className="flex flex-col gap-4 items-center">
+          <div className="flex flex-col gap-3 items-center w-full">
             <Link
               href="/perfil"
               title="Perfil"
@@ -191,9 +238,9 @@ export function Sidebar() {
             <button
               onClick={handleLogout}
               title="Sair da conta"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors"
+              className="flex items-center justify-center rounded-lg p-2 text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="w-5 h-5 shrink-0" />
             </button>
           </div>
         )}
