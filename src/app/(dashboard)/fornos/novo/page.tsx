@@ -114,6 +114,7 @@ export default function NovoFornoPage() {
       operatorName: null,
       sensorOnline: true,
       lastSensorUpdate: now,
+      sensorIds: [],
       totalBatches: 0,
       createdAt: now,
     };
