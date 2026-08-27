@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -22,8 +23,8 @@ import { cn } from "@/lib/utils";
 
 const GUIDES = [
   {
-    title: "Ciclo de Carbonização & Curvas Térmicas",
-    description: "Como monitorar as fases de secagem (100°C), pirólise exotérmica (280°-450°C) e resfriamento seguro.",
+    title: "Ciclo de CarbonizaÃ§Ã£o & Curvas TÃ©rmicas",
+    description: "Como monitorar as fases de secagem (100Â°C), pirÃ³lise exotÃ©rmica (280Â°-450Â°C) e resfriamento seguro.",
     icon: Flame,
     color: "text-brasa",
     bg: "bg-brasa/10",
@@ -31,8 +32,8 @@ const GUIDES = [
     readTime: "5 min de leitura",
   },
   {
-    title: "Pesagem de Balança & Cálculo de Rendimento",
-    description: "Procedimento padrão para pesagem de madeira verde, tara de caminhões e cálculo gravimétrico final.",
+    title: "Pesagem de BalanÃ§a & CÃ¡lculo de Rendimento",
+    description: "Procedimento padrÃ£o para pesagem de madeira verde, tara de caminhÃµes e cÃ¡lculo gravimÃ©trico final.",
     icon: Scale,
     color: "text-ambar",
     bg: "bg-ambar/10",
@@ -40,8 +41,8 @@ const GUIDES = [
     readTime: "4 min de leitura",
   },
   {
-    title: "Calibração e Diagnóstico de Termopares",
-    description: "Solução de problemas em sensores offline, substituição de cabos de compensação e baterias solares.",
+    title: "CalibraÃ§Ã£o e DiagnÃ³stico de Termopares",
+    description: "SoluÃ§Ã£o de problemas em sensores offline, substituiÃ§Ã£o de cabos de compensaÃ§Ã£o e baterias solares.",
     icon: Thermometer,
     color: "text-sky-400",
     bg: "bg-sky-500/10",
@@ -49,8 +50,8 @@ const GUIDES = [
     readTime: "6 min de leitura",
   },
   {
-    title: "Rastreabilidade Florestal & Emissão ESG",
-    description: "Inclusão de número de Guia Florestal (DOF/Sinaflor) e auditoria de origem de madeira plantada.",
+    title: "Rastreabilidade Florestal & EmissÃ£o ESG",
+    description: "InclusÃ£o de nÃºmero de Guia Florestal (DOF/Sinaflor) e auditoria de origem de madeira plantada.",
     icon: ShieldCheck,
     color: "text-verde-ambiental",
     bg: "bg-verde-ambiental/10",
@@ -61,20 +62,20 @@ const GUIDES = [
 
 const FAQS = [
   {
-    q: "O que fazer quando a temperatura de um forno ultrapassa 480°C?",
-    a: "Reduza imediatamente a entrada de ar vedando parcialmente as janelas inferiores com barro e certifique-se de que o queimador de gases superior está com tiragem adequada para evitar consumo desnecessário da carga de carvão.",
+    q: "O que fazer quando a temperatura de um forno ultrapassa 480Â°C?",
+    a: "Reduza imediatamente a entrada de ar vedando parcialmente as janelas inferiores com barro e certifique-se de que o queimador de gases superior estÃ¡ com tiragem adequada para evitar consumo desnecessÃ¡rio da carga de carvÃ£o.",
   },
   {
-    q: "Como é calculado o rendimento gravimétrico no CarvoTrack?",
-    a: "O rendimento é calculado pela fórmula: (Peso Líquido de Carvão Produzido / Peso Inicial de Madeira Verde Carregada) * 100. Um rendimento ideal para Eucalipto seco gira entre 32% e 35%.",
+    q: "Como Ã© calculado o rendimento gravimÃ©trico no CarvoTrack?",
+    a: "O rendimento Ã© calculado pela fÃ³rmula: (Peso LÃ­quido de CarvÃ£o Produzido / Peso Inicial de Madeira Verde Carregada) * 100. Um rendimento ideal para Eucalipto seco gira entre 32% e 35%.",
   },
   {
     q: "Como cadastrar uma nova bateria de fornos na planta?",
-    a: "Acesse o módulo 'Fornos' no menu lateral e clique no botão '+ Novo Forno'. Preencha o código identificador, a capacidade em kg e as coordenadas geográficas para inclusão no mapa.",
+    a: "Acesse o mÃ³dulo 'Fornos' no menu lateral e clique no botÃ£o '+ Novo Forno'. Preencha o cÃ³digo identificador, a capacidade em kg e as coordenadas geogrÃ¡ficas para inclusÃ£o no mapa.",
   },
   {
     q: "Os dados de telemetria funcionam sem internet na fazenda?",
-    a: "Sim! Os concentradores de pátio CarvoTrack armazenam até 30 dias de telemetria localmente e realizam a sincronização automática assim que a conexão 4G ou satelital é restabelecida.",
+    a: "Sim! Os concentradores de pÃ¡tio CarvoTrack armazenam atÃ© 30 dias de telemetria localmente e realizam a sincronizaÃ§Ã£o automÃ¡tica assim que a conexÃ£o 4G ou satelital Ã© restabelecida.",
   },
 ];
 
@@ -90,8 +91,8 @@ export default function AjudaPage() {
       transition={{ duration: 0.4 }}
     >
       <PageHeader
-        title="Central de Ajuda & Suporte Técnico"
-        description="Guias operacionais, procedimentos padrão de carbonização e suporte para engenheiros e operadores."
+        title="Central de Ajuda & Suporte TÃ©cnico"
+        description="Guias operacionais, procedimentos padrÃ£o de carbonizaÃ§Ã£o e suporte para engenheiros e operadores."
       />
 
       {/* Support Banner */}
@@ -101,8 +102,8 @@ export default function AjudaPage() {
             <Phone className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-texto">Plantão de Operações</h3>
-            <p className="text-xs text-texto-secundario mt-0.5">(31) 3322-1199 • Ramal 4</p>
+            <h3 className="text-sm font-bold text-texto">PlantÃ£o de OperaÃ§Ãµes</h3>
+            <p className="text-xs text-texto-secundario mt-0.5">(31) 3322-1199 â€¢ Ramal 4</p>
             <span className="text-[10px] text-verde-ambiental font-semibold">Suporte 24h para usinas</span>
           </div>
         </div>
@@ -114,7 +115,7 @@ export default function AjudaPage() {
           <div>
             <h3 className="text-sm font-bold text-texto">Suporte de Engenharia</h3>
             <p className="text-xs text-texto-secundario mt-0.5">suporte@carvotrack.com</p>
-            <span className="text-[10px] text-texto-secundario">Resposta em até 2 horas</span>
+            <span className="text-[10px] text-texto-secundario">Resposta em atÃ© 2 horas</span>
           </div>
         </div>
 
@@ -124,8 +125,8 @@ export default function AjudaPage() {
           </div>
           <div>
             <h3 className="text-sm font-bold text-texto">Manual Operacional</h3>
-            <p className="text-xs text-texto-secundario mt-0.5">Versão 2.4 (Revisada 2026)</p>
-            <button className="text-[10px] text-verde-ambiental font-bold hover:underline inline-flex items-center gap-1">
+            <p className="text-xs text-texto-secundario mt-0.5">VersÃ£o 2.4 (Revisada 2026)</p>
+            <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="text-[10px] text-verde-ambiental font-bold hover:underline inline-flex items-center gap-1">
               Baixar Manual PDF <ExternalLink className="w-3 h-3" />
             </button>
           </div>
@@ -210,3 +211,4 @@ export default function AjudaPage() {
     </motion.div>
   );
 }
+

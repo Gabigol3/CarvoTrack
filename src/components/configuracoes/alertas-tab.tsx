@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -42,26 +43,27 @@ export function AlertasTab() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
         <h2 className="text-xl font-bold text-texto">Central de Alertas</h2>
-        <p className="text-sm text-texto-secundario mt-1">Configure quais notificações o sistema deve emitir ativamente.</p>
+        <p className="text-sm text-texto-secundario mt-1">Configure quais notificaÃ§Ãµes o sistema deve emitir ativamente.</p>
       </div>
 
       <div className="bg-superficie-elevada border border-madeira/30 rounded-xl p-6">
         <div className="divide-y divide-madeira/30">
-          {renderToggle("fornoParado", "Alerta de Forno Parado", "Notifica se a temperatura cair bruscamente durante a carbonização.")}
-          {renderToggle("tempoExcedido", "Tempo Excedido", "Avisa quando um forno ultrapassa o tempo estimado máximo de operação.")}
-          {renderToggle("carbonizacaoFim", "Carbonização Finalizada", "Dispara quando um forno atinge a temperatura de corte para resfriamento.")}
-          {renderToggle("manutencao", "Manutenção Preventiva", "Alerta sobre a necessidade de reparos baseado na quantidade de ciclos.")}
-          {renderToggle("falhaSistema", "Falha Crítica de Sensores", "Avisa instantaneamente sobre perda de comunicação IoT.")}
-          {renderToggle("novoLote", "Novo Lote Registrado", "Envia notificação sempre que um novo lote de entrada é cadastrado.")}
+          {renderToggle("fornoParado", "Alerta de Forno Parado", "Notifica se a temperatura cair bruscamente durante a carbonizaÃ§Ã£o.")}
+          {renderToggle("tempoExcedido", "Tempo Excedido", "Avisa quando um forno ultrapassa o tempo estimado mÃ¡ximo de operaÃ§Ã£o.")}
+          {renderToggle("carbonizacaoFim", "CarbonizaÃ§Ã£o Finalizada", "Dispara quando um forno atinge a temperatura de corte para resfriamento.")}
+          {renderToggle("manutencao", "ManutenÃ§Ã£o Preventiva", "Alerta sobre a necessidade de reparos baseado na quantidade de ciclos.")}
+          {renderToggle("falhaSistema", "Falha CrÃ­tica de Sensores", "Avisa instantaneamente sobre perda de comunicaÃ§Ã£o IoT.")}
+          {renderToggle("novoLote", "Novo Lote Registrado", "Envia notificaÃ§Ã£o sempre que um novo lote de entrada Ã© cadastrado.")}
         </div>
       </div>
 
       <div className="pt-4 flex justify-end">
-        <button className="flex items-center gap-2 bg-brasa text-fundo font-bold px-6 py-2.5 rounded-xl hover:bg-brasa/90 transition-all">
+        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="flex items-center gap-2 bg-brasa text-fundo font-bold px-6 py-2.5 rounded-xl hover:bg-brasa/90 transition-all">
           <Save className="w-4 h-4" />
-          Salvar Preferências
+          Salvar PreferÃªncias
         </button>
       </div>
     </motion.div>
   );
 }
+

@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -32,8 +33,8 @@ interface GeneratedReport {
 const TEMPLATES = [
   {
     id: "rep-1",
-    title: "Relatório Consolidado de Produção & Rendimento",
-    description: "Análise completa de madeira processada, carvão produzido, rendimento gravimétrico por bateria e operador.",
+    title: "RelatÃ³rio Consolidado de ProduÃ§Ã£o & Rendimento",
+    description: "AnÃ¡lise completa de madeira processada, carvÃ£o produzido, rendimento gravimÃ©trico por bateria e operador.",
     icon: BarChart2,
     color: "text-brasa",
     bg: "bg-brasa/10",
@@ -42,8 +43,8 @@ const TEMPLATES = [
   },
   {
     id: "rep-2",
-    title: "Balanço de Carbono & Sustentabilidade ESG",
-    description: "Cálculo oficial de CO₂ evitado, rastreabilidade de florestas plantadas e conformidade para siderurgia verde.",
+    title: "BalanÃ§o de Carbono & Sustentabilidade ESG",
+    description: "CÃ¡lculo oficial de COâ‚‚ evitado, rastreabilidade de florestas plantadas e conformidade para siderurgia verde.",
     icon: Leaf,
     color: "text-verde-ambiental",
     bg: "bg-verde-ambiental/10",
@@ -52,8 +53,8 @@ const TEMPLATES = [
   },
   {
     id: "rep-3",
-    title: "Eficiência Térmica & Telemetria de Fornos",
-    description: "Curvas de temperatura de pirólise, tempos de ciclo (secagem/queima/resfriamento) e paradas de manutenção.",
+    title: "EficiÃªncia TÃ©rmica & Telemetria de Fornos",
+    description: "Curvas de temperatura de pirÃ³lise, tempos de ciclo (secagem/queima/resfriamento) e paradas de manutenÃ§Ã£o.",
     icon: Layers,
     color: "text-ambar",
     bg: "bg-ambar/10",
@@ -62,8 +63,8 @@ const TEMPLATES = [
   },
   {
     id: "rep-4",
-    title: "Conferência de Balança & Rendimento de Lotes",
-    description: "Auditoria gravimétrica detalhada: peso bruto de madeira verde vs. peso líquido de carvão descarregado.",
+    title: "ConferÃªncia de BalanÃ§a & Rendimento de Lotes",
+    description: "Auditoria gravimÃ©trica detalhada: peso bruto de madeira verde vs. peso lÃ­quido de carvÃ£o descarregado.",
     icon: Scale,
     color: "text-sky-400",
     bg: "bg-sky-500/10",
@@ -76,10 +77,10 @@ const RECENT_REPORTS: GeneratedReport[] = [
   {
     id: "gen-1",
     name: "Relatorio_Producao_Consolidado_Julho_2026.pdf",
-    category: "Produção",
+    category: "ProduÃ§Ã£o",
     period: "01/07/2026 - 31/07/2026",
     format: "PDF",
-    generatedAt: "01/08/2026 às 08:30",
+    generatedAt: "01/08/2026 Ã s 08:30",
     fileSize: "2.4 MB",
   },
   {
@@ -88,25 +89,25 @@ const RECENT_REPORTS: GeneratedReport[] = [
     category: "Sustentabilidade",
     period: "01/04/2026 - 30/06/2026",
     format: "PDF",
-    generatedAt: "05/07/2026 às 14:15",
+    generatedAt: "05/07/2026 Ã s 14:15",
     fileSize: "4.1 MB",
   },
   {
     id: "gen-3",
     name: "Rendimento_Gravimetrico_Lotes_Ativos.xlsx",
     category: "Rendimento",
-    period: "Últimos 30 Dias",
+    period: "Ãšltimos 30 Dias",
     format: "XLSX",
-    generatedAt: "Hoje às 09:12",
+    generatedAt: "Hoje Ã s 09:12",
     fileSize: "840 KB",
   },
   {
     id: "gen-4",
     name: "Telemetria_Temperaturas_Fornos_Bateria_A.csv",
     category: "Telemetria",
-    period: "Últimos 7 Dias",
+    period: "Ãšltimos 7 Dias",
     format: "CSV",
-    generatedAt: "Ontem às 18:45",
+    generatedAt: "Ontem Ã s 18:45",
     fileSize: "1.2 MB",
   },
 ];
@@ -119,7 +120,7 @@ export default function RelatoriosPage() {
     setIsGenerating(id);
     setTimeout(() => {
       setIsGenerating(null);
-      alert("Relatório gerado com sucesso! O download começará automaticamente.");
+      alert("RelatÃ³rio gerado com sucesso! O download comeÃ§arÃ¡ automaticamente.");
     }, 1200);
   };
 
@@ -131,27 +132,27 @@ export default function RelatoriosPage() {
       transition={{ duration: 0.4 }}
     >
       <PageHeader
-        title="Central de Relatórios & Inteligência"
-        description="Geração de balanços analíticos, relatórios ESG e auditorias de produção para exportação em PDF e Excel."
+        title="Central de RelatÃ³rios & InteligÃªncia"
+        description="GeraÃ§Ã£o de balanÃ§os analÃ­ticos, relatÃ³rios ESG e auditorias de produÃ§Ã£o para exportaÃ§Ã£o em PDF e Excel."
       />
 
       {/* Quick Generation Cards */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-            Relatórios Pré-Configurados Disponíveis
+            RelatÃ³rios PrÃ©-Configurados DisponÃ­veis
           </h2>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-texto-secundario">Período Padrão:</span>
+            <span className="text-xs text-texto-secundario">PerÃ­odo PadrÃ£o:</span>
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
               className="bg-superficie border border-madeira/50 rounded-lg px-2.5 py-1 text-xs text-texto outline-none focus:border-brasa"
             >
               <option value="today">Hoje</option>
-              <option value="week">Últimos 7 Dias</option>
-              <option value="month">Este Mês</option>
-              <option value="quarter">Último Trimestre</option>
+              <option value="week">Ãšltimos 7 Dias</option>
+              <option value="month">Este MÃªs</option>
+              <option value="quarter">Ãšltimo Trimestre</option>
               <option value="year">Ano de 2026</option>
             </select>
           </div>
@@ -176,7 +177,7 @@ export default function RelatoriosPage() {
                       <div>
                         <h3 className="text-sm font-bold text-texto">{item.title}</h3>
                         <span className="text-[10px] font-semibold text-texto-secundario uppercase tracking-wider">
-                          Frequência Recomendada: {item.frequency}
+                          FrequÃªncia Recomendada: {item.frequency}
                         </span>
                       </div>
                     </div>
@@ -188,7 +189,7 @@ export default function RelatoriosPage() {
 
                 <div className="flex items-center justify-between pt-4 border-t border-madeira/30">
                   <span className="text-[11px] text-texto-secundario flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> Geração instantânea
+                    <Clock className="w-3.5 h-3.5" /> GeraÃ§Ã£o instantÃ¢nea
                   </span>
 
                   <div className="flex items-center gap-2">
@@ -220,7 +221,7 @@ export default function RelatoriosPage() {
       {/* History of Generated Reports */}
       <div className="flex flex-col bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-4">
-          Histórico de Relatórios Gerados Recentemente
+          HistÃ³rico de RelatÃ³rios Gerados Recentemente
         </h3>
 
         <div className="overflow-x-auto">
@@ -229,10 +230,10 @@ export default function RelatoriosPage() {
               <tr>
                 <th className="pb-3">Arquivo</th>
                 <th className="pb-3">Categoria</th>
-                <th className="pb-3">Período Coberto</th>
-                <th className="pb-3">Data de Geração</th>
+                <th className="pb-3">PerÃ­odo Coberto</th>
+                <th className="pb-3">Data de GeraÃ§Ã£o</th>
                 <th className="pb-3">Tamanho</th>
-                <th className="pb-3 text-right">Ação</th>
+                <th className="pb-3 text-right">AÃ§Ã£o</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/20">
@@ -251,7 +252,7 @@ export default function RelatoriosPage() {
                   <td className="py-3.5 text-texto-secundario">{rep.generatedAt}</td>
                   <td className="py-3.5 text-texto-secundario">{rep.fileSize}</td>
                   <td className="py-3.5 text-right">
-                    <button className="inline-flex items-center gap-1 text-brasa font-bold hover:underline">
+                    <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-1 text-brasa font-bold hover:underline">
                       <Download className="w-3.5 h-3.5" /> Baixar
                     </button>
                   </td>
@@ -264,3 +265,4 @@ export default function RelatoriosPage() {
     </motion.div>
   );
 }
+

@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -47,9 +48,9 @@ const USERS_LIST: SystemUser[] = [
     email: "carlos.mendes@carvotrack.com",
     role: "operator",
     roleLabel: "Operador de Bateria",
-    unit: "Setor A — Bateria Norte",
+    unit: "Setor A â€” Bateria Norte",
     status: "active",
-    lastLogin: "Hoje às 14:10",
+    lastLogin: "Hoje Ã s 14:10",
     twoFactorEnabled: true,
   },
   {
@@ -57,10 +58,10 @@ const USERS_LIST: SystemUser[] = [
     name: "Dra. Ana Paula Reis",
     email: "ana.reis@carvotrack.com",
     role: "engineer",
-    roleLabel: "Engenheira Química & Qualidade",
-    unit: "Laboratório Central",
+    roleLabel: "Engenheira QuÃ­mica & Qualidade",
+    unit: "LaboratÃ³rio Central",
     status: "active",
-    lastLogin: "Hoje às 11:30",
+    lastLogin: "Hoje Ã s 11:30",
     twoFactorEnabled: true,
   },
   {
@@ -69,9 +70,9 @@ const USERS_LIST: SystemUser[] = [
     email: "roberto.lima@carvotrack.com",
     role: "operator",
     roleLabel: "Operador de Bateria",
-    unit: "Setor B — Bateria Leste",
+    unit: "Setor B â€” Bateria Leste",
     status: "active",
-    lastLogin: "Ontem às 17:00",
+    lastLogin: "Ontem Ã s 17:00",
     twoFactorEnabled: false,
   },
   {
@@ -79,8 +80,8 @@ const USERS_LIST: SystemUser[] = [
     name: "Juliana Duarte",
     email: "juliana.duarte@carvotrack.com",
     role: "logistics",
-    roleLabel: "Gerente de Logística & Pátio",
-    unit: "Balança e Expedição",
+    roleLabel: "Gerente de LogÃ­stica & PÃ¡tio",
+    unit: "BalanÃ§a e ExpediÃ§Ã£o",
     status: "active",
     lastLogin: "24/08/2026",
     twoFactorEnabled: true,
@@ -109,12 +110,12 @@ export default function UsuariosPage() {
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
-          title="Gestão de Usuários & Acessos"
-          description="Controle de operadores, engenheiros, técnicos de balança e permissões de segurança."
+          title="GestÃ£o de UsuÃ¡rios & Acessos"
+          description="Controle de operadores, engenheiros, tÃ©cnicos de balanÃ§a e permissÃµes de seguranÃ§a."
         />
-        <button className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
+        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
           <Plus className="w-4 h-4" />
-          Convidar Novo Usuário
+          Convidar Novo UsuÃ¡rio
         </button>
       </div>
 
@@ -122,7 +123,7 @@ export default function UsuariosPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Total de Usuários</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Total de UsuÃ¡rios</span>
             <Users className="w-5 h-5 text-brasa" />
           </div>
           <span className="text-3xl font-black text-texto">{USERS_LIST.length}</span>
@@ -135,16 +136,16 @@ export default function UsuariosPage() {
             <Building2 className="w-5 h-5 text-ambar" />
           </div>
           <span className="text-3xl font-black text-texto">2</span>
-          <span className="text-xs text-texto-secundario mt-2">Setores A e B em supervisão</span>
+          <span className="text-xs text-texto-secundario mt-2">Setores A e B em supervisÃ£o</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Segurança 2FA</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">SeguranÃ§a 2FA</span>
             <KeyRound className="w-5 h-5 text-verde-ambiental" />
           </div>
           <span className="text-3xl font-black text-verde-ambiental">80%</span>
-          <span className="text-xs text-texto-secundario mt-2">4 de 5 usuários protegidos</span>
+          <span className="text-xs text-texto-secundario mt-2">4 de 5 usuÃ¡rios protegidos</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
@@ -161,11 +162,11 @@ export default function UsuariosPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {[
-            { id: "all", label: "Todos os Papéis" },
+            { id: "all", label: "Todos os PapÃ©is" },
             { id: "admin", label: "Administradores" },
             { id: "engineer", label: "Engenheiros" },
             { id: "operator", label: "Operadores" },
-            { id: "logistics", label: "Logística" },
+            { id: "logistics", label: "LogÃ­stica" },
           ].map((cat) => (
             <button
               key={cat.id}
@@ -200,12 +201,12 @@ export default function UsuariosPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-madeira/40 text-texto-secundario font-semibold uppercase tracking-wider">
               <tr>
-                <th className="pb-3">Usuário</th>
-                <th className="pb-3">Função / Papel</th>
+                <th className="pb-3">UsuÃ¡rio</th>
+                <th className="pb-3">FunÃ§Ã£o / Papel</th>
                 <th className="pb-3">Unidade / Setor</th>
-                <th className="pb-3">Segurança</th>
-                <th className="pb-3">Último Acesso</th>
-                <th className="pb-3 text-right">Ações</th>
+                <th className="pb-3">SeguranÃ§a</th>
+                <th className="pb-3">Ãšltimo Acesso</th>
+                <th className="pb-3 text-right">AÃ§Ãµes</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/20">
@@ -241,7 +242,7 @@ export default function UsuariosPage() {
                   </td>
                   <td className="py-3.5 text-texto-secundario">{u.lastLogin}</td>
                   <td className="py-3.5 text-right">
-                    <button className="text-texto-secundario hover:text-brasa p-1 rounded transition-colors">
+                    <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="text-texto-secundario hover:text-brasa p-1 rounded transition-colors">
                       <MoreVertical className="w-4 h-4" />
                     </button>
                   </td>
@@ -254,3 +255,4 @@ export default function UsuariosPage() {
     </motion.div>
   );
 }
+

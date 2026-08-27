@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { motion } from "framer-motion";
@@ -6,19 +7,19 @@ import { cn } from "@/lib/utils";
 
 export function IntegracoesTab() {
   const integrations = [
-    { name: "ERP Protheus", desc: "Sincronização de lotes e notas fiscais de fornecedores.", icon: Database, connected: false },
-    { name: "Microsoft Power BI", desc: "Exportação de datamart para dashboards externos.", icon: Activity, connected: true },
-    { name: "Sensores LoRaWAN", desc: "Leitura automática de temperatura nos fornos em tempo real.", icon: Plug, connected: true },
-    { name: "Gateway de Balança", desc: "Integração serial com balanças rodoviárias via RS-232/485.", icon: Plug, connected: false },
+    { name: "ERP Protheus", desc: "SincronizaÃ§Ã£o de lotes e notas fiscais de fornecedores.", icon: Database, connected: false },
+    { name: "Microsoft Power BI", desc: "ExportaÃ§Ã£o de datamart para dashboards externos.", icon: Activity, connected: true },
+    { name: "Sensores LoRaWAN", desc: "Leitura automÃ¡tica de temperatura nos fornos em tempo real.", icon: Plug, connected: true },
+    { name: "Gateway de BalanÃ§a", desc: "IntegraÃ§Ã£o serial com balanÃ§as rodoviÃ¡rias via RS-232/485.", icon: Plug, connected: false },
     { name: "Webhooks (API)", desc: "Envio de payloads HTTP JSON no encerramento de lote.", icon: Webhook, connected: false },
-    { name: "Exportador Excel/CSV", desc: "Geração de relatórios periódicos de rendimento volumétrico.", icon: FileSpreadsheet, connected: true },
+    { name: "Exportador Excel/CSV", desc: "GeraÃ§Ã£o de relatÃ³rios periÃ³dicos de rendimento volumÃ©trico.", icon: FileSpreadsheet, connected: true },
   ];
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-texto">Integrações e APIs</h2>
-        <p className="text-sm text-texto-secundario mt-1">Conecte o CarvoTrack a sistemas externos e sensores de pátio.</p>
+        <h2 className="text-xl font-bold text-texto">IntegraÃ§Ãµes e APIs</h2>
+        <p className="text-sm text-texto-secundario mt-1">Conecte o CarvoTrack a sistemas externos e sensores de pÃ¡tio.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -40,8 +41,8 @@ export function IntegracoesTab() {
             </div>
             
             <div className="flex justify-end pt-3 border-t border-madeira/30">
-              <button className={cn("text-xs font-bold px-4 py-2 rounded-lg transition-colors", item.connected ? "bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-texto" : "bg-brasa text-fundo hover:bg-brasa/90")}>
-                {item.connected ? "Configurar" : "Ativar Integração"}
+              <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className={cn("text-xs font-bold px-4 py-2 rounded-lg transition-colors", item.connected ? "bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-texto" : "bg-brasa text-fundo hover:bg-brasa/90")}>
+                {item.connected ? "Configurar" : "Ativar IntegraÃ§Ã£o"}
               </button>
             </div>
           </div>
@@ -50,3 +51,4 @@ export function IntegracoesTab() {
     </motion.div>
   );
 }
+

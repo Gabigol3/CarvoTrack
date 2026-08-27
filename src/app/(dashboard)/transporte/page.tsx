@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -39,14 +40,14 @@ const FLEET: FleetVehicle[] = [
     id: "trip-1",
     code: "TRA-2026-081",
     plate: "RNG-4B92",
-    driver: "Marcos Vinícius Silva",
+    driver: "Marcos VinÃ­cius Silva",
     driverPhone: "(31) 98765-4321",
-    cargoType: "Carvão Siderúrgico a Granel",
+    cargoType: "CarvÃ£o SiderÃºrgico a Granel",
     weightTons: 32.5,
     origin: "Unidade Matriz (Curvelo/MG)",
-    destination: "Siderúrgica Minasligas (Pirapora/MG)",
+    destination: "SiderÃºrgica Minasligas (Pirapora/MG)",
     status: "transit",
-    eta: "Hoje às 18:30 (~1h 20m restante)",
+    eta: "Hoje Ã s 18:30 (~1h 20m restante)",
     progressPercent: 68,
     lastCheckpoint: "Posto Fiscal BR-135 km 48",
   },
@@ -54,31 +55,31 @@ const FLEET: FleetVehicle[] = [
     id: "trip-2",
     code: "TRA-2026-082",
     plate: "GVP-8821",
-    driver: "José Eduardo Fontes",
+    driver: "JosÃ© Eduardo Fontes",
     driverPhone: "(38) 99123-8877",
-    cargoType: "Carvão Vegetal Ensacado 15kg",
+    cargoType: "CarvÃ£o Vegetal Ensacado 15kg",
     weightTons: 15.0,
     origin: "Unidade Matriz (Curvelo/MG)",
     destination: "Distribuidora NorteMinas (Montes Claros/MG)",
     status: "transit",
-    eta: "Amanhã às 07:00",
+    eta: "AmanhÃ£ Ã s 07:00",
     progressPercent: 30,
-    lastCheckpoint: "Trevo de Bocaiúva",
+    lastCheckpoint: "Trevo de BocaiÃºva",
   },
   {
     id: "trip-3",
     code: "TRA-2026-083",
     plate: "HLM-3310",
-    driver: "Antônio Carlos Rocha",
+    driver: "AntÃ´nio Carlos Rocha",
     driverPhone: "(31) 99876-1122",
     cargoType: "Toras de Madeira Verde (Eucalipto)",
     weightTons: 45.0,
-    origin: "Fazenda São João (Curvelo/MG)",
-    destination: "Pátio Central de Fornos",
+    origin: "Fazenda SÃ£o JoÃ£o (Curvelo/MG)",
+    destination: "PÃ¡tio Central de Fornos",
     status: "loading",
-    eta: "Hoje às 16:45",
+    eta: "Hoje Ã s 16:45",
     progressPercent: 15,
-    lastCheckpoint: "Carregamento no Talhão 04",
+    lastCheckpoint: "Carregamento no TalhÃ£o 04",
   },
   {
     id: "trip-4",
@@ -86,14 +87,14 @@ const FLEET: FleetVehicle[] = [
     plate: "BRA-9X12",
     driver: "Lucas Peixoto",
     driverPhone: "(31) 98455-6677",
-    cargoType: "Carvão Siderúrgico a Granel",
+    cargoType: "CarvÃ£o SiderÃºrgico a Granel",
     weightTons: 34.0,
     origin: "Unidade Matriz (Curvelo/MG)",
-    destination: "Gerdau Aços Longos (Divinópolis/MG)",
+    destination: "Gerdau AÃ§os Longos (DivinÃ³polis/MG)",
     status: "completed",
-    eta: "Entregue hoje às 11:20",
+    eta: "Entregue hoje Ã s 11:20",
     progressPercent: 100,
-    lastCheckpoint: "Descarga e Pesagem Concluídas",
+    lastCheckpoint: "Descarga e Pesagem ConcluÃ­das",
   },
 ];
 
@@ -123,10 +124,10 @@ export default function TransportePage() {
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
-          title="Logística & Frota de Transporte"
-          description="Rastreamento de carretas, transporte de biomassa e expedição de carvão para clientes."
+          title="LogÃ­stica & Frota de Transporte"
+          description="Rastreamento de carretas, transporte de biomassa e expediÃ§Ã£o de carvÃ£o para clientes."
         />
-        <button className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
+        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
           <Plus className="w-4 h-4" />
           Emitir Ordem de Carga (CT-e)
         </button>
@@ -136,7 +137,7 @@ export default function TransportePage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Carga em Trânsito</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Carga em TrÃ¢nsito</span>
             <Truck className="w-5 h-5 text-brasa" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -155,18 +156,18 @@ export default function TransportePage() {
             <span className="text-3xl font-black text-verde-ambiental">97.8%</span>
             <span className="text-xs text-texto-secundario">dentro do prazo</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Média dos últimos 30 dias</span>
+          <span className="text-xs text-texto-secundario mt-2">MÃ©dia dos Ãºltimos 30 dias</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Tempo Médio de Rota</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Tempo MÃ©dio de Rota</span>
             <Clock className="w-5 h-5 text-ambar" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-texto">3h 40m</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Raio médio: 140 km</span>
+          <span className="text-xs text-texto-secundario mt-2">Raio mÃ©dio: 140 km</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
@@ -178,7 +179,7 @@ export default function TransportePage() {
             <span className="text-3xl font-black text-sky-400">100%</span>
             <span className="text-xs text-texto-secundario">GPS ativo</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Telemetria e cerca eletrônica</span>
+          <span className="text-xs text-texto-secundario mt-2">Telemetria e cerca eletrÃ´nica</span>
         </div>
       </div>
 
@@ -187,7 +188,7 @@ export default function TransportePage() {
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {[
             { id: "all", label: "Todas as Viagens" },
-            { id: "transit", label: "Em Trânsito" },
+            { id: "transit", label: "Em TrÃ¢nsito" },
             { id: "loading", label: "Carregamento" },
             { id: "completed", label: "Entregues" },
           ].map((cat) => (
@@ -251,7 +252,7 @@ export default function TransportePage() {
                       trip.status === "completed" && "bg-verde-ambiental/10 text-verde-ambiental border border-verde-ambiental/20"
                     )}
                   >
-                    {trip.status === "transit" ? "Em Trânsito" : trip.status === "loading" ? "Carregando" : "Entregue"}
+                    {trip.status === "transit" ? "Em TrÃ¢nsito" : trip.status === "loading" ? "Carregando" : "Entregue"}
                   </span>
                 </div>
 
@@ -288,7 +289,7 @@ export default function TransportePage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-texto-secundario pt-2">
-                  <span>Último ponto: <strong className="text-texto">{trip.lastCheckpoint}</strong></span>
+                  <span>Ãšltimo ponto: <strong className="text-texto">{trip.lastCheckpoint}</strong></span>
                   <span className="font-bold text-texto">{trip.weightTons} t carregadas</span>
                 </div>
               </div>
@@ -304,3 +305,4 @@ export default function TransportePage() {
     </motion.div>
   );
 }
+

@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -34,60 +35,60 @@ interface StockProduct {
 const INITIAL_STOCK: StockProduct[] = [
   {
     id: "prod-1",
-    name: "Carvão Siderúrgico a Granel",
+    name: "CarvÃ£o SiderÃºrgico a Granel",
     category: "granel",
     currentStockKg: 145000,
     minStockKg: 50000,
     maxCapacityKg: 200000,
-    location: "Silo Principal — Setor A",
+    location: "Silo Principal â€” Setor A",
     averageUnitPrice: 850, // por tonelada
     moisturePercentage: 5.8,
     lastUpdated: "Hoje, 14:30",
   },
   {
     id: "prod-2",
-    name: "Carvão Vegetal Ensacado 15kg (Premium)",
+    name: "CarvÃ£o Vegetal Ensacado 15kg (Premium)",
     category: "ensacado",
     currentStockKg: 42000,
     minStockKg: 15000,
     maxCapacityKg: 60000,
-    location: "Galpão de Expedição — Bloco B1",
+    location: "GalpÃ£o de ExpediÃ§Ã£o â€” Bloco B1",
     averageUnitPrice: 1200,
     moisturePercentage: 6.2,
     lastUpdated: "Hoje, 11:15",
   },
   {
     id: "prod-3",
-    name: "Carvão Vegetal Ensacado 5kg (Varejo)",
+    name: "CarvÃ£o Vegetal Ensacado 5kg (Varejo)",
     category: "ensacado",
     currentStockKg: 14500,
     minStockKg: 10000,
     maxCapacityKg: 30000,
-    location: "Galpão de Expedição — Bloco B2",
+    location: "GalpÃ£o de ExpediÃ§Ã£o â€” Bloco B2",
     averageUnitPrice: 1400,
     moisturePercentage: 6.0,
     lastUpdated: "Ontem, 17:40",
   },
   {
     id: "prod-4",
-    name: "Briquetes Ecológicos de Carvão",
+    name: "Briquetes EcolÃ³gicos de CarvÃ£o",
     category: "subproduto",
     currentStockKg: 18200,
     minStockKg: 5000,
     maxCapacityKg: 25000,
-    location: "Galpão de Prensagem — Bloco C",
+    location: "GalpÃ£o de Prensagem â€” Bloco C",
     averageUnitPrice: 680,
     moisturePercentage: 4.5,
     lastUpdated: "Hoje, 09:20",
   },
   {
     id: "prod-5",
-    name: "Finos de Carvão (Subproduto Filtrado)",
+    name: "Finos de CarvÃ£o (Subproduto Filtrado)",
     category: "subproduto",
     currentStockKg: 8400,
     minStockKg: 2000,
     maxCapacityKg: 20000,
-    location: "Silo 4 — Reaproveitamento",
+    location: "Silo 4 â€” Reaproveitamento",
     averageUnitPrice: 320,
     moisturePercentage: 7.1,
     lastUpdated: "24/08/2026",
@@ -98,7 +99,7 @@ const MOVEMENTS = [
   {
     id: "mov-1",
     type: "in",
-    product: "Carvão Siderúrgico a Granel",
+    product: "CarvÃ£o SiderÃºrgico a Granel",
     amountKg: 13400,
     origin: "Descarga Forno 06 (Lote LOT-2026-006)",
     date: "Hoje, 14:30",
@@ -107,16 +108,16 @@ const MOVEMENTS = [
   {
     id: "mov-2",
     type: "out",
-    product: "Carvão Vegetal Ensacado 15kg (Premium)",
+    product: "CarvÃ£o Vegetal Ensacado 15kg (Premium)",
     amountKg: 8500,
-    origin: "Expedição Pedido PED-2026-002 (Distribuidora NorteMinas)",
+    origin: "ExpediÃ§Ã£o Pedido PED-2026-002 (Distribuidora NorteMinas)",
     date: "Hoje, 10:45",
     operator: "Carlos Mendes",
   },
   {
     id: "mov-3",
     type: "in",
-    product: "Briquetes Ecológicos de Carvão",
+    product: "Briquetes EcolÃ³gicos de CarvÃ£o",
     amountKg: 3200,
     origin: "Prensagem Lote BQ-04",
     date: "Ontem, 16:15",
@@ -125,9 +126,9 @@ const MOVEMENTS = [
   {
     id: "mov-4",
     type: "out",
-    product: "Carvão Siderúrgico a Granel",
+    product: "CarvÃ£o SiderÃºrgico a Granel",
     amountKg: 25000,
-    origin: "Carregamento Carreta 03 — Siderúrgica Minasligas",
+    origin: "Carregamento Carreta 03 â€” SiderÃºrgica Minasligas",
     date: "Ontem, 08:30",
     operator: "Carlos Mendes",
   },
@@ -159,12 +160,12 @@ export default function EstoquesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
-          title="Gestão de Estoques & Pátio"
-          description="Inventário em tempo real de carvão vegetal, ensacados e subprodutos nos silos e galpões."
+          title="GestÃ£o de Estoques & PÃ¡tio"
+          description="InventÃ¡rio em tempo real de carvÃ£o vegetal, ensacados e subprodutos nos silos e galpÃµes."
         />
-        <button className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
+        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
           <Plus className="w-4 h-4" />
-          Registrar Movimentação
+          Registrar MovimentaÃ§Ã£o
         </button>
       </div>
 
@@ -179,17 +180,17 @@ export default function EstoquesPage() {
             <span className="text-3xl font-black text-texto">{(totalStockKg / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1 })}</span>
             <span className="text-lg font-bold text-brasa">toneladas</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Distribuído em 5 silos e galpões</span>
+          <span className="text-xs text-texto-secundario mt-2">DistribuÃ­do em 5 silos e galpÃµes</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Ocupação de Pátio</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">OcupaÃ§Ã£o de PÃ¡tio</span>
             <Layers className="w-5 h-5 text-ambar" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-texto">{totalOccupancy}%</span>
-            <span className="text-xs text-verde-ambiental font-semibold">Capacidade estável</span>
+            <span className="text-xs text-verde-ambiental font-semibold">Capacidade estÃ¡vel</span>
           </div>
           <div className="w-full bg-superficie-elevada h-1.5 rounded-full mt-3 overflow-hidden">
             <div className="bg-ambar h-full rounded-full transition-all" style={{ width: `${totalOccupancy}%` }} />
@@ -198,18 +199,18 @@ export default function EstoquesPage() {
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Valor em Pátio</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Valor em PÃ¡tio</span>
             <DollarSign className="w-5 h-5 text-verde-ambiental" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-texto">R$ {Math.round(totalValue).toLocaleString("pt-BR")}</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Baseado no preço médio contratual</span>
+          <span className="text-xs text-texto-secundario mt-2">Baseado no preÃ§o mÃ©dio contratual</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Conformidade Técnica</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Conformidade TÃ©cnica</span>
             <CheckCircle2 className="w-5 h-5 text-verde-ambiental" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -250,7 +251,7 @@ export default function EstoquesPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por produto ou localização..."
+            placeholder="Buscar por produto ou localizaÃ§Ã£o..."
             className="w-full bg-superficie border border-madeira/50 rounded-xl pl-10 pr-4 py-2 text-xs text-texto placeholder:text-texto-secundario focus:outline-none focus:border-brasa transition-colors"
           />
         </div>
@@ -294,15 +295,15 @@ export default function EstoquesPage() {
                 {/* Info Bar */}
                 <div className="space-y-2 mb-4 text-xs text-texto-secundario bg-superficie-elevada/60 p-3 rounded-xl border border-madeira/30">
                   <div className="flex justify-between">
-                    <span>Localização:</span>
+                    <span>LocalizaÃ§Ã£o:</span>
                     <span className="font-semibold text-texto">{product.location}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Umidade Média:</span>
+                    <span>Umidade MÃ©dia:</span>
                     <span className="font-semibold text-verde-ambiental">{product.moisturePercentage}%</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Preço Médio / Ton:</span>
+                    <span>PreÃ§o MÃ©dio / Ton:</span>
                     <span className="font-semibold text-texto">R$ {product.averageUnitPrice}</span>
                   </div>
                 </div>
@@ -327,7 +328,7 @@ export default function EstoquesPage() {
 
               <div className="mt-5 pt-3 border-t border-madeira/30 flex items-center justify-between text-[11px] text-texto-secundario">
                 <span>Atualizado: {product.lastUpdated}</span>
-                <button className="text-brasa font-bold hover:underline">Detalhes &rarr;</button>
+                <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="text-brasa font-bold hover:underline">Detalhes &rarr;</button>
               </div>
             </div>
           );
@@ -337,7 +338,7 @@ export default function EstoquesPage() {
       {/* Movements Table */}
       <div className="flex flex-col bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6">
         <h3 className="text-sm font-bold text-texto uppercase tracking-wider mb-4">
-          Últimas Movimentações de Estoque
+          Ãšltimas MovimentaÃ§Ãµes de Estoque
         </h3>
 
         <div className="overflow-x-auto">
@@ -348,7 +349,7 @@ export default function EstoquesPage() {
                 <th className="pb-3">Produto</th>
                 <th className="pb-3">Quantidade</th>
                 <th className="pb-3">Origem / Destino</th>
-                <th className="pb-3">Responsável</th>
+                <th className="pb-3">ResponsÃ¡vel</th>
                 <th className="pb-3 text-right">Data & Hora</th>
               </tr>
             </thead>
@@ -362,7 +363,7 @@ export default function EstoquesPage() {
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-ambar font-bold bg-ambar/10 px-2 py-0.5 rounded-md border border-ambar/20">
-                        <ArrowUpRight className="w-3.5 h-3.5" /> Saída
+                        <ArrowUpRight className="w-3.5 h-3.5" /> SaÃ­da
                       </span>
                     )}
                   </td>
@@ -382,3 +383,4 @@ export default function EstoquesPage() {
     </motion.div>
   );
 }
+

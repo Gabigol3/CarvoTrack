@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -30,13 +31,13 @@ export default function CadastroPage() {
     else if (name.trim().length < 3) errs.name = "Nome deve ter pelo menos 3 caracteres.";
 
     if (!email.trim()) errs.email = "Informe o e-mail.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "E-mail inválido.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "E-mail invÃ¡lido.";
 
     if (!password) errs.password = "Informe a senha.";
     else if (password.length < 6) errs.password = "Senha deve ter pelo menos 6 caracteres.";
 
     if (!confirmPassword) errs.confirmPassword = "Confirme a senha.";
-    else if (password !== confirmPassword) errs.confirmPassword = "As senhas não coincidem.";
+    else if (password !== confirmPassword) errs.confirmPassword = "As senhas nÃ£o coincidem.";
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -120,7 +121,7 @@ export default function CadastroPage() {
         {/* Role */}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="register-role" className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-            Função
+            FunÃ§Ã£o
           </label>
           <div className="relative">
             <select
@@ -150,7 +151,7 @@ export default function CadastroPage() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder="MÃ­nimo 6 caracteres"
               autoComplete="new-password"
               className={`${fieldClass("password")} pr-11`}
             />
@@ -196,7 +197,7 @@ export default function CadastroPage() {
         )}
 
         {/* Submit */}
-        <button
+        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")} 
           type="submit"
           disabled={isLoading}
           className="flex items-center justify-center gap-2 w-full bg-brasa hover:bg-brasa/90 text-white font-semibold rounded-xl px-4 py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-1"
@@ -211,7 +212,7 @@ export default function CadastroPage() {
       </form>
 
       <p className="text-center text-sm text-texto-secundario mt-8">
-        Já possui conta?{" "}
+        JÃ¡ possui conta?{" "}
         <Link href="/login" className="text-brasa hover:text-ambar font-semibold transition-colors">
           Fazer login
         </Link>
@@ -219,3 +220,4 @@ export default function CadastroPage() {
     </motion.div>
   );
 }
+

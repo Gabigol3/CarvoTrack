@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -36,7 +37,7 @@ export default function LoginPage() {
       if (success) {
         router.push("/visao-geral");
       } else {
-        setError("Credenciais inválidas. Verifique e tente novamente.");
+        setError("Credenciais invÃ¡lidas. Verifique e tente novamente.");
       }
     } catch {
       setError("Erro ao conectar. Tente novamente em instantes.");
@@ -57,7 +58,7 @@ export default function LoginPage() {
           Bem-vindo de volta
         </h1>
         <p className="text-sm text-texto-secundario mt-1">
-          Acesse sua conta para gerenciar a operação
+          Acesse sua conta para gerenciar a operaÃ§Ã£o
         </p>
       </div>
 
@@ -84,7 +85,7 @@ export default function LoginPage() {
             <label htmlFor="login-password" className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
               Senha
             </label>
-            <button
+            <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")} 
               type="button"
               className="text-xs text-brasa hover:text-ambar transition-colors"
               tabIndex={-1}
@@ -98,7 +99,7 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
               autoComplete="current-password"
               className="w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 pr-11 text-sm text-texto placeholder:text-texto-secundario/50 focus:outline-none focus:border-brasa focus:ring-1 focus:ring-brasa/30 transition-colors"
             />
@@ -126,7 +127,7 @@ export default function LoginPage() {
         )}
 
         {/* Submit */}
-        <button
+        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")} 
           type="submit"
           disabled={isLoading}
           className="flex items-center justify-center gap-2 w-full bg-brasa hover:bg-brasa/90 text-white font-semibold rounded-xl px-4 py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-1"
@@ -142,7 +143,7 @@ export default function LoginPage() {
 
       {/* Register link */}
       <p className="text-center text-sm text-texto-secundario mt-8">
-        Não possui conta?{" "}
+        NÃ£o possui conta?{" "}
         <Link href="/cadastro" className="text-brasa hover:text-ambar font-semibold transition-colors">
           Criar conta
         </Link>
@@ -150,3 +151,4 @@ export default function LoginPage() {
     </motion.div>
   );
 }
+

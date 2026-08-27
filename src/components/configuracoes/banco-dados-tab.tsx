@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { motion } from "framer-motion";
@@ -8,7 +9,7 @@ export function BancoDadosTab() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
         <h2 className="text-xl font-bold text-texto">Banco de Dados</h2>
-        <p className="text-sm text-texto-secundario mt-1">Estatísticas, consumo de espaço e manutenção do banco de dados (PostgreSQL/Supabase).</p>
+        <p className="text-sm text-texto-secundario mt-1">EstatÃ­sticas, consumo de espaÃ§o e manutenÃ§Ã£o do banco de dados (PostgreSQL/Supabase).</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -25,14 +26,14 @@ export function BancoDadosTab() {
           <p className="text-2xl font-bold text-texto">2 GB</p>
         </div>
         <div className="p-4 bg-superficie-elevada border border-madeira/30 rounded-xl">
-          <p className="text-xs text-texto-secundario">Versão Postgres</p>
+          <p className="text-xs text-texto-secundario">VersÃ£o Postgres</p>
           <p className="text-2xl font-bold text-texto">15.4</p>
         </div>
       </div>
 
       <div className="space-y-4">
         <h3 className="text-sm font-bold text-texto border-b border-madeira/30 pb-2 flex items-center gap-2">
-          <Server className="w-4 h-4 text-texto-secundario" /> Operações de Manutenção
+          <Server className="w-4 h-4 text-texto-secundario" /> OperaÃ§Ãµes de ManutenÃ§Ã£o
         </h3>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -42,10 +43,10 @@ export function BancoDadosTab() {
                 <DatabaseZap className="w-5 h-5" />
               </div>
               <h4 className="font-bold text-sm text-texto">Otimizar Consultas (VACUUM)</h4>
-              <p className="text-xs text-texto-secundario mt-1 mb-4">Reorganiza índices e remove tuplas mortas, melhorando a performance das dashboards.</p>
+              <p className="text-xs text-texto-secundario mt-1 mb-4">Reorganiza Ã­ndices e remove tuplas mortas, melhorando a performance das dashboards.</p>
             </div>
-            <button className="w-full py-2 bg-superficie border border-madeira/50 rounded-lg text-xs font-bold text-texto hover:bg-superficie-elevada transition-colors">
-              Rodar Otimização
+            <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="w-full py-2 bg-superficie border border-madeira/50 rounded-lg text-xs font-bold text-texto hover:bg-superficie-elevada transition-colors">
+              Rodar OtimizaÃ§Ã£o
             </button>
           </div>
 
@@ -55,9 +56,9 @@ export function BancoDadosTab() {
                 <RefreshCw className="w-5 h-5" />
               </div>
               <h4 className="font-bold text-sm text-texto">Reindexar Dados</h4>
-              <p className="text-xs text-texto-secundario mt-1 mb-4">Reconstrói os índices do zero caso buscas na tela de lotes estejam lentas.</p>
+              <p className="text-xs text-texto-secundario mt-1 mb-4">ReconstrÃ³i os Ã­ndices do zero caso buscas na tela de lotes estejam lentas.</p>
             </div>
-            <button className="w-full py-2 bg-superficie border border-madeira/50 rounded-lg text-xs font-bold text-texto hover:bg-superficie-elevada transition-colors">
+            <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="w-full py-2 bg-superficie border border-madeira/50 rounded-lg text-xs font-bold text-texto hover:bg-superficie-elevada transition-colors">
               Reindexar Tabelas
             </button>
           </div>
@@ -67,10 +68,10 @@ export function BancoDadosTab() {
               <div className="p-2.5 rounded-lg bg-red-500/10 text-red-500 w-max mb-3">
                 <Trash2 className="w-5 h-5" />
               </div>
-              <h4 className="font-bold text-sm text-red-500">Limpar Cache / Dados Órfãos</h4>
-              <p className="text-xs text-texto-secundario mt-1 mb-4">Apaga logs antigos, tokens expirados e otimiza espaço de disco.</p>
+              <h4 className="font-bold text-sm text-red-500">Limpar Cache / Dados Ã“rfÃ£os</h4>
+              <p className="text-xs text-texto-secundario mt-1 mb-4">Apaga logs antigos, tokens expirados e otimiza espaÃ§o de disco.</p>
             </div>
-            <button className="w-full py-2 bg-red-500 text-white rounded-lg text-xs font-bold hover:bg-red-600 transition-colors">
+            <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="w-full py-2 bg-red-500 text-white rounded-lg text-xs font-bold hover:bg-red-600 transition-colors">
               Limpar Cache
             </button>
           </div>
@@ -79,3 +80,4 @@ export function BancoDadosTab() {
     </motion.div>
   );
 }
+

@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -12,9 +13,9 @@ export function MadeiraTab() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-texto">Tipos de Madeira</h2>
-          <p className="text-sm text-texto-secundario mt-1">Gerencie a matéria-prima aceita para carbonização.</p>
+          <p className="text-sm text-texto-secundario mt-1">Gerencie a matÃ©ria-prima aceita para carbonizaÃ§Ã£o.</p>
         </div>
-        <button className="flex items-center justify-center gap-2 bg-brasa text-fundo font-bold px-4 py-2.5 rounded-xl hover:bg-brasa/90 transition-all">
+        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="flex items-center justify-center gap-2 bg-brasa text-fundo font-bold px-4 py-2.5 rounded-xl hover:bg-brasa/90 transition-all">
           <Plus className="w-4 h-4" />
           Novo Tipo
         </button>
@@ -26,11 +27,11 @@ export function MadeiraTab() {
             <thead>
               <tr className="bg-fundo/50 border-b border-madeira/30 text-xs text-texto-secundario uppercase">
                 <th className="px-4 py-3 font-semibold">Nome Vulgar / Clone</th>
-                <th className="px-4 py-3 font-semibold">Espécie Científica</th>
+                <th className="px-4 py-3 font-semibold">EspÃ©cie CientÃ­fica</th>
                 <th className="px-4 py-3 font-semibold">Densidade</th>
-                <th className="px-4 py-3 font-semibold">Umidade Média</th>
+                <th className="px-4 py-3 font-semibold">Umidade MÃ©dia</th>
                 <th className="px-4 py-3 font-semibold text-center">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Ações</th>
+                <th className="px-4 py-3 font-semibold text-right">AÃ§Ãµes</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/30">
@@ -65,10 +66,10 @@ export function MadeiraTab() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button className="p-1.5 hover:bg-superficie rounded-lg text-texto-secundario hover:text-texto transition-colors">
+                        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="p-1.5 hover:bg-superficie rounded-lg text-texto-secundario hover:text-texto transition-colors">
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button className="p-1.5 hover:bg-red-500/10 rounded-lg text-texto-secundario hover:text-red-500 transition-colors">
+                        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="p-1.5 hover:bg-red-500/10 rounded-lg text-texto-secundario hover:text-red-500 transition-colors">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -83,3 +84,4 @@ export function MadeiraTab() {
     </motion.div>
   );
 }
+

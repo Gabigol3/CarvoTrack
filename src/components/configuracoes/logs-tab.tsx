@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { useState } from "react";
@@ -10,7 +11,7 @@ export function LogsTab() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
         <h2 className="text-xl font-bold text-texto">Logs e Auditoria</h2>
-        <p className="text-sm text-texto-secundario mt-1">Histórico completo de ações realizadas no sistema.</p>
+        <p className="text-sm text-texto-secundario mt-1">HistÃ³rico completo de aÃ§Ãµes realizadas no sistema.</p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-4">
@@ -22,7 +23,7 @@ export function LogsTab() {
             className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl pl-9 pr-4 py-2.5 text-sm outline-none focus:border-brasa"
           />
         </div>
-        <button className="flex items-center justify-center gap-2 px-4 py-2.5 bg-superficie-elevada border border-madeira/50 rounded-xl text-sm font-semibold hover:bg-superficie transition-colors">
+        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-superficie-elevada border border-madeira/50 rounded-xl text-sm font-semibold hover:bg-superficie transition-colors">
           <Filter className="w-4 h-4" /> Filtros
         </button>
       </div>
@@ -33,9 +34,9 @@ export function LogsTab() {
             <thead>
               <tr className="bg-fundo/50 border-b border-madeira/30 text-xs text-texto-secundario uppercase">
                 <th className="px-4 py-3 font-semibold">Data / Hora</th>
-                <th className="px-4 py-3 font-semibold">Usuário</th>
-                <th className="px-4 py-3 font-semibold">Ação</th>
-                <th className="px-4 py-3 font-semibold">Módulo</th>
+                <th className="px-4 py-3 font-semibold">UsuÃ¡rio</th>
+                <th className="px-4 py-3 font-semibold">AÃ§Ã£o</th>
+                <th className="px-4 py-3 font-semibold">MÃ³dulo</th>
                 <th className="px-4 py-3 font-semibold">Detalhes</th>
               </tr>
             </thead>
@@ -71,3 +72,4 @@ export function LogsTab() {
     </motion.div>
   );
 }
+

@@ -68,6 +68,12 @@ export default function FornosPage() {
     setSelectedLotId("");
   };
 
+  const handleStopFurnace = (furnace: Furnace) => {
+    if (confirm(`Deseja realmente parar o forno ${furnace.name}? Isso mudará seu status para 'Manutenção'.`)) {
+      updateFurnace(furnace.id, { status: "maintenance" });
+    }
+  };
+
   const openModal = (furnace: Furnace) => {
     setSelectedFurnace(furnace);
     setSelectedLotId("");
@@ -166,7 +172,10 @@ export default function FornosPage() {
               
               {activeTab === "producing" && (
                 <div className="mt-3 flex gap-2">
-                  <button className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-ambar text-white text-xs font-bold shadow-lg hover:bg-ambar/90 transition-all">
+                  <button 
+                    onClick={() => handleStopFurnace(furnace)}
+                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-ambar text-white text-xs font-bold shadow-lg hover:bg-ambar/90 transition-all"
+                  >
                     <StopCircle className="w-3.5 h-3.5" />
                     Parar Produção
                   </button>

@@ -1,3 +1,4 @@
+﻿import { showToast } from "@/lib/toast";
 "use client";
 
 import { Bell, ChevronDown, Menu } from "lucide-react";
@@ -15,7 +16,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 flex h-20 shrink-0 items-center gap-x-4 border-b border-madeira bg-carvao-profundo/80 backdrop-blur-md px-4 shadow-sm sm:gap-x-6 sm:px-6 lg:px-8">
-      <button type="button" className="-m-2.5 p-2.5 text-texto-secundario lg:hidden">
+      <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  type="button" className="-m-2.5 p-2.5 text-texto-secundario lg:hidden">
         <span className="sr-only">Abrir sidebar</span>
         <Menu className="h-6 w-6" aria-hidden="true" />
       </button>
@@ -23,10 +24,10 @@ export function Header() {
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
         <div className="flex flex-1 flex-col justify-center">
           <h1 className="text-xl font-bold text-texto tracking-tight hidden sm:block">
-            {getGreeting()}, {user?.name?.split(" ")[0] ?? "Usuário"}
+            {getGreeting()}, {user?.name?.split(" ")[0] ?? "UsuÃ¡rio"}
           </h1>
           <p className="text-sm text-texto-secundario hidden sm:block">
-            Acompanhe em tempo real a sua operação
+            Acompanhe em tempo real a sua operaÃ§Ã£o
           </p>
         </div>
         
@@ -36,11 +37,11 @@ export function Header() {
             <ChevronDown className="h-4 w-4 text-texto-secundario" />
           </div>
 
-          <button
+          <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")} 
             type="button"
             className="relative rounded-full bg-superficie p-2.5 text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-colors border border-madeira/50"
           >
-            <span className="sr-only">Ver notificações</span>
+            <span className="sr-only">Ver notificaÃ§Ãµes</span>
             <Bell className="h-5 w-5" aria-hidden="true" />
             <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-brasa" />
           </button>
@@ -61,3 +62,4 @@ export function Header() {
     </header>
   );
 }
+
