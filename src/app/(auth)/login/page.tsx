@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -151,4 +151,5 @@ export default function LoginPage() {
     </motion.div>
   );
 }
+
 

@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { motion } from "framer-motion";
 import { DatabaseZap, RefreshCw, Trash2, Server } from "lucide-react";
@@ -80,4 +80,5 @@ export function BancoDadosTab() {
     </motion.div>
   );
 }
+
 

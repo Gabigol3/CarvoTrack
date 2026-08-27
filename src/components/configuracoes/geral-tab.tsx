@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { motion } from "framer-motion";
 import { Save } from "lucide-react";
@@ -84,4 +84,5 @@ export function GeralTab() {
     </motion.div>
   );
 }
+
 

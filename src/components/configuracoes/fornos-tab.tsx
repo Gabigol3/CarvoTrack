@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { motion } from "framer-motion";
 import { Save, Flame, ThermometerSun, Clock } from "lucide-react";
@@ -89,4 +89,5 @@ export function FornosTab() {
     </motion.div>
   );
 }
+
 

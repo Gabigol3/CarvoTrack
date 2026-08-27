@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -83,4 +83,5 @@ export function MapaTab() {
     </motion.div>
   );
 }
+
 

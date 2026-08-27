@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { motion } from "framer-motion";
 import { Activity, Database, FileSpreadsheet, Plug, Webhook } from "lucide-react";
@@ -51,4 +51,5 @@ export function IntegracoesTab() {
     </motion.div>
   );
 }
+
 

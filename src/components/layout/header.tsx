@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { Bell, ChevronDown, Menu } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
@@ -62,4 +62,5 @@ export function Header() {
     </header>
   );
 }
+
 

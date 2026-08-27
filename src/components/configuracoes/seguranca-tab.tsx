@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { motion } from "framer-motion";
 import { DownloadCloud, UploadCloud, ShieldCheck, KeyRound, MonitorX, HardDrive } from "lucide-react";
@@ -74,4 +74,5 @@ export function SegurancaTab() {
     </motion.div>
   );
 }
+
 

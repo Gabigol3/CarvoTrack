@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { motion } from "framer-motion";
 import { Save, TrendingUp, BarChart4 } from "lucide-react";
@@ -66,4 +66,5 @@ export function ProducaoTab() {
     </motion.div>
   );
 }
+
 

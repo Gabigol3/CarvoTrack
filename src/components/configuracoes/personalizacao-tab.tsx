@@ -1,5 +1,5 @@
-﻿import { showToast } from "@/lib/toast";
-"use client";
+﻿"use client";
+import { showToast } from "@/lib/toast";
 
 import { motion } from "framer-motion";
 import { Save, Image as ImageIcon, Palette } from "lucide-react";
@@ -75,4 +75,5 @@ export function PersonalizacaoTab() {
     </motion.div>
   );
 }
+
 
