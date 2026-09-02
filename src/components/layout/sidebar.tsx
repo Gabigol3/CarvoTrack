@@ -100,9 +100,11 @@ export function Sidebar() {
             className="flex items-center gap-3 w-full"
             title="Ir para Visão Geral"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brasa/20 border border-brasa/40 text-brasa font-bold shadow-sm">
-              CT
-            </div>
+            <img 
+              src="/logo.png" 
+              alt="CarvoTrack Logo" 
+              className="w-10 h-10 shrink-0 object-contain drop-shadow" 
+            />
             <div className={cn(
               "flex flex-col whitespace-nowrap transition-all duration-200",
               isHovered 
@@ -279,9 +281,11 @@ export function Sidebar() {
                 onClick={closeMobileSidebar}
                 className="flex items-center gap-3"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brasa/20 border border-brasa/40 text-brasa font-bold shadow-sm">
-                  CT
-                </div>
+                <img 
+                  src="/logo.png" 
+                  alt="CarvoTrack Logo" 
+                  className="w-10 h-10 shrink-0 object-contain drop-shadow" 
+                />
                 <div className="flex flex-col">
                   <span className="text-base font-bold tracking-wider text-texto">
                     CARVO<span className="text-brasa">TRACK</span>
