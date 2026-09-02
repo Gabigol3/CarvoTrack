@@ -21,8 +21,6 @@ import {
   Percent,
   Cpu,
   X,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from "lucide-react";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
@@ -75,7 +73,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { isCollapsed, toggleSidebar, isMobileOpen, closeMobileSidebar } = useSidebar();
+  const { isCollapsed, isMobileOpen, closeMobileSidebar } = useSidebar();
   const [isHovered, setIsHovered] = useState(false);
 
   // No desktop, se estiver colapsado, ao passar o mouse expande temporariamente para visualização
@@ -103,17 +101,6 @@ export function Sidebar() {
             >
               <Logo />
             </Link>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleSidebar();
-              }}
-              title={isCollapsed ? "Fixar menu expandido" : "Fixar menu compacto"}
-              className="hidden lg:flex p-1.5 rounded-lg text-texto-secundario hover:text-texto hover:bg-superficie/80 transition-colors border border-transparent hover:border-madeira/50"
-            >
-              <PanelLeftClose className="w-4 h-4" />
-            </button>
           </div>
         ) : (
           <Link
