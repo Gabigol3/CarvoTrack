@@ -22,7 +22,6 @@ import {
   Cpu,
   X,
 } from "lucide-react";
-import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { USER_ROLE_LABELS } from "@/types/user";
@@ -76,184 +75,179 @@ export function Sidebar() {
   const { isMobileOpen, closeMobileSidebar } = useSidebar();
   const [isHovered, setIsHovered] = useState(false);
 
-  // No desktop: compacta (80px) por padrão, expande (260px) exclusivamente ao passar o mouse
-  const isVisualExpanded = isHovered;
-
   const handleLogout = () => {
     logout();
     router.push("/login");
   };
 
-  const renderNavContent = (isCompact: boolean) => (
-    <>
-      {/* Header / Logo */}
-      <div className={cn(
-        "flex h-16 items-center border-b border-madeira/50 transition-all select-none", 
-        isCompact ? "px-0 justify-center" : "px-5 justify-between"
-      )}>
-        {!isCompact ? (
-          <div className="flex items-center justify-between w-full">
-            <Link 
-              href="/visao-geral" 
-              onClick={closeMobileSidebar}
-              className="flex items-center hover:opacity-90 transition-opacity"
-              title="Ir para Visão Geral"
-            >
-              <Logo />
-            </Link>
-          </div>
-        ) : (
-          <Link
-            href="/visao-geral"
-            title="Ir para Visão Geral"
-            className="flex items-center justify-center h-10 w-10 rounded-xl bg-brasa/20 border border-brasa/40 text-brasa font-bold shrink-0 hover:bg-brasa/30 hover:scale-105 transition-all shadow-sm"
-          >
-            CT
-          </Link>
-        )}
-      </div>
-
-      {/* Nav Links */}
-      <div className={cn("flex-1 overflow-y-auto py-5 custom-scrollbar flex flex-col gap-6", isCompact ? "px-2" : "px-3")}>
-        {navGroups.map((group, idx) => (
-          <div key={group.title} className="flex flex-col">
-            {!isCompact ? (
-              <span className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-3">
-                {group.title}
-              </span>
-            ) : (
-              idx !== 0 && <div className="h-px bg-madeira/50 mx-2 mb-3 mt-1" />
-            )}
-            
-            <nav className="flex flex-col gap-1">
-              {group.items.map((item) => {
-                const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-                const Icon = item.icon;
-
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    onClick={closeMobileSidebar}
-                    title={isCompact ? item.name : undefined}
-                    className={cn(
-                      "flex items-center rounded-lg py-2.5 text-sm font-medium transition-all group overflow-hidden relative",
-                      isActive
-                        ? "bg-superficie-elevada text-brasa border-l-2 border-brasa font-semibold shadow-sm"
-                        : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent",
-                      isCompact ? "justify-center px-0" : "gap-3 px-3"
-                    )}
-                  >
-                    <Icon className={cn("shrink-0", isCompact ? "w-5 h-5" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
-                    {!isCompact && (
-                      <>
-                        <span className="flex-1 whitespace-nowrap">{item.name}</span>
-                        {!item.implemented && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-ambar/10 text-ambar/70 border border-ambar/20 shrink-0">
-                            BETA
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        ))}
-
-        <div className={cn("h-px bg-madeira/50", isCompact ? "mx-2" : "mx-3 mt-2")} />
-
-        <nav className="flex flex-col gap-1">
-          {secondaryNav.map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                onClick={closeMobileSidebar}
-                title={isCompact ? item.name : undefined}
-                className={cn(
-                  "flex items-center rounded-lg py-2.5 text-sm font-medium transition-all group overflow-hidden",
-                  isActive
-                    ? "bg-superficie-elevada text-brasa border-l-2 border-brasa font-semibold"
-                    : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent",
-                  isCompact ? "justify-center px-0" : "gap-3 px-3"
-                )}
-              >
-                <Icon className={cn("shrink-0", isCompact ? "w-5 h-5" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
-                {!isCompact && <span className="whitespace-nowrap">{item.name}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Footer / Profile */}
-      <div className={cn("p-4 mt-auto border-t border-madeira/50 flex flex-col gap-3 transition-all", isCompact ? "items-center" : "")}>
-        {!isCompact ? (
-          <>
-            <Link
-              href="/perfil"
-              onClick={closeMobileSidebar}
-              className="w-full flex items-center gap-3 rounded-xl bg-superficie p-3 hover:bg-superficie-elevada transition-colors border border-madeira/50"
-            >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30">
-                {user?.avatarInitials ?? "CT"}
-              </div>
-              <div className="flex flex-1 flex-col items-start text-left overflow-hidden">
-                <span className="text-sm font-semibold text-texto truncate w-full">{user?.name ?? "Usuário"}</span>
-                <span className="text-xs text-texto-secundario truncate w-full">
-                  {user ? USER_ROLE_LABELS[user.role] : ""}
-                </span>
-              </div>
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full"
-            >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span className="whitespace-nowrap">Sair da conta</span>
-            </button>
-          </>
-        ) : (
-          <div className="flex flex-col gap-3 items-center w-full">
-            <Link
-              href="/perfil"
-              title="Perfil do Usuário"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30 hover:bg-brasa/30 transition-colors"
-            >
-              {user?.avatarInitials ?? "CT"}
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sair da conta"
-              className="flex items-center justify-center rounded-lg p-2 text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full"
-            >
-              <LogOut className="w-5 h-5 shrink-0" />
-            </button>
-          </div>
-        )}
-      </div>
-    </>
-  );
-
   return (
     <>
-      {/* Sidebar Desktop com Hover Inteligente */}
+      {/* Sidebar Desktop com Hover Inteligente (CSS + React State) */}
       <aside 
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className={cn(
-          "hidden flex-col bg-carvao border-r border-madeira lg:flex fixed inset-y-0 z-50 transition-all duration-300 ease-in-out",
-          isVisualExpanded ? "w-[260px] shadow-2xl" : "w-[80px] shadow-md"
+          "group/sidebar hidden flex-col bg-carvao border-r border-madeira lg:flex fixed inset-y-0 left-0 z-50 transition-[width,box-shadow] duration-300 ease-in-out select-none",
+          isHovered 
+            ? "w-[260px] shadow-2xl" 
+            : "w-[80px] hover:w-[260px] shadow-md hover:shadow-2xl"
         )}
       >
-        {renderNavContent(!isVisualExpanded)}
+        {/* Header / Logo */}
+        <div className="flex h-16 shrink-0 items-center border-b border-madeira/50 px-4 transition-all overflow-hidden">
+          <Link 
+            href="/visao-geral" 
+            className="flex items-center gap-3 w-full"
+            title="Ir para Visão Geral"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brasa/20 border border-brasa/40 text-brasa font-bold shadow-sm">
+              CT
+            </div>
+            <div className={cn(
+              "flex flex-col whitespace-nowrap transition-all duration-200",
+              isHovered 
+                ? "opacity-100 translate-x-0" 
+                : "opacity-0 -translate-x-2 group-hover/sidebar:opacity-100 group-hover/sidebar:translate-x-0"
+            )}>
+              <span className="text-base font-bold tracking-wider text-texto">
+                CARVO<span className="text-brasa">TRACK</span>
+              </span>
+              <span className="text-[9px] text-texto-secundario font-medium tracking-widest uppercase">
+                Monitoramento
+              </span>
+            </div>
+          </Link>
+        </div>
+
+        {/* Nav Links */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-3 custom-scrollbar flex flex-col gap-5">
+          {navGroups.map((group, idx) => (
+            <div key={group.title} className="flex flex-col">
+              <span className={cn(
+                "text-[10px] font-bold text-texto-secundario uppercase tracking-wider px-2 whitespace-nowrap overflow-hidden transition-all duration-200",
+                isHovered 
+                  ? "opacity-100 mb-2 h-auto" 
+                  : "opacity-0 h-0 mb-0 group-hover/sidebar:opacity-100 group-hover/sidebar:mb-2 group-hover/sidebar:h-auto"
+              )}>
+                {group.title}
+              </span>
+              {idx !== 0 && (
+                <div className={cn(
+                  "h-px bg-madeira/50 mx-1 mb-2 transition-all",
+                  isHovered 
+                    ? "hidden" 
+                    : "block group-hover/sidebar:hidden"
+                )} />
+              )}
+              
+              <nav className="flex flex-col gap-1">
+                {group.items.map((item) => {
+                  const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+                  const Icon = item.icon;
+
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      title={item.name}
+                      className={cn(
+                        "flex items-center rounded-lg py-2.5 px-3 text-sm font-medium transition-all group/item relative overflow-hidden",
+                        isActive
+                          ? "bg-superficie-elevada text-brasa border-l-2 border-brasa font-semibold shadow-sm"
+                          : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent"
+                      )}
+                    >
+                      <Icon className={cn("w-5 h-5 shrink-0", isActive ? "text-brasa" : "text-texto-secundario group-item-hover:text-texto")} />
+                      
+                      <span className={cn(
+                        "ml-3 whitespace-nowrap overflow-hidden transition-all duration-200",
+                        isHovered 
+                          ? "opacity-100 max-w-[180px]" 
+                          : "opacity-0 max-w-0 group-hover/sidebar:opacity-100 group-hover/sidebar:max-w-[180px]"
+                      )}>
+                        {item.name}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          ))}
+
+          <div className="h-px bg-madeira/50 mx-1" />
+
+          <nav className="flex flex-col gap-1">
+            {secondaryNav.map((item) => {
+              const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+              const Icon = item.icon;
+
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  title={item.name}
+                  className={cn(
+                    "flex items-center rounded-lg py-2.5 px-3 text-sm font-medium transition-all group/item overflow-hidden",
+                    isActive
+                      ? "bg-superficie-elevada text-brasa border-l-2 border-brasa font-semibold"
+                      : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent"
+                  )}
+                >
+                  <Icon className={cn("w-5 h-5 shrink-0", isActive ? "text-brasa" : "text-texto-secundario group-item-hover:text-texto")} />
+                  <span className={cn(
+                    "ml-3 whitespace-nowrap overflow-hidden transition-all duration-200",
+                    isHovered 
+                      ? "opacity-100 max-w-[180px]" 
+                      : "opacity-0 max-w-0 group-hover/sidebar:opacity-100 group-hover/sidebar:max-w-[180px]"
+                  )}>
+                    {item.name}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Footer / Profile */}
+        <div className="p-3 mt-auto border-t border-madeira/50 flex flex-col gap-2 shrink-0 overflow-hidden">
+          <Link
+            href="/perfil"
+            title="Perfil do Usuário"
+            className="flex items-center gap-3 rounded-xl bg-superficie p-2 hover:bg-superficie-elevada transition-colors border border-madeira/50 overflow-hidden"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30 text-xs">
+              {user?.avatarInitials ?? "CT"}
+            </div>
+            <div className={cn(
+              "flex flex-1 flex-col items-start text-left overflow-hidden whitespace-nowrap transition-all duration-200",
+              isHovered 
+                ? "opacity-100 max-w-[160px]" 
+                : "opacity-0 max-w-0 group-hover/sidebar:opacity-100 group-hover/sidebar:max-w-[160px]"
+            )}>
+              <span className="text-xs font-semibold text-texto truncate w-full">{user?.name ?? "Usuário"}</span>
+              <span className="text-[10px] text-texto-secundario truncate w-full">
+                {user ? USER_ROLE_LABELS[user.role] : ""}
+              </span>
+            </div>
+          </Link>
+          
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sair da conta"
+            className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-xs font-medium text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full overflow-hidden"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span className={cn(
+              "whitespace-nowrap transition-all duration-200",
+              isHovered 
+                ? "opacity-100 max-w-[160px]" 
+                : "opacity-0 max-w-0 group-hover/sidebar:opacity-100 group-hover/sidebar:max-w-[160px]"
+            )}>
+              Sair da conta
+            </span>
+          </button>
+        </div>
       </aside>
 
       {/* Drawer Mobile com Backdrop Overlay */}
@@ -277,13 +271,117 @@ export function Sidebar() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            {renderNavContent(false)}
+            
+            {/* Mobile Header */}
+            <div className="flex h-16 shrink-0 items-center border-b border-madeira/50 px-5">
+              <Link 
+                href="/visao-geral" 
+                onClick={closeMobileSidebar}
+                className="flex items-center gap-3"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brasa/20 border border-brasa/40 text-brasa font-bold shadow-sm">
+                  CT
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-base font-bold tracking-wider text-texto">
+                    CARVO<span className="text-brasa">TRACK</span>
+                  </span>
+                  <span className="text-[9px] text-texto-secundario font-medium tracking-widest uppercase">
+                    Monitoramento
+                  </span>
+                </div>
+              </Link>
+            </div>
+
+            {/* Mobile Nav Links */}
+            <div className="flex-1 overflow-y-auto py-5 px-3 custom-scrollbar flex flex-col gap-6">
+              {navGroups.map((group) => (
+                <div key={group.title} className="flex flex-col">
+                  <span className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-3">
+                    {group.title}
+                  </span>
+                  <nav className="flex flex-col gap-1">
+                    {group.items.map((item) => {
+                      const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+                      const Icon = item.icon;
+
+                      return (
+                        <Link
+                          key={item.name}
+                          href={item.href}
+                          onClick={closeMobileSidebar}
+                          className={cn(
+                            "flex items-center gap-3 rounded-lg py-2.5 px-3 text-sm font-medium transition-all",
+                            isActive
+                              ? "bg-superficie-elevada text-brasa border-l-2 border-brasa font-semibold shadow-sm"
+                              : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent"
+                          )}
+                        >
+                          <Icon className={cn("w-5 h-5 shrink-0", isActive ? "text-brasa" : "text-texto-secundario")} />
+                          <span className="flex-1 whitespace-nowrap">{item.name}</span>
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                </div>
+              ))}
+
+              <div className="h-px bg-madeira/50 mx-3" />
+
+              <nav className="flex flex-col gap-1">
+                {secondaryNav.map((item) => {
+                  const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+                  const Icon = item.icon;
+
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      onClick={closeMobileSidebar}
+                      className={cn(
+                        "flex items-center gap-3 rounded-lg py-2.5 px-3 text-sm font-medium transition-all",
+                        isActive
+                          ? "bg-superficie-elevada text-brasa border-l-2 border-brasa font-semibold"
+                          : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent"
+                      )}
+                    >
+                      <Icon className={cn("w-5 h-5 shrink-0", isActive ? "text-brasa" : "text-texto-secundario")} />
+                      <span className="whitespace-nowrap">{item.name}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Mobile Footer */}
+            <div className="p-4 mt-auto border-t border-madeira/50 flex flex-col gap-3">
+              <Link
+                href="/perfil"
+                onClick={closeMobileSidebar}
+                className="w-full flex items-center gap-3 rounded-xl bg-superficie p-3 hover:bg-superficie-elevada transition-colors border border-madeira/50"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30">
+                  {user?.avatarInitials ?? "CT"}
+                </div>
+                <div className="flex flex-1 flex-col items-start text-left overflow-hidden">
+                  <span className="text-sm font-semibold text-texto truncate w-full">{user?.name ?? "Usuário"}</span>
+                  <span className="text-xs text-texto-secundario truncate w-full">
+                    {user ? USER_ROLE_LABELS[user.role] : ""}
+                  </span>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span className="whitespace-nowrap">Sair da conta</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
     </>
   );
 }
-
-
-
