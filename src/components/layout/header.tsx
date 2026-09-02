@@ -1,13 +1,13 @@
 "use client";
 import { showToast } from "@/lib/toast";
 
-import { Bell, ChevronDown, Menu, PanelLeft } from "lucide-react";
+import { Bell, ChevronDown, Menu } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useSidebar } from "@/contexts/sidebar-context";
 
 export function Header() {
   const { user } = useAuth();
-  const { toggleSidebar, toggleMobileSidebar, isCollapsed } = useSidebar();
+  const { toggleMobileSidebar } = useSidebar();
   
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -27,17 +27,6 @@ export function Header() {
       >
         <span className="sr-only">Abrir sidebar</span>
         <Menu className="h-6 w-6" aria-hidden="true" />
-      </button>
-
-      {/* Botão para alternar recolhimento da sidebar no desktop */}
-      <button
-        onClick={toggleSidebar}
-        type="button"
-        title={isCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
-        className="hidden lg:flex items-center justify-center p-2 rounded-lg text-texto-secundario hover:text-texto hover:bg-superficie transition-colors border border-madeira/50"
-      >
-        <span className="sr-only">{isCollapsed ? "Expandir menu" : "Recolher menu"}</span>
-        <PanelLeft className="h-5 w-5" />
       </button>
 
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
