@@ -1,11 +1,13 @@
-﻿"use client";
+"use client";
 import { showToast } from "@/lib/toast";
 
-import { Bell, ChevronDown, Menu } from "lucide-react";
+import { Bell, ChevronDown, Menu, PanelLeft } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
+import { useSidebar } from "@/contexts/sidebar-context";
 
 export function Header() {
   const { user } = useAuth();
+  const { toggleSidebar, toggleMobileSidebar, isCollapsed } = useSidebar();
   
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -16,20 +18,38 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 flex h-20 shrink-0 items-center gap-x-4 border-b border-madeira bg-carvao-profundo/80 backdrop-blur-md px-4 shadow-sm sm:gap-x-6 sm:px-6 lg:px-8">
-      <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  type="button" className="-m-2.5 p-2.5 text-texto-secundario lg:hidden">
+      {/* Botão para abrir menu no mobile */}
+      <button 
+        onClick={toggleMobileSidebar}  
+        type="button" 
+        title="Abrir menu"
+        className="-m-2.5 p-2.5 text-texto-secundario hover:text-texto lg:hidden rounded-lg transition-colors"
+      >
         <span className="sr-only">Abrir sidebar</span>
         <Menu className="h-6 w-6" aria-hidden="true" />
+      </button>
+
+      {/* Botão para alternar recolhimento da sidebar no desktop */}
+      <button
+        onClick={toggleSidebar}
+        type="button"
+        title={isCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+        className="hidden lg:flex items-center justify-center p-2 rounded-lg text-texto-secundario hover:text-texto hover:bg-superficie transition-colors border border-madeira/50"
+      >
+        <span className="sr-only">{isCollapsed ? "Expandir menu" : "Recolher menu"}</span>
+        <PanelLeft className="h-5 w-5" />
       </button>
 
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
         <div className="flex flex-1 flex-col justify-center">
           <h1 className="text-xl font-bold text-texto tracking-tight hidden sm:block">
-            {getGreeting()}, {user?.name?.split(" ")[0] ?? "UsuÃ¡rio"}
+            {getGreeting()}, {user?.name?.split(" ")[0] ?? "Usuário"}
           </h1>
           <p className="text-sm text-texto-secundario hidden sm:block">
-            Acompanhe em tempo real a sua operaÃ§Ã£o
+            Acompanhe em tempo real a sua operação
           </p>
         </div>
+
         
         <div className="flex items-center gap-x-4 lg:gap-x-6">
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-superficie border border-madeira/50 cursor-pointer hover:bg-superficie-elevada transition-colors">

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -20,6 +19,9 @@ import {
   LogOut,
   Percent,
   Cpu,
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
@@ -68,56 +70,52 @@ const secondaryNav = [
   { name: "Ajuda", href: "/ajuda", icon: HelpCircle },
 ];
 
+
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { isCollapsed, toggleSidebar } = useSidebar();
-  const [isHovered, setIsHovered] = useState(false);
-
-  // Expande temporariamente o menu ao passar o mouse se estiver colapsado
-  const effectiveCollapsed = isCollapsed && !isHovered;
+  const { isCollapsed, toggleSidebar, isMobileOpen, closeMobileSidebar } = useSidebar();
 
   const handleLogout = () => {
     logout();
     router.push("/login");
   };
 
-  return (
-    <aside 
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className={cn(
-        "hidden flex-col bg-carvao border-r border-madeira lg:flex fixed inset-y-0 z-50 transition-all duration-300 ease-in-out shadow-2xl",
-        effectiveCollapsed ? "w-[80px]" : "w-[260px]"
-      )}
-    >
-      {/* Header / Logo (Clique no logo para alternar modo compacto) */}
-      <div 
-        onClick={toggleSidebar}
-        title="Clique para alternar o modo compacto do menu"
-        className={cn(
-          "flex h-16 items-center border-b border-madeira/50 transition-all overflow-hidden cursor-pointer hover:bg-superficie/40 select-none", 
-          effectiveCollapsed ? "px-0 justify-center" : "px-6 justify-between"
-        )}
-      >
-        <div className={cn("transition-opacity duration-200 flex items-center w-full", effectiveCollapsed ? "opacity-0 hidden" : "opacity-100 block")}>
-          <Logo />
-        </div>
-        {effectiveCollapsed && (
-          <div className="flex items-center justify-center h-9 w-9 rounded-xl bg-brasa/20 border border-brasa/40 text-brasa font-bold shrink-0 shadow-sm hover:scale-105 transition-transform">
-            CT
+  const renderNavContent = (collapsed: boolean) => (
+    <>
+      {/* Header / Logo */}
+      <div className={cn(
+        "flex h-16 items-center border-b border-madeira/50 transition-all select-none", 
+        collapsed ? "px-0 justify-center" : "px-6 justify-between"
+      )}>
+        {!collapsed ? (
+          <div className="flex items-center justify-between w-full">
+            <Logo />
+            <button
+              onClick={toggleSidebar}
+              title="Recolher menu lateral"
+              className="hidden lg:flex p-1.5 rounded-lg text-texto-secundario hover:text-texto hover:bg-superficie/60 transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
           </div>
+        ) : (
+          <button
+            onClick={toggleSidebar}
+            title="Expandir menu lateral"
+            className="flex items-center justify-center h-10 w-10 rounded-xl bg-brasa/20 border border-brasa/40 text-brasa font-bold shrink-0 hover:bg-brasa/30 transition-all"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         )}
       </div>
 
       {/* Nav Links */}
-      <div className={cn("flex-1 overflow-y-auto py-6 custom-scrollbar flex flex-col gap-6", effectiveCollapsed ? "px-2" : "px-3")}>
-        
+      <div className={cn("flex-1 overflow-y-auto py-5 custom-scrollbar flex flex-col gap-6", collapsed ? "px-2" : "px-3")}>
         {navGroups.map((group, idx) => (
           <div key={group.title} className="flex flex-col">
-            {/* Título do grupo ou Divisor */}
-            {!effectiveCollapsed ? (
+            {!collapsed ? (
               <span className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-3">
                 {group.title}
               </span>
@@ -134,17 +132,18 @@ export function Sidebar() {
                   <Link
                     key={item.name}
                     href={item.href}
-                    title={effectiveCollapsed ? item.name : undefined}
+                    onClick={closeMobileSidebar}
+                    title={collapsed ? item.name : undefined}
                     className={cn(
-                      "flex items-center rounded-lg py-2 text-sm font-medium transition-all group overflow-hidden relative",
+                      "flex items-center rounded-lg py-2.5 text-sm font-medium transition-all group overflow-hidden relative",
                       isActive
-                        ? "bg-superficie-elevada text-brasa border-l-2 border-brasa"
+                        ? "bg-superficie-elevada text-brasa border-l-2 border-brasa font-semibold"
                         : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent",
-                      effectiveCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                      collapsed ? "justify-center px-0" : "gap-3 px-3"
                     )}
                   >
-                    <Icon className={cn("shrink-0", effectiveCollapsed ? "w-6 h-6" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
-                    {!effectiveCollapsed && (
+                    <Icon className={cn("shrink-0", collapsed ? "w-5 h-5" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
+                    {!collapsed && (
                       <>
                         <span className="flex-1 whitespace-nowrap">{item.name}</span>
                         {!item.implemented && (
@@ -161,7 +160,7 @@ export function Sidebar() {
           </div>
         ))}
 
-        <div className={cn("h-px bg-madeira/50", effectiveCollapsed ? "mx-2" : "mx-3 mt-2")} />
+        <div className={cn("h-px bg-madeira/50", collapsed ? "mx-2" : "mx-3 mt-2")} />
 
         <nav className="flex flex-col gap-1">
           {secondaryNav.map((item) => {
@@ -172,17 +171,18 @@ export function Sidebar() {
               <Link
                 key={item.name}
                 href={item.href}
-                title={effectiveCollapsed ? item.name : undefined}
+                onClick={closeMobileSidebar}
+                title={collapsed ? item.name : undefined}
                 className={cn(
-                  "flex items-center rounded-lg py-2 text-sm font-medium transition-all group overflow-hidden",
+                  "flex items-center rounded-lg py-2.5 text-sm font-medium transition-all group overflow-hidden",
                   isActive
-                    ? "bg-superficie-elevada text-brasa border-l-2 border-brasa"
+                    ? "bg-superficie-elevada text-brasa border-l-2 border-brasa font-semibold"
                     : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent",
-                  effectiveCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                  collapsed ? "justify-center px-0" : "gap-3 px-3"
                 )}
               >
-                <Icon className={cn("shrink-0", effectiveCollapsed ? "w-6 h-6" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
-                {!effectiveCollapsed && <span className="whitespace-nowrap">{item.name}</span>}
+                <Icon className={cn("shrink-0", collapsed ? "w-5 h-5" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
+                {!collapsed && <span className="whitespace-nowrap">{item.name}</span>}
               </Link>
             );
           })}
@@ -190,11 +190,12 @@ export function Sidebar() {
       </div>
 
       {/* Footer / Profile */}
-      <div className={cn("p-4 mt-auto border-t border-madeira/50 flex flex-col gap-3 transition-all", effectiveCollapsed ? "items-center" : "")}>
-        {!effectiveCollapsed ? (
+      <div className={cn("p-4 mt-auto border-t border-madeira/50 flex flex-col gap-3 transition-all", collapsed ? "items-center" : "")}>
+        {!collapsed ? (
           <>
             <Link
               href="/perfil"
+              onClick={closeMobileSidebar}
               className="w-full flex items-center gap-3 rounded-xl bg-superficie p-3 hover:bg-superficie-elevada transition-colors border border-madeira/50"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30">
@@ -234,7 +235,47 @@ export function Sidebar() {
           </div>
         )}
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Sidebar Desktop */}
+      <aside 
+        className={cn(
+          "hidden flex-col bg-carvao border-r border-madeira lg:flex fixed inset-y-0 z-50 transition-[width] duration-300 ease-in-out shadow-xl",
+          isCollapsed ? "w-[80px]" : "w-[260px]"
+        )}
+      >
+        {renderNavContent(isCollapsed)}
+      </aside>
+
+      {/* Drawer Mobile com Backdrop Overlay */}
+      {isMobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          {/* Backdrop */}
+          <div 
+            onClick={closeMobileSidebar}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
+            aria-hidden="true"
+          />
+          {/* Drawer Lateral */}
+          <div className="relative flex flex-col w-[280px] max-w-[85vw] h-full bg-carvao border-r border-madeira shadow-2xl z-50 animate-in slide-in-from-left duration-300">
+            <div className="absolute top-4 right-4 z-50">
+              <button
+                onClick={closeMobileSidebar}
+                className="p-2 rounded-lg text-texto-secundario hover:text-texto hover:bg-superficie transition-colors"
+                title="Fechar menu"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderNavContent(false)}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
+
 

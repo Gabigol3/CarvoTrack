@@ -6,12 +6,16 @@ interface SidebarContextType {
   isCollapsed: boolean;
   toggleSidebar: () => void;
   setCollapsed: (collapsed: boolean) => void;
+  isMobileOpen: boolean;
+  toggleMobileSidebar: () => void;
+  closeMobileSidebar: () => void;
 }
 
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
   // Carregar estado do localStorage apenas no cliente
@@ -36,14 +40,27 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("carvotrack_sidebar_collapsed", collapsed.toString());
   };
 
-  // Previne renderização do HTML sem o valor final de collaped (evita flickering severo se desejável)
-  // Mas para o layout não quebrar no SSR, passamos o estado initial false no servidor e o hidratamos.
-  
+  const toggleMobileSidebar = () => {
+    setIsMobileOpen((prev) => !prev);
+  };
+
+  const closeMobileSidebar = () => {
+    setIsMobileOpen(false);
+  };
+
   return (
-    <SidebarContext.Provider value={{ isCollapsed, toggleSidebar, setCollapsed }}>
-      {/* Ocultamos via CSS para não dar flash de layout na transição se preferível, mas manteremos simples por enquanto */}
+    <SidebarContext.Provider
+      value={{
+        isCollapsed,
+        toggleSidebar,
+        setCollapsed,
+        isMobileOpen,
+        toggleMobileSidebar,
+        closeMobileSidebar,
+      }}
+    >
       <div className={isMounted ? "contents" : "contents opacity-0 transition-opacity duration-300"}>
-         {children}
+        {children}
       </div>
     </SidebarContext.Provider>
   );
@@ -56,3 +73,4 @@ export function useSidebar() {
   }
   return context;
 }
+
