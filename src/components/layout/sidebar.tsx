@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -17,11 +18,8 @@ import {
   Users,
   HelpCircle,
   LogOut,
-  Map,
   Percent,
   Cpu,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from "lucide-react";
 import { Logo } from "./logo";
 import { cn } from "@/lib/utils";
@@ -34,7 +32,6 @@ const navGroups = [
     title: "Principal",
     items: [
       { name: "Visão Geral", href: "/visao-geral", icon: Home, implemented: true },
-      { name: "Mapa", href: "/mapa", icon: Map, implemented: true },
     ]
   },
   {
@@ -76,6 +73,10 @@ export function Sidebar() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { isCollapsed, toggleSidebar } = useSidebar();
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Expande temporariamente o menu ao passar o mouse se estiver colapsado
+  const effectiveCollapsed = isCollapsed && !isHovered;
 
   const handleLogout = () => {
     logout();
@@ -84,30 +85,39 @@ export function Sidebar() {
 
   return (
     <aside 
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       className={cn(
-        "hidden flex-col bg-carvao border-r border-madeira lg:flex fixed inset-y-0 z-50 transition-[width] duration-300 ease-in-out",
-        isCollapsed ? "w-[80px]" : "w-[260px]"
+        "hidden flex-col bg-carvao border-r border-madeira lg:flex fixed inset-y-0 z-50 transition-all duration-300 ease-in-out shadow-2xl",
+        effectiveCollapsed ? "w-[80px]" : "w-[260px]"
       )}
     >
-      {/* Header / Logo */}
-      <div className={cn("flex h-16 items-center border-b border-madeira/50 transition-all overflow-hidden", isCollapsed ? "px-0 justify-center" : "px-6")}>
-        <div className={cn("transition-opacity duration-200 flex justify-center w-full", isCollapsed ? "opacity-0 hidden" : "opacity-100 block")}>
-          {!isCollapsed && <Logo />}
+      {/* Header / Logo (Clique no logo para alternar modo compacto) */}
+      <div 
+        onClick={toggleSidebar}
+        title="Clique para alternar o modo compacto do menu"
+        className={cn(
+          "flex h-16 items-center border-b border-madeira/50 transition-all overflow-hidden cursor-pointer hover:bg-superficie/40 select-none", 
+          effectiveCollapsed ? "px-0 justify-center" : "px-6 justify-between"
+        )}
+      >
+        <div className={cn("transition-opacity duration-200 flex items-center w-full", effectiveCollapsed ? "opacity-0 hidden" : "opacity-100 block")}>
+          <Logo />
         </div>
-        {isCollapsed && (
-          <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-brasa/20 border border-brasa/30 text-brasa font-bold shrink-0">
+        {effectiveCollapsed && (
+          <div className="flex items-center justify-center h-9 w-9 rounded-xl bg-brasa/20 border border-brasa/40 text-brasa font-bold shrink-0 shadow-sm hover:scale-105 transition-transform">
             CT
           </div>
         )}
       </div>
 
       {/* Nav Links */}
-      <div className={cn("flex-1 overflow-y-auto py-6 custom-scrollbar flex flex-col gap-6", isCollapsed ? "px-2" : "px-3")}>
+      <div className={cn("flex-1 overflow-y-auto py-6 custom-scrollbar flex flex-col gap-6", effectiveCollapsed ? "px-2" : "px-3")}>
         
         {navGroups.map((group, idx) => (
           <div key={group.title} className="flex flex-col">
             {/* Título do grupo ou Divisor */}
-            {!isCollapsed ? (
+            {!effectiveCollapsed ? (
               <span className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-3">
                 {group.title}
               </span>
@@ -124,17 +134,17 @@ export function Sidebar() {
                   <Link
                     key={item.name}
                     href={item.href}
-                    title={isCollapsed ? item.name : undefined}
+                    title={effectiveCollapsed ? item.name : undefined}
                     className={cn(
                       "flex items-center rounded-lg py-2 text-sm font-medium transition-all group overflow-hidden relative",
                       isActive
                         ? "bg-superficie-elevada text-brasa border-l-2 border-brasa"
                         : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent",
-                      isCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                      effectiveCollapsed ? "justify-center px-0" : "gap-3 px-3"
                     )}
                   >
-                    <Icon className={cn("shrink-0", isCollapsed ? "w-6 h-6" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
-                    {!isCollapsed && (
+                    <Icon className={cn("shrink-0", effectiveCollapsed ? "w-6 h-6" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
+                    {!effectiveCollapsed && (
                       <>
                         <span className="flex-1 whitespace-nowrap">{item.name}</span>
                         {!item.implemented && (
@@ -151,7 +161,7 @@ export function Sidebar() {
           </div>
         ))}
 
-        <div className={cn("h-px bg-madeira/50", isCollapsed ? "mx-2" : "mx-3 mt-2")} />
+        <div className={cn("h-px bg-madeira/50", effectiveCollapsed ? "mx-2" : "mx-3 mt-2")} />
 
         <nav className="flex flex-col gap-1">
           {secondaryNav.map((item) => {
@@ -162,47 +172,26 @@ export function Sidebar() {
               <Link
                 key={item.name}
                 href={item.href}
-                title={isCollapsed ? item.name : undefined}
+                title={effectiveCollapsed ? item.name : undefined}
                 className={cn(
                   "flex items-center rounded-lg py-2 text-sm font-medium transition-all group overflow-hidden",
                   isActive
                     ? "bg-superficie-elevada text-brasa border-l-2 border-brasa"
                     : "text-texto-secundario hover:text-texto hover:bg-superficie/50 border-l-2 border-transparent",
-                  isCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                  effectiveCollapsed ? "justify-center px-0" : "gap-3 px-3"
                 )}
               >
-                <Icon className={cn("shrink-0", isCollapsed ? "w-6 h-6" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
-                {!isCollapsed && <span className="whitespace-nowrap">{item.name}</span>}
+                <Icon className={cn("shrink-0", effectiveCollapsed ? "w-6 h-6" : "w-5 h-5", isActive ? "text-brasa" : "text-texto-secundario group-hover:text-texto")} />
+                {!effectiveCollapsed && <span className="whitespace-nowrap">{item.name}</span>}
               </Link>
             );
           })}
         </nav>
       </div>
 
-      {/* Footer / Toggle & Profile */}
-      <div className={cn("p-4 mt-auto border-t border-madeira/50 flex flex-col gap-3 transition-all", isCollapsed ? "items-center" : "")}>
-        
-        {/* Toggle Button */}
-        <button
-          onClick={toggleSidebar}
-          title={isCollapsed ? "Expandir menu" : "Recolher menu"}
-          className={cn(
-            "flex items-center rounded-lg transition-colors text-texto-secundario hover:text-texto hover:bg-superficie/50 w-full",
-            isCollapsed ? "justify-center py-2" : "gap-3 px-3 py-2"
-          )}
-        >
-          {isCollapsed ? (
-            <PanelLeftOpen className="w-5 h-5 shrink-0" />
-          ) : (
-            <>
-              <PanelLeftClose className="w-5 h-5 shrink-0" />
-              <span className="text-sm font-medium whitespace-nowrap">Recolher Menu</span>
-            </>
-          )}
-        </button>
-
-        {/* Profile / Logout */}
-        {!isCollapsed ? (
+      {/* Footer / Profile */}
+      <div className={cn("p-4 mt-auto border-t border-madeira/50 flex flex-col gap-3 transition-all", effectiveCollapsed ? "items-center" : "")}>
+        {!effectiveCollapsed ? (
           <>
             <Link
               href="/perfil"
@@ -248,3 +237,4 @@ export function Sidebar() {
     </aside>
   );
 }
+
