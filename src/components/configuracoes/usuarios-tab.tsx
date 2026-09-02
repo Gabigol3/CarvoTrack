@@ -12,12 +12,12 @@ export function UsuariosTab() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-texto">GestÃ£o de UsuÃ¡rios</h2>
-          <p className="text-sm text-texto-secundario mt-1">Gerencie acessos, cargos e permissÃµes do sistema.</p>
+          <h2 className="text-xl font-bold text-texto">Gestão de Usuários</h2>
+          <p className="text-sm text-texto-secundario mt-1">Gerencie acessos, cargos e permissões do sistema.</p>
         </div>
         <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="flex items-center justify-center gap-2 bg-brasa text-fundo font-bold px-4 py-2.5 rounded-xl hover:bg-brasa/90 transition-all">
           <Plus className="w-4 h-4" />
-          Novo UsuÃ¡rio
+          Novo Usuário
         </button>
       </div>
 
@@ -26,18 +26,18 @@ export function UsuariosTab() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-fundo/50 border-b border-madeira/30 text-xs text-texto-secundario uppercase">
-                <th className="px-4 py-3 font-semibold">UsuÃ¡rio</th>
+                <th className="px-4 py-3 font-semibold">Usuário</th>
                 <th className="px-4 py-3 font-semibold">E-mail</th>
-                <th className="px-4 py-3 font-semibold">Cargo/NÃ­vel</th>
+                <th className="px-4 py-3 font-semibold">Cargo/Nível</th>
                 <th className="px-4 py-3 font-semibold text-center">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">AÃ§Ãµes</th>
+                <th className="px-4 py-3 font-semibold text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/30">
               {users.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-sm text-texto-secundario">
-                    Nenhum usuÃ¡rio cadastrado no momento.
+                    Nenhum usuário cadastrado no momento.
                   </td>
                 </tr>
               ) : (

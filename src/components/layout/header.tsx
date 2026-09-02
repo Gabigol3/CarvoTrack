@@ -61,7 +61,7 @@ export function Header() {
             type="button"
             className="relative rounded-full bg-superficie p-2.5 text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-colors border border-madeira/50"
           >
-            <span className="sr-only">Ver notificaÃ§Ãµes</span>
+            <span className="sr-only">Ver notificações</span>
             <Bell className="h-5 w-5" aria-hidden="true" />
             <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-brasa" />
           </button>

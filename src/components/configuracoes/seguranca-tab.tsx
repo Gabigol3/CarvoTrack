@@ -8,20 +8,20 @@ export function SegurancaTab() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-texto">Backup e SeguranÃ§a</h2>
-        <p className="text-sm text-texto-secundario mt-1">Gerencie a integridade dos dados e o acesso Ã  sua conta.</p>
+        <h2 className="text-xl font-bold text-texto">Backup e Segurança</h2>
+        <p className="text-sm text-texto-secundario mt-1">Gerencie a integridade dos dados e o acesso à sua conta.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-4">
-          <h3 className="text-sm font-bold text-texto border-b border-madeira/30 pb-2">ProteÃ§Ã£o de Dados</h3>
+          <h3 className="text-sm font-bold text-texto border-b border-madeira/30 pb-2">Proteção de Dados</h3>
           
           <div className="p-4 rounded-xl bg-superficie-elevada border border-madeira/30 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-lg bg-verde-ambiental/10 text-verde-ambiental"><ShieldCheck className="w-5 h-5" /></div>
               <div>
-                <h4 className="text-sm font-bold text-texto">Backup AutomÃ¡tico DiÃ¡rio</h4>
-                <p className="text-[11px] text-texto-secundario">Ãšltimo backup: Hoje Ã s 03:00 AM</p>
+                <h4 className="text-sm font-bold text-texto">Backup Automático Diário</h4>
+                <p className="text-[11px] text-texto-secundario">Último backup: Hoje às 03:00 AM</p>
               </div>
             </div>
             <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="text-xs font-bold px-3 py-1.5 border border-madeira/50 rounded-lg hover:bg-superficie transition-colors">
@@ -42,14 +42,14 @@ export function SegurancaTab() {
         </div>
 
         <div className="space-y-4">
-          <h3 className="text-sm font-bold text-texto border-b border-madeira/30 pb-2">Credenciais e SessÃµes</h3>
+          <h3 className="text-sm font-bold text-texto border-b border-madeira/30 pb-2">Credenciais e Sessões</h3>
           
           <div className="p-4 rounded-xl bg-superficie-elevada border border-madeira/30 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-lg bg-ambar/10 text-ambar"><KeyRound className="w-5 h-5" /></div>
               <div>
                 <h4 className="text-sm font-bold text-texto">Alterar Senha</h4>
-                <p className="text-[11px] text-texto-secundario">Atualizada hÃ¡ 45 dias</p>
+                <p className="text-[11px] text-texto-secundario">Atualizada há 45 dias</p>
               </div>
             </div>
             <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="text-xs font-bold px-3 py-1.5 bg-superficie border border-madeira/50 rounded-lg hover:bg-madeira-clara/20 transition-colors">
@@ -61,8 +61,8 @@ export function SegurancaTab() {
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-lg bg-red-500/10 text-red-500"><MonitorX className="w-5 h-5" /></div>
               <div>
-                <h4 className="text-sm font-bold text-red-500">Encerrar SessÃµes</h4>
-                <p className="text-[11px] text-red-400">Existem 3 sessÃµes ativas neste momento</p>
+                <h4 className="text-sm font-bold text-red-500">Encerrar Sessões</h4>
+                <p className="text-[11px] text-red-400">Existem 3 sessões ativas neste momento</p>
               </div>
             </div>
             <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="text-xs font-bold px-3 py-1.5 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">

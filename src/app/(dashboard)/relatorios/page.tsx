@@ -33,8 +33,8 @@ interface GeneratedReport {
 const TEMPLATES = [
   {
     id: "rep-1",
-    title: "RelatÃ³rio Consolidado de ProduÃ§Ã£o & Rendimento",
-    description: "AnÃ¡lise completa de madeira processada, carvÃ£o produzido, rendimento gravimÃ©trico por bateria e operador.",
+    title: "Relatório Consolidado de Produção & Rendimento",
+    description: "Análise completa de madeira processada, carvão produzido, rendimento gravimétrico por bateria e operador.",
     icon: BarChart2,
     color: "text-brasa",
     bg: "bg-brasa/10",
@@ -43,8 +43,8 @@ const TEMPLATES = [
   },
   {
     id: "rep-2",
-    title: "BalanÃ§o de Carbono & Sustentabilidade ESG",
-    description: "CÃ¡lculo oficial de COâ‚‚ evitado, rastreabilidade de florestas plantadas e conformidade para siderurgia verde.",
+    title: "Balanço de Carbono & Sustentabilidade ESG",
+    description: "Cálculo oficial de COâ‚‚ evitado, rastreabilidade de florestas plantadas e conformidade para siderurgia verde.",
     icon: Leaf,
     color: "text-verde-ambiental",
     bg: "bg-verde-ambiental/10",
@@ -53,8 +53,8 @@ const TEMPLATES = [
   },
   {
     id: "rep-3",
-    title: "EficiÃªncia TÃ©rmica & Telemetria de Fornos",
-    description: "Curvas de temperatura de pirÃ³lise, tempos de ciclo (secagem/queima/resfriamento) e paradas de manutenÃ§Ã£o.",
+    title: "Eficiência Térmica & Telemetria de Fornos",
+    description: "Curvas de temperatura de pirólise, tempos de ciclo (secagem/queima/resfriamento) e paradas de manutenção.",
     icon: Layers,
     color: "text-ambar",
     bg: "bg-ambar/10",
@@ -63,8 +63,8 @@ const TEMPLATES = [
   },
   {
     id: "rep-4",
-    title: "ConferÃªncia de BalanÃ§a & Rendimento de Lotes",
-    description: "Auditoria gravimÃ©trica detalhada: peso bruto de madeira verde vs. peso lÃ­quido de carvÃ£o descarregado.",
+    title: "Conferência de Balança & Rendimento de Lotes",
+    description: "Auditoria gravimétrica detalhada: peso bruto de madeira verde vs. peso líquido de carvão descarregado.",
     icon: Scale,
     color: "text-sky-400",
     bg: "bg-sky-500/10",
@@ -83,7 +83,7 @@ export default function RelatoriosPage() {
     setIsGenerating(id);
     setTimeout(() => {
       setIsGenerating(null);
-      alert("RelatÃ³rio gerado com sucesso! O download comeÃ§arÃ¡ automaticamente.");
+      alert("Relatório gerado com sucesso! O download começará automaticamente.");
     }, 1200);
   };
 
@@ -95,27 +95,27 @@ export default function RelatoriosPage() {
       transition={{ duration: 0.4 }}
     >
       <PageHeader
-        title="Central de RelatÃ³rios & InteligÃªncia"
-        description="GeraÃ§Ã£o de balanÃ§os analÃ­ticos, relatÃ³rios ESG e auditorias de produÃ§Ã£o para exportaÃ§Ã£o em PDF e Excel."
+        title="Central de Relatórios & Inteligência"
+        description="Geração de balanços analíticos, relatórios ESG e auditorias de produção para exportação em PDF e Excel."
       />
 
       {/* Quick Generation Cards */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-            RelatÃ³rios PrÃ©-Configurados DisponÃ­veis
+            Relatórios Pré-Configurados Disponíveis
           </h2>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-texto-secundario">PerÃ­odo PadrÃ£o:</span>
+            <span className="text-xs text-texto-secundario">Período Padrão:</span>
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
               className="bg-superficie border border-madeira/50 rounded-lg px-2.5 py-1 text-xs text-texto outline-none focus:border-brasa"
             >
               <option value="today">Hoje</option>
-              <option value="week">Ãšltimos 7 Dias</option>
-              <option value="month">Este MÃªs</option>
-              <option value="quarter">Ãšltimo Trimestre</option>
+              <option value="week">Últimos 7 Dias</option>
+              <option value="month">Este Mês</option>
+              <option value="quarter">Último Trimestre</option>
               <option value="year">Ano de 2026</option>
             </select>
           </div>
@@ -140,7 +140,7 @@ export default function RelatoriosPage() {
                       <div>
                         <h3 className="text-sm font-bold text-texto">{item.title}</h3>
                         <span className="text-[10px] font-semibold text-texto-secundario uppercase tracking-wider">
-                          FrequÃªncia Recomendada: {item.frequency}
+                          Frequência Recomendada: {item.frequency}
                         </span>
                       </div>
                     </div>
@@ -152,7 +152,7 @@ export default function RelatoriosPage() {
 
                 <div className="flex items-center justify-between pt-4 border-t border-madeira/30">
                   <span className="text-[11px] text-texto-secundario flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> GeraÃ§Ã£o instantÃ¢nea
+                    <Clock className="w-3.5 h-3.5" /> Geração instantânea
                   </span>
 
                   <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ export default function RelatoriosPage() {
       {/* History of Generated Reports */}
       <div className="flex flex-col bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-4">
-          HistÃ³rico de RelatÃ³rios Gerados Recentemente
+          Histórico de Relatórios Gerados Recentemente
         </h3>
 
         <div className="overflow-x-auto">
@@ -193,10 +193,10 @@ export default function RelatoriosPage() {
               <tr>
                 <th className="pb-3">Arquivo</th>
                 <th className="pb-3">Categoria</th>
-                <th className="pb-3">PerÃ­odo Coberto</th>
-                <th className="pb-3">Data de GeraÃ§Ã£o</th>
+                <th className="pb-3">Período Coberto</th>
+                <th className="pb-3">Data de Geração</th>
                 <th className="pb-3">Tamanho</th>
-                <th className="pb-3 text-right">AÃ§Ã£o</th>
+                <th className="pb-3 text-right">Ação</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/20">

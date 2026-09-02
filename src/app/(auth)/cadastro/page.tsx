@@ -31,13 +31,13 @@ export default function CadastroPage() {
     else if (name.trim().length < 3) errs.name = "Nome deve ter pelo menos 3 caracteres.";
 
     if (!email.trim()) errs.email = "Informe o e-mail.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "E-mail invÃ¡lido.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "E-mail inválido.";
 
     if (!password) errs.password = "Informe a senha.";
     else if (password.length < 6) errs.password = "Senha deve ter pelo menos 6 caracteres.";
 
     if (!confirmPassword) errs.confirmPassword = "Confirme a senha.";
-    else if (password !== confirmPassword) errs.confirmPassword = "As senhas nÃ£o coincidem.";
+    else if (password !== confirmPassword) errs.confirmPassword = "As senhas não coincidem.";
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -121,7 +121,7 @@ export default function CadastroPage() {
         {/* Role */}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="register-role" className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-            FunÃ§Ã£o
+            Função
           </label>
           <div className="relative">
             <select
@@ -151,7 +151,7 @@ export default function CadastroPage() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="MÃ­nimo 6 caracteres"
+              placeholder="Mínimo 6 caracteres"
               autoComplete="new-password"
               className={`${fieldClass("password")} pr-11`}
             />
@@ -212,7 +212,7 @@ export default function CadastroPage() {
       </form>
 
       <p className="text-center text-sm text-texto-secundario mt-8">
-        JÃ¡ possui conta?{" "}
+        Já possui conta?{" "}
         <Link href="/login" className="text-brasa hover:text-ambar font-semibold transition-colors">
           Fazer login
         </Link>

@@ -64,8 +64,8 @@ export default function TransportePage() {
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
-          title="LogÃ­stica & Frota de Transporte"
-          description="Rastreamento de carretas, transporte de biomassa e expediÃ§Ã£o de carvÃ£o para clientes."
+          title="Logística & Frota de Transporte"
+          description="Rastreamento de carretas, transporte de biomassa e expedição de carvão para clientes."
         />
         <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
           <Plus className="w-4 h-4" />
@@ -77,7 +77,7 @@ export default function TransportePage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Carga em TrÃ¢nsito</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Carga em Trânsito</span>
             <Truck className="w-5 h-5 text-brasa" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -96,18 +96,18 @@ export default function TransportePage() {
             <span className="text-3xl font-black text-verde-ambiental">97.8%</span>
             <span className="text-xs text-texto-secundario">dentro do prazo</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">MÃ©dia dos Ãºltimos 30 dias</span>
+          <span className="text-xs text-texto-secundario mt-2">Média dos últimos 30 dias</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Tempo MÃ©dio de Rota</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Tempo Médio de Rota</span>
             <Clock className="w-5 h-5 text-ambar" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-texto">3h 40m</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Raio mÃ©dio: 140 km</span>
+          <span className="text-xs text-texto-secundario mt-2">Raio médio: 140 km</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
@@ -119,7 +119,7 @@ export default function TransportePage() {
             <span className="text-3xl font-black text-sky-400">100%</span>
             <span className="text-xs text-texto-secundario">GPS ativo</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Telemetria e cerca eletrÃ´nica</span>
+          <span className="text-xs text-texto-secundario mt-2">Telemetria e cerca eletrônica</span>
         </div>
       </div>
 
@@ -128,7 +128,7 @@ export default function TransportePage() {
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
           {[
             { id: "all", label: "Todas as Viagens" },
-            { id: "transit", label: "Em TrÃ¢nsito" },
+            { id: "transit", label: "Em Trânsito" },
             { id: "loading", label: "Carregamento" },
             { id: "completed", label: "Entregues" },
           ].map((cat) => (
@@ -193,7 +193,7 @@ export default function TransportePage() {
                       trip.status === "completed" && "bg-verde-ambiental/10 text-verde-ambiental border border-verde-ambiental/20"
                     )}
                   >
-                    {trip.status === "transit" ? "Em TrÃ¢nsito" : trip.status === "loading" ? "Carregando" : "Entregue"}
+                    {trip.status === "transit" ? "Em Trânsito" : trip.status === "loading" ? "Carregando" : "Entregue"}
                   </span>
                 </div>
 
@@ -230,7 +230,7 @@ export default function TransportePage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-texto-secundario pt-2">
-                  <span>Ãšltimo ponto: <strong className="text-texto">{trip.lastCheckpoint}</strong></span>
+                  <span>Último ponto: <strong className="text-texto">{trip.lastCheckpoint}</strong></span>
                   <span className="font-bold text-texto">{trip.weightTons} t carregadas</span>
                 </div>
               </div>

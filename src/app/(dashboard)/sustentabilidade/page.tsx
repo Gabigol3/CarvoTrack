@@ -39,7 +39,7 @@ export default function SustentabilidadePage() {
   const totalCo2Toneladas = (metrics.co2ReducedKg / 1000);
   const totalCo2Formatted = totalCo2Toneladas.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const arvoresSalvas = Math.round(totalCo2Toneladas * 6.5);
-  const creditosValorReais = Math.round(totalCo2Toneladas * 85); // R$ 85 por crÃ©dito de carbono
+  const creditosValorReais = Math.round(totalCo2Toneladas * 85); // R$ 85 por crédito de carbono
 
   return (
     <motion.div
@@ -52,11 +52,11 @@ export default function SustentabilidadePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
           title="Sustentabilidade & ESG"
-          description="BalanÃ§o de carbono, descarbonizaÃ§Ã£o siderÃºrgica e rastreabilidade de florestas 100% plantadas."
+          description="Balanço de carbono, descarbonização siderúrgica e rastreabilidade de florestas 100% plantadas."
         />
         <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-superficie hover:bg-superficie-elevada border border-madeira/50 text-texto font-semibold text-xs transition-all shadow-sm">
           <Download className="w-4 h-4 text-verde-ambiental" />
-          Exportar RelatÃ³rio ESG (PDF)
+          Exportar Relatório ESG (PDF)
         </button>
       </div>
 
@@ -71,7 +71,7 @@ export default function SustentabilidadePage() {
             <span className="text-3xl font-black text-texto">{totalCo2Formatted}</span>
             <span className="text-lg font-bold text-verde-ambiental">toneladas</span>
           </div>
-          <span className="text-xs text-verde-ambiental font-semibold mt-2">vs. CarvÃ£o Mineral FÃ³ssil</span>
+          <span className="text-xs text-verde-ambiental font-semibold mt-2">vs. Carvão Mineral Fóssil</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
@@ -81,20 +81,20 @@ export default function SustentabilidadePage() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-texto">~{arvoresSalvas.toLocaleString("pt-BR")}</span>
-            <span className="text-xs text-texto-secundario font-semibold">Ã¡rvores poupadas</span>
+            <span className="text-xs text-texto-secundario font-semibold">árvores poupadas</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">EquivalÃªncia de absorÃ§Ã£o anual</span>
+          <span className="text-xs text-texto-secundario mt-2">Equivalência de absorção anual</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">CrÃ©ditos de Carbono</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Créditos de Carbono</span>
             <Globe className="w-5 h-5 text-sky-400" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-texto">R$ {creditosValorReais.toLocaleString("pt-BR")}</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Potencial de comercializaÃ§Ã£o</span>
+          <span className="text-xs text-texto-secundario mt-2">Potencial de comercialização</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
@@ -106,7 +106,7 @@ export default function SustentabilidadePage() {
             <span className="text-3xl font-black text-verde-ambiental">100%</span>
             <span className="text-xs text-texto-secundario">Reflorestamento</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">CertificaÃ§Ã£o FSC e PEFC ativa</span>
+          <span className="text-xs text-texto-secundario mt-2">Certificação FSC e PEFC ativa</span>
         </div>
       </div>
 
@@ -116,10 +116,10 @@ export default function SustentabilidadePage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-                ReduÃ§Ã£o de EmissÃµes de Carbono (t COâ‚‚e)
+                Redução de Emissões de Carbono (t COâ‚‚e)
               </h3>
               <p className="text-xs text-texto-secundario mt-0.5">
-                Comparativo mensal de emissÃµes geradas vs. evitadas na siderurgia verde
+                Comparativo mensal de emissões geradas vs. evitadas na siderurgia verde
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs font-semibold">
@@ -190,7 +190,7 @@ export default function SustentabilidadePage() {
 
           <div className="mt-auto pt-4 border-t border-madeira/30 text-center">
             <p className="text-[11px] text-texto-secundario">
-              Auditado conforme diretrizes do CÃ³digo Florestal Brasileiro (Lei 12.651).
+              Auditado conforme diretrizes do Código Florestal Brasileiro (Lei 12.651).
             </p>
           </div>
         </div>
@@ -202,9 +202,9 @@ export default function SustentabilidadePage() {
           <div className="w-10 h-10 rounded-xl bg-verde-ambiental/10 border border-verde-ambiental/30 flex items-center justify-center text-verde-ambiental mb-3">
             <Flame className="w-5 h-5" />
           </div>
-          <h4 className="text-sm font-bold text-texto mb-1">Queima de Gases & CopoluiÃ§Ã£o Zero</h4>
+          <h4 className="text-sm font-bold text-texto mb-1">Queima de Gases & Copoluição Zero</h4>
           <p className="text-xs text-texto-secundario leading-relaxed">
-            Nossos fornos com queimadores integrados pÃ³s-combustÃ£o eliminam 95% do metano (CHâ‚„) e alcatrÃ£o, transformando fumaÃ§a em vapor limpo.
+            Nossos fornos com queimadores integrados pós-combustão eliminam 95% do metano (CHâ‚„) e alcatrão, transformando fumaça em vapor limpo.
           </p>
         </div>
 
@@ -214,7 +214,7 @@ export default function SustentabilidadePage() {
           </div>
           <h4 className="text-sm font-bold text-texto mb-1">Reaproveitamento de Ãgua e Cinzas</h4>
           <p className="text-xs text-texto-secundario leading-relaxed">
-            Circuito fechado de resfriamento e neutralizaÃ§Ã£o de solo agrÃ­cola atravÃ©s da doaÃ§Ã£o de cinzas ricas em potÃ¡ssio para produtores locais.
+            Circuito fechado de resfriamento e neutralização de solo agrícola através da doação de cinzas ricas em potássio para produtores locais.
           </p>
         </div>
 
@@ -222,9 +222,9 @@ export default function SustentabilidadePage() {
           <div className="w-10 h-10 rounded-xl bg-ambar/10 border border-ambar/30 flex items-center justify-center text-ambar mb-3">
             <Award className="w-5 h-5" />
           </div>
-          <h4 className="text-sm font-bold text-texto mb-1">CertificaÃ§Ã£o Siderurgia Verde</h4>
+          <h4 className="text-sm font-bold text-texto mb-1">Certificação Siderurgia Verde</h4>
           <p className="text-xs text-texto-secundario leading-relaxed">
-            Garantia de bio-redutor para produÃ§Ã£o de aÃ§o verde com baixo teor de cinzas e granulometria controlada para mÃ¡xima eficiÃªncia tÃ©rmica.
+            Garantia de bio-redutor para produção de aço verde com baixo teor de cinzas e granulometria controlada para máxima eficiência térmica.
           </p>
         </div>
       </div>

@@ -63,12 +63,12 @@ export default function EstoquesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
-          title="GestÃ£o de Estoques & PÃ¡tio"
-          description="InventÃ¡rio em tempo real de carvÃ£o vegetal, ensacados e subprodutos nos silos e galpÃµes."
+          title="Gestão de Estoques & Pátio"
+          description="Inventário em tempo real de carvão vegetal, ensacados e subprodutos nos silos e galpões."
         />
         <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
           <Plus className="w-4 h-4" />
-          Registrar MovimentaÃ§Ã£o
+          Registrar Movimentação
         </button>
       </div>
 
@@ -83,17 +83,17 @@ export default function EstoquesPage() {
             <span className="text-3xl font-black text-texto">{(totalStockKg / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1 })}</span>
             <span className="text-lg font-bold text-brasa">toneladas</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">DistribuÃ­do em 5 silos e galpÃµes</span>
+          <span className="text-xs text-texto-secundario mt-2">Distribuído em 5 silos e galpões</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">OcupaÃ§Ã£o de PÃ¡tio</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Ocupação de Pátio</span>
             <Layers className="w-5 h-5 text-ambar" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-texto">{totalOccupancy}%</span>
-            <span className="text-xs text-verde-ambiental font-semibold">Capacidade estÃ¡vel</span>
+            <span className="text-xs text-verde-ambiental font-semibold">Capacidade estável</span>
           </div>
           <div className="w-full bg-superficie-elevada h-1.5 rounded-full mt-3 overflow-hidden">
             <div className="bg-ambar h-full rounded-full transition-all" style={{ width: `${totalOccupancy}%` }} />
@@ -102,18 +102,18 @@ export default function EstoquesPage() {
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Valor em PÃ¡tio</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Valor em Pátio</span>
             <DollarSign className="w-5 h-5 text-verde-ambiental" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-texto">R$ {Math.round(totalValue).toLocaleString("pt-BR")}</span>
           </div>
-          <span className="text-xs text-texto-secundario mt-2">Baseado no preÃ§o mÃ©dio contratual</span>
+          <span className="text-xs text-texto-secundario mt-2">Baseado no preço médio contratual</span>
         </div>
 
         <div className="flex flex-col p-5 rounded-2xl bg-superficie border border-madeira/50">
           <div className="flex items-center justify-between text-texto-secundario mb-2">
-            <span className="text-xs uppercase tracking-wider font-semibold">Conformidade TÃ©cnica</span>
+            <span className="text-xs uppercase tracking-wider font-semibold">Conformidade Técnica</span>
             <CheckCircle2 className="w-5 h-5 text-verde-ambiental" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -154,7 +154,7 @@ export default function EstoquesPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por produto ou localizaÃ§Ã£o..."
+            placeholder="Buscar por produto ou localização..."
             className="w-full bg-superficie border border-madeira/50 rounded-xl pl-10 pr-4 py-2 text-xs text-texto placeholder:text-texto-secundario focus:outline-none focus:border-brasa transition-colors"
           />
         </div>
@@ -199,15 +199,15 @@ export default function EstoquesPage() {
                 {/* Info Bar */}
                 <div className="space-y-2 mb-4 text-xs text-texto-secundario bg-superficie-elevada/60 p-3 rounded-xl border border-madeira/30">
                   <div className="flex justify-between">
-                    <span>LocalizaÃ§Ã£o:</span>
+                    <span>Localização:</span>
                     <span className="font-semibold text-texto">{product.location}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Umidade MÃ©dia:</span>
+                    <span>Umidade Média:</span>
                     <span className="font-semibold text-verde-ambiental">{product.moisturePercentage}%</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>PreÃ§o MÃ©dio / Ton:</span>
+                    <span>Preço Médio / Ton:</span>
                     <span className="font-semibold text-texto">R$ {product.averageUnitPrice}</span>
                   </div>
                 </div>
@@ -250,7 +250,7 @@ export default function EstoquesPage() {
       {/* Movements Table */}
       <div className="flex flex-col bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6">
         <h3 className="text-sm font-bold text-texto uppercase tracking-wider mb-4">
-          Ãšltimas MovimentaÃ§Ãµes de Estoque
+          Últimas Movimentações de Estoque
         </h3>
 
         <div className="overflow-x-auto">
@@ -261,7 +261,7 @@ export default function EstoquesPage() {
                 <th className="pb-3">Produto</th>
                 <th className="pb-3">Quantidade</th>
                 <th className="pb-3">Origem / Destino</th>
-                <th className="pb-3">ResponsÃ¡vel</th>
+                <th className="pb-3">Responsável</th>
                 <th className="pb-3 text-right">Data & Hora</th>
               </tr>
             </thead>
@@ -275,7 +275,7 @@ export default function EstoquesPage() {
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-ambar font-bold bg-ambar/10 px-2 py-0.5 rounded-md border border-ambar/20">
-                        <ArrowUpRight className="w-3.5 h-3.5" /> SaÃ­da
+                        <ArrowUpRight className="w-3.5 h-3.5" /> Saída
                       </span>
                     )}
                   </td>

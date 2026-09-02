@@ -18,16 +18,16 @@ const UNIT_OPTIONS = [
 ];
 
 const SECTOR_OPTIONS = [
-  "Setor A â€” Bateria Norte",
-  "Setor A â€” Bateria Sul",
-  "Setor B â€” Bateria Leste",
-  "Setor B â€” Bateria Oeste",
-  "Setor C â€” ExpansÃ£o",
-  "Setor D â€” Reserva",
+  "Setor A — Bateria Norte",
+  "Setor A — Bateria Sul",
+  "Setor B — Bateria Leste",
+  "Setor B — Bateria Oeste",
+  "Setor C — Expansão",
+  "Setor D — Reserva",
 ];
 
-const FURNACE_MODELS = ["Tradicional SuperfÃ­cie", "Rabo de Quente", "CilÃ­ndrico MetÃ¡lico", "Forno Retangular"];
-const FURNACE_TYPES = ["Alvenaria", "MetÃ¡lico", "HÃ­brido"];
+const FURNACE_MODELS = ["Tradicional Superfície", "Rabo de Quente", "Cilíndrico Metálico", "Forno Retangular"];
+const FURNACE_TYPES = ["Alvenaria", "Metálico", "Híbrido"];
 
 export default function NovoFornoPage() {
   const router = useRouter();
@@ -60,8 +60,8 @@ export default function NovoFornoPage() {
     const errs: Record<string, string> = {};
     if (!form.name.trim()) errs.name = "Informe o nome do forno";
     if (!form.capacityKg || Number(form.capacityKg) <= 0) errs.capacityKg = "Informe a capacidade em kg";
-    if (!form.lat || isNaN(Number(form.lat))) errs.lat = "ObrigatÃ³rio (Use o seletor)";
-    if (!form.lng || isNaN(Number(form.lng))) errs.lng = "ObrigatÃ³rio (Use o seletor)";
+    if (!form.lat || isNaN(Number(form.lat))) errs.lat = "Obrigatório (Use o seletor)";
+    if (!form.lng || isNaN(Number(form.lng))) errs.lng = "Obrigatório (Use o seletor)";
     return errs;
   };
 
@@ -153,7 +153,7 @@ export default function NovoFornoPage() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <div className="bg-superficie rounded-2xl border border-madeira/50 p-6 flex flex-col gap-5">
-          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">IdentificaÃ§Ã£o e Capacidade</h2>
+          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">Identificação e Capacidade</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -168,7 +168,7 @@ export default function NovoFornoPage() {
               {errors.name && <p className="text-xs text-red-400 mt-1">{errors.name}</p>}
             </div>
             <div>
-              <label className={labelClass}>CÃ³digo (auto)</label>
+              <label className={labelClass}>Código (auto)</label>
               <input
                 type="text"
                 value={nextCode}
@@ -202,7 +202,7 @@ export default function NovoFornoPage() {
         </div>
 
         <div className="bg-superficie rounded-2xl border border-madeira/50 p-6 flex flex-col gap-5">
-          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">EspecificaÃ§Ãµes TÃ©cnicas</h2>
+          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">Especificações Técnicas</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -221,7 +221,7 @@ export default function NovoFornoPage() {
         </div>
 
         <div className="bg-superficie rounded-2xl border border-madeira/50 p-6 flex flex-col gap-5">
-          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">LocalizaÃ§Ã£o (ObrigatÃ³ria)</h2>
+          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">Localização (Obrigatória)</h2>
           
           <div>
             <label className={labelClass}>Setor / Bateria</label>

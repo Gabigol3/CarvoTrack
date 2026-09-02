@@ -37,7 +37,7 @@ export default function LoginPage() {
       if (success) {
         router.push("/visao-geral");
       } else {
-        setError("Credenciais invÃ¡lidas. Verifique e tente novamente.");
+        setError("Credenciais inválidas. Verifique e tente novamente.");
       }
     } catch {
       setError("Erro ao conectar. Tente novamente em instantes.");
@@ -58,7 +58,7 @@ export default function LoginPage() {
           Bem-vindo de volta
         </h1>
         <p className="text-sm text-texto-secundario mt-1">
-          Acesse sua conta para gerenciar a operaÃ§Ã£o
+          Acesse sua conta para gerenciar a operação
         </p>
       </div>
 
@@ -99,7 +99,7 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+              placeholder="”¢”¢”¢”¢”¢”¢”¢”¢"
               autoComplete="current-password"
               className="w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 pr-11 text-sm text-texto placeholder:text-texto-secundario/50 focus:outline-none focus:border-brasa focus:ring-1 focus:ring-brasa/30 transition-colors"
             />
@@ -143,7 +143,7 @@ export default function LoginPage() {
 
       {/* Register link */}
       <p className="text-center text-sm text-texto-secundario mt-8">
-        NÃ£o possui conta?{" "}
+        Não possui conta?{" "}
         <Link href="/cadastro" className="text-brasa hover:text-ambar font-semibold transition-colors">
           Criar conta
         </Link>

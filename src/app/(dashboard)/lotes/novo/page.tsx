@@ -40,9 +40,9 @@ export default function NovoLotePage() {
     if (!form.woodOrigin.trim()) errs.woodOrigin = "Informe a origem da madeira";
     if (!form.supplier.trim()) errs.supplier = "Informe o fornecedor";
     if (!form.entryDate.trim()) errs.entryDate = "Informe a data de entrada";
-    if (!form.volumeM3 || Number(form.volumeM3) <= 0) errs.volumeM3 = "Informe o volume (mÂ³)";
+    if (!form.volumeM3 || Number(form.volumeM3) <= 0) errs.volumeM3 = "Informe o volume (m³)";
     if (!form.initialWeightKg || Number(form.initialWeightKg) <= 0) errs.initialWeightKg = "Informe o peso inicial (kg)";
-    if (!form.moisture || Number(form.moisture) < 0 || Number(form.moisture) > 100) errs.moisture = "Umidade invÃ¡lida (0-100%)";
+    if (!form.moisture || Number(form.moisture) < 0 || Number(form.moisture) > 100) errs.moisture = "Umidade inválida (0-100%)";
     return errs;
   };
 
@@ -110,13 +110,13 @@ export default function NovoLotePage() {
         </div>
         <PageHeader
           title="Novo Lote de Madeira"
-          description="Cadastre um novo lote disponÃ­vel para futura carbonizaÃ§Ã£o"
+          description="Cadastre um novo lote disponível para futura carbonização"
         />
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <div className="bg-superficie rounded-2xl border border-madeira/50 p-6 flex flex-col gap-5">
-          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">InformaÃ§Ãµes Principais</h2>
+          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">Informações Principais</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -155,7 +155,7 @@ export default function NovoLotePage() {
                 type="text"
                 value={form.woodOrigin}
                 onChange={set("woodOrigin")}
-                placeholder="Ex: Fazenda SÃ£o JoÃ£o"
+                placeholder="Ex: Fazenda São João"
                 className={cn(inputClass, errors.woodOrigin && "border-red-500/50")}
               />
               {errors.woodOrigin && <p className="text-xs text-red-400 mt-1">{errors.woodOrigin}</p>}
@@ -168,7 +168,7 @@ export default function NovoLotePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className={labelClass}>Volume (mÂ³)</label>
+              <label className={labelClass}>Volume (m³)</label>
               <input
                 type="number"
                 min="1"
@@ -225,11 +225,11 @@ export default function NovoLotePage() {
           </div>
 
           <div>
-            <label className={labelClass}>ObservaÃ§Ãµes</label>
+            <label className={labelClass}>Observações</label>
             <textarea
               value={form.notes}
               onChange={set("notes")}
-              placeholder="CaracterÃ­sticas do lote, avarias..."
+              placeholder="Características do lote, avarias..."
               rows={3}
               className={cn(inputClass, "resize-none")}
             />

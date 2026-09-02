@@ -12,7 +12,7 @@ export function FornecedoresTab() {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-texto">GestÃ£o de Fornecedores</h2>
+          <h2 className="text-xl font-bold text-texto">Gestão de Fornecedores</h2>
           <p className="text-sm text-texto-secundario mt-1">Gerencie os fornecedores de madeira e biomassa.</p>
         </div>
         <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="flex items-center justify-center gap-2 bg-brasa text-fundo font-bold px-4 py-2.5 rounded-xl hover:bg-brasa/90 transition-all">
@@ -29,9 +29,9 @@ export function FornecedoresTab() {
                 <th className="px-4 py-3 font-semibold">Fornecedor</th>
                 <th className="px-4 py-3 font-semibold">CNPJ</th>
                 <th className="px-4 py-3 font-semibold">Contato</th>
-                <th className="px-4 py-3 font-semibold">LocalizaÃ§Ã£o</th>
+                <th className="px-4 py-3 font-semibold">Localização</th>
                 <th className="px-4 py-3 font-semibold text-center">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">AÃ§Ãµes</th>
+                <th className="px-4 py-3 font-semibold text-right">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/30">

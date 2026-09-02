@@ -40,7 +40,7 @@ export default function NovoPedidoPage() {
     const errs: Record<string, string> = {};
     if (!form.clientName.trim()) errs.clientName = "Informe o nome do cliente";
     if (!form.weightKg || Number(form.weightKg) <= 0) errs.weightKg = "Informe o volume em kg";
-    if (!form.unitPrice || Number(form.unitPrice) <= 0) errs.unitPrice = "Informe o preÃ§o por tonelada";
+    if (!form.unitPrice || Number(form.unitPrice) <= 0) errs.unitPrice = "Informe o preço por tonelada";
     if (!form.deliveryDeadline) errs.deliveryDeadline = "Informe o prazo de entrega";
     return errs;
   };
@@ -81,7 +81,7 @@ export default function NovoPedidoPage() {
 
   const totalValue = form.weightKg && form.unitPrice
     ? ((Number(form.weightKg) / 1000) * Number(form.unitPrice)).toLocaleString("pt-BR", { minimumFractionDigits: 0 })
-    : "â€”";
+    : "—";
 
   return (
     <motion.div
@@ -103,7 +103,7 @@ export default function NovoPedidoPage() {
         </div>
         <PageHeader
           title="Novo Pedido"
-          description="Registre uma encomenda de carvÃ£o vegetal"
+          description="Registre uma encomenda de carvão vegetal"
         />
       </div>
 
@@ -114,7 +114,7 @@ export default function NovoPedidoPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Nome do Cliente</label>
-              <input type="text" value={form.clientName} onChange={set("clientName")} placeholder="Ex: SiderÃºrgica Minasligas S.A." className={cn(inputClass, errors.clientName && "border-red-500/50")} />
+              <input type="text" value={form.clientName} onChange={set("clientName")} placeholder="Ex: Siderúrgica Minasligas S.A." className={cn(inputClass, errors.clientName && "border-red-500/50")} />
               {errors.clientName && <p className="text-xs text-red-400 mt-1">{errors.clientName}</p>}
             </div>
             <div>
@@ -142,7 +142,7 @@ export default function NovoPedidoPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>PreÃ§o por Tonelada (R$)</label>
+              <label className={labelClass}>Preço por Tonelada (R$)</label>
               <input type="number" min="1" value={form.unitPrice} onChange={set("unitPrice")} placeholder="Ex: 850" className={cn(inputClass, errors.unitPrice && "border-red-500/50")} />
               {errors.unitPrice && <p className="text-xs text-red-400 mt-1">{errors.unitPrice}</p>}
             </div>
@@ -153,8 +153,8 @@ export default function NovoPedidoPage() {
             </div>
           </div>
           <div>
-            <label className={labelClass}>ObservaÃ§Ãµes</label>
-            <textarea value={form.notes} onChange={set("notes")} placeholder="EspecificaÃ§Ãµes tÃ©cnicas, condiÃ§Ãµes de entrega..." rows={3} className={cn(inputClass, "resize-none")} />
+            <label className={labelClass}>Observações</label>
+            <textarea value={form.notes} onChange={set("notes")} placeholder="Especificações técnicas, condições de entrega..." rows={3} className={cn(inputClass, "resize-none")} />
           </div>
         </div>
 
