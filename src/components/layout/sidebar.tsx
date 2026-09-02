@@ -73,11 +73,11 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { isCollapsed, isMobileOpen, closeMobileSidebar } = useSidebar();
+  const { isMobileOpen, closeMobileSidebar } = useSidebar();
   const [isHovered, setIsHovered] = useState(false);
 
-  // No desktop, se estiver colapsado, ao passar o mouse expande temporariamente para visualização
-  const isVisualExpanded = !isCollapsed || isHovered;
+  // No desktop: compacta (80px) por padrão, expande (260px) exclusivamente ao passar o mouse
+  const isVisualExpanded = isHovered;
 
   const handleLogout = () => {
     logout();

@@ -6,22 +6,14 @@ import { useAuth } from "@/contexts/auth-context";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
-import { SidebarProvider, useSidebar } from "@/contexts/sidebar-context";
-import { cn } from "@/lib/utils";
+import { SidebarProvider } from "@/contexts/sidebar-context";
 
 function DashboardInnerLayout({ children }: { children: React.ReactNode }) {
-  const { isCollapsed } = useSidebar();
-
   return (
     <div className="flex min-h-screen bg-carvao-profundo">
       <Sidebar />
       
-      <div 
-        className={cn(
-          "flex flex-1 flex-col transition-[padding] duration-300 ease-in-out",
-          isCollapsed ? "lg:pl-[80px]" : "lg:pl-[260px]"
-        )}
-      >
+      <div className="flex flex-1 flex-col lg:pl-[80px]">
         <Header />
         
         <main className="flex-1 pb-16 lg:pb-0">
