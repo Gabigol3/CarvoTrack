@@ -25,10 +25,19 @@
 
 ---
 
+## 🚀 Layout da Página Inicial (Visão Geral)
+1. **CARD PRODUÇÃO ACUMULADA À ESQUERDA**:
+   - O card principal de **Produção Acumulada** no núcleo operacional (`ProductionNucleus`) está posicionado no lado esquerdo da seção central.
+   - Apresenta o volume total em toneladas (`t`), badge de status operacional e descrição.
+   - O logotipo central e as métricas orbitais (Rendimento, Lotes Ativos, Fornos em Operação, CO₂ Reduzido) ficam organizados ao centro e à direita em perfeita harmonia visual.
+
+---
+
 ## 📝 Histórico Recente de Alterações
-- **Restauração da Logo Original (`/logo.png`)**: Substituído o placeholder de texto `<div>CT</div>` pela imagem real `logo.png` em `sidebar.tsx` (desktop compacto/expandido e mobile drawer).
-- **Remoção dos botões manuais**: Eliminados os botões de recolher/fixar do header e da sidebar.
-- **Transição de Hover Estável**: A sidebar expande ao passar o mouse e recolhe ao afastar de forma suave e sem piscar.
+- **Posicionamento do Card Produção Acumulada à Esquerda**: O card de Produção Acumulada foi realocado para o lado esquerdo no `production-nucleus.tsx`, evitando sobreposições com os nós orbitais inferiores e equilibrando o layout da Visão Geral.
+- **Remoção de Funções Impuras no Render**: Partículas de chama foram ajustadas para arrays determinísticos, eliminando avisos de `Math.random()` durante o render.
+- **Restauração da Logo Original (`/logo.png`)**: Substituído o placeholder de texto `<div>CT</div>` pela imagem real `logo.png` em `sidebar.tsx`.
+- **Remoção dos botões manuais da Sidebar e Header**: Controle da sidebar 100% via hover.
 - **Manutenção de Instruções Contínuas**: Arquivo `AGENT_INSTRUCTIONS.md` lido no início e atualizado ao término de cada tarefa.
 
 ---
