@@ -25,18 +25,16 @@
 
 ---
 
-## 🚀 Layout da Página Inicial (Visão Geral)
+## 🚀 Layout da Página Inicial (Visão Geral & Núcleo Orbital)
 1. **CARD PRODUÇÃO ACUMULADA À ESQUERDA**:
-   - O card principal de **Produção Acumulada** no núcleo operacional (`ProductionNucleus`) está posicionado no lado esquerdo da seção central.
-   - Apresenta o volume total em toneladas (`t`), badge de status operacional e descrição.
-   - O logotipo central e as métricas orbitais (Rendimento, Lotes Ativos, Fornos em Operação, CO₂ Reduzido) ficam organizados ao centro e à direita em perfeita harmonia visual.
+   - O card exato de **Produção Acumulada** (`bg-superficie/90 backdrop-blur-xl px-6 py-3 rounded-2xl border border-madeira/50 shadow-2xl`) com o número de toneladas e badge de status está posicionado à esquerda da seção orbital central (`absolute left-2 sm:left-4 lg:left-6 top-1/2 -translate-y-1/2`).
+   - O sistema orbital original com os 6 nós (Produção, Rendimento, Lotes, Operação, CO₂ Reduzido, Fornos), os anéis de órbita e o logotipo central com partículas de fogo permanece 100% preservado e centralizado.
 
 ---
 
 ## 📝 Histórico Recente de Alterações
-- **Posicionamento do Card Produção Acumulada à Esquerda**: O card de Produção Acumulada foi realocado para o lado esquerdo no `production-nucleus.tsx`, evitando sobreposições com os nós orbitais inferiores e equilibrando o layout da Visão Geral.
-- **Remoção de Funções Impuras no Render**: Partículas de chama foram ajustadas para arrays determinísticos, eliminando avisos de `Math.random()` durante o render.
-- **Restauração da Logo Original (`/logo.png`)**: Substituído o placeholder de texto `<div>CT</div>` pela imagem real `logo.png` em `sidebar.tsx`.
+- **Reposicionamento Exato do Card Produção Acumulada**: O card original de Produção Acumulada foi deslocado para o lado esquerdo no `production-nucleus.tsx`, mantendo intactos os 6 indicadores orbitais originais e o elemento central da logo.
+- **Restauração da Logo Original (`/logo.png`)**: Imagem oficial restaurada na sidebar compacta e expandida.
 - **Remoção dos botões manuais da Sidebar e Header**: Controle da sidebar 100% via hover.
 - **Manutenção de Instruções Contínuas**: Arquivo `AGENT_INSTRUCTIONS.md` lido no início e atualizado ao término de cada tarefa.
 
