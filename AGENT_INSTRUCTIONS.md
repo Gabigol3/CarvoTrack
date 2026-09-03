@@ -26,14 +26,14 @@
 ---
 
 ## 🚀 Layout da Página Inicial (Visão Geral & Núcleo Orbital)
-1. **NÚCLEO ORBITAL LIMPO**:
-   - O card destacado avulso de "Produção Acumulada" foi removido conforme solicitado.
-   - A produção acumulada e as métricas operacionais permanecem integradas de forma harmônica através do sistema orbital de 6 nós (PRODUÇÃO acumulada no topo, RENDIMENTO, LOTES, OPERAÇÃO, CO₂ REDUZIDO e FORNOS) circundando o logotipo com efeito de brasa.
+1. **NÚCLEO ORBITAL LIMPO (SEM CARD AVULSO)**:
+   - O card avulso de "Produção Acumulada" (`bg-superficie/90 backdrop-blur-xl px-6 py-3 rounded-2xl border border-madeira/50 shadow-2xl`) foi **TOTALMENTE REMOVIDO** do código fonte.
+   - A exibição de produção e indicadores agora é feita exclusivamente através dos 6 nós orbitais circundando a logomarca oficial com partículas de brasa.
 
 ---
 
 ## 📝 Histórico Recente de Alterações
-- **Remoção do Card de Produção Acumulada**: O card destacado avulso de produção acumulada foi retirado de `production-nucleus.tsx`, deixando a seção orbital limpa e focada no elemento central e nós orbitais.
+- **Remoção Definitiva do Card de Produção Acumulada**: O card avulso com o texto "Produção Acumulada" e o badge "Aguardando operação / Operação normal" foi 100% removido de `production-nucleus.tsx`.
 - **Restauração da Logo Original (`/logo.png`)**: Imagem oficial restaurada na sidebar compacta e expandida.
 - **Remoção dos botões manuais da Sidebar e Header**: Controle da sidebar 100% via hover.
 - **Manutenção de Instruções Contínuas**: Arquivo `AGENT_INSTRUCTIONS.md` lido no início e atualizado ao término de cada tarefa.
