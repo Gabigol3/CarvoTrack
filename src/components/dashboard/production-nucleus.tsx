@@ -87,29 +87,6 @@ export function ProductionNucleus() {
         <div className="w-[300px] h-[300px] lg:w-[380px] lg:h-[380px] rounded-full bg-gradient-to-r from-brasa/5 via-ambar/10 to-transparent blur-3xl pointer-events-none" />
       </div>
 
-      {/* Card Produção Acumulada - Posicionado à Esquerda */}
-      <div className="absolute left-2 sm:left-4 lg:left-6 top-1/2 -translate-y-1/2 flex flex-col items-center z-40 bg-superficie/90 backdrop-blur-xl px-6 py-3 rounded-2xl border border-madeira/50 shadow-2xl">
-        <span className="text-[11px] lg:text-xs font-semibold uppercase tracking-[0.14em] text-texto-secundario mb-1 drop-shadow-sm">
-          Produção Acumulada
-        </span>
-        <div className="flex items-baseline gap-1 my-0.5 drop-shadow-lg">
-          <span className="text-4xl lg:text-5xl font-extrabold text-texto tracking-tight drop-shadow-md">
-            {totalToneladas}
-          </span>
-          <span className="text-xl lg:text-2xl text-brasa font-bold drop-shadow-md">t</span>
-        </div>
-
-        <div className="mt-3 flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B271A] border border-verde-ambiental/30 shadow-lg">
-          <span className="relative flex h-2 w-2">
-            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${isNormal ? "bg-verde-ambiental" : "bg-ambar"} opacity-75`} />
-            <span className={`relative inline-flex rounded-full h-2 w-2 ${isNormal ? "bg-verde-ambiental" : "bg-ambar"}`} />
-          </span>
-          <span className={`text-[10px] lg:text-[11px] font-semibold uppercase tracking-wider ${isNormal ? "text-verde-ambiental" : "text-ambar"}`}>
-            {isNormal ? "Operação normal" : "Aguardando operação"}
-          </span>
-        </div>
-      </div>
-
       {/* Central Elements */}
       <motion.div
         className="relative z-20 flex flex-col items-center justify-center w-[230px] h-[230px] lg:w-[290px] lg:h-[290px]"

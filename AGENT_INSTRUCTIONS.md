@@ -26,14 +26,14 @@
 ---
 
 ## 🚀 Layout da Página Inicial (Visão Geral & Núcleo Orbital)
-1. **CARD PRODUÇÃO ACUMULADA À ESQUERDA**:
-   - O card exato de **Produção Acumulada** (`bg-superficie/90 backdrop-blur-xl px-6 py-3 rounded-2xl border border-madeira/50 shadow-2xl`) com o número de toneladas e badge de status está posicionado à esquerda da seção orbital central (`absolute left-2 sm:left-4 lg:left-6 top-1/2 -translate-y-1/2`).
-   - O sistema orbital original com os 6 nós (Produção, Rendimento, Lotes, Operação, CO₂ Reduzido, Fornos), os anéis de órbita e o logotipo central com partículas de fogo permanece 100% preservado e centralizado.
+1. **NÚCLEO ORBITAL LIMPO**:
+   - O card destacado avulso de "Produção Acumulada" foi removido conforme solicitado.
+   - A produção acumulada e as métricas operacionais permanecem integradas de forma harmônica através do sistema orbital de 6 nós (PRODUÇÃO acumulada no topo, RENDIMENTO, LOTES, OPERAÇÃO, CO₂ REDUZIDO e FORNOS) circundando o logotipo com efeito de brasa.
 
 ---
 
 ## 📝 Histórico Recente de Alterações
-- **Reposicionamento Exato do Card Produção Acumulada**: O card original de Produção Acumulada foi deslocado para o lado esquerdo no `production-nucleus.tsx`, mantendo intactos os 6 indicadores orbitais originais e o elemento central da logo.
+- **Remoção do Card de Produção Acumulada**: O card destacado avulso de produção acumulada foi retirado de `production-nucleus.tsx`, deixando a seção orbital limpa e focada no elemento central e nós orbitais.
 - **Restauração da Logo Original (`/logo.png`)**: Imagem oficial restaurada na sidebar compacta e expandida.
 - **Remoção dos botões manuais da Sidebar e Header**: Controle da sidebar 100% via hover.
 - **Manutenção de Instruções Contínuas**: Arquivo `AGENT_INSTRUCTIONS.md` lido no início e atualizado ao término de cada tarefa.
