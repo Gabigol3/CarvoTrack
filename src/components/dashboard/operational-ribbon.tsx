@@ -1,7 +1,7 @@
 "use client";
 
 import { useData } from "@/contexts/data-context";
-import { Gauge, Thermometer, Layers, Clock, TrendingUp, ShieldCheck } from "lucide-react";
+import { Layers, Clock, TrendingUp } from "lucide-react";
 
 export function OperationalRibbon() {
   const { furnaces, metrics } = useData();
@@ -12,14 +12,8 @@ export function OperationalRibbon() {
   const activeCapacityKg = activeFurnacesList.reduce((acc, f) => acc + f.capacityKg, 0);
   const capacityUsagePct = totalCapacityKg > 0 ? Math.round((activeCapacityKg / totalCapacityKg) * 100) : 0;
 
-  // Temperatura média dos fornos em pirólise/carbonização
-  const pyrolyzing = furnaces.filter(f => f.status === "carbonization" && f.currentTemperature !== null);
-  const avgTemp = pyrolyzing.length > 0
-    ? Math.round(pyrolyzing.reduce((acc, f) => acc + (f.currentTemperature ?? 0), 0) / pyrolyzing.length)
-    : 410;
-
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
       {/* KPI 1: Carga em Processo */}
       <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-superficie/70 border border-madeira/40 backdrop-blur-md shadow-sm hover:border-madeira-clara/40 transition-colors">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-elevada border border-madeira/50 text-brasa">
@@ -40,27 +34,7 @@ export function OperationalRibbon() {
         </div>
       </div>
 
-      {/* KPI 2: Temperatura Média de Pirólise */}
-      <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-superficie/70 border border-madeira/40 backdrop-blur-md shadow-sm hover:border-madeira-clara/40 transition-colors">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-elevada border border-madeira/50 text-ambar">
-          <Thermometer className="w-5 h-5" />
-        </div>
-        <div className="flex flex-col min-w-0">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-texto-secundario truncate">
-            Temp. Média Pirólise
-          </span>
-          <div className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-base lg:text-lg font-bold text-texto">
-              {avgTemp}°C
-            </span>
-            <span className="text-[11px] font-medium text-verde-ambiental flex items-center gap-0.5">
-              <ShieldCheck className="w-3 h-3" /> Ideal
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* KPI 3: Rendimento Gravimétrico */}
+      {/* KPI 2: Rendimento Gravimétrico */}
       <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-superficie/70 border border-madeira/40 backdrop-blur-md shadow-sm hover:border-madeira-clara/40 transition-colors">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-elevada border border-madeira/50 text-verde-ambiental">
           <TrendingUp className="w-5 h-5" />
@@ -80,7 +54,7 @@ export function OperationalRibbon() {
         </div>
       </div>
 
-      {/* KPI 4: Ciclo Médio */}
+      {/* KPI 3: Ciclo Médio */}
       <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-superficie/70 border border-madeira/40 backdrop-blur-md shadow-sm hover:border-madeira-clara/40 transition-colors">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-elevada border border-madeira/50 text-sky-400">
           <Clock className="w-5 h-5" />

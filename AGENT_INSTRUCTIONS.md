@@ -25,15 +25,19 @@
 
 ---
 
-## 🚀 Layout da Página Inicial (Visão Geral & Núcleo Orbital)
-1. **NÚCLEO ORBITAL LIMPO (SEM CARD AVULSO)**:
-   - O card avulso de "Produção Acumulada" (`bg-superficie/90 backdrop-blur-xl px-6 py-3 rounded-2xl border border-madeira/50 shadow-2xl`) foi **TOTALMENTE REMOVIDO** do código fonte.
-   - A exibição de produção e indicadores agora é feita exclusivamente através dos 6 nós orbitais circundando a logomarca oficial com partículas de brasa.
+## 🚀 Layout da Página Inicial (Visão Geral)
+1. **RIBBON OPERACIONAL (3 KPIs)**:
+   - O card de "Temp. Média Pirólise" foi removido de `OperationalRibbon`.
+   - O ribbon agora organiza 3 indicadores chave em grade balanceada (`grid-cols-1 sm:grid-cols-3`): Carga em Operação, Rendimento Médio e Ciclo Médio Fornada.
+2. **NÚCLEO ORBITAL LIMPO**:
+   - O card avulso de "Produção Acumulada" está 100% removido.
+   - O centro exibe a logomarca oficial cercada pelo sistema orbital de 6 indicadores.
 
 ---
 
 ## 📝 Histórico Recente de Alterações
-- **Remoção Definitiva do Card de Produção Acumulada**: O card avulso com o texto "Produção Acumulada" e o badge "Aguardando operação / Operação normal" foi 100% removido de `production-nucleus.tsx`.
+- **Remoção do Card "Temp. Média Pirólise"**: O card de temperatura média de pirólise foi retirado de `operational-ribbon.tsx`, e a grade ajustada para 3 colunas proporcionais.
+- **Remoção Definitiva do Card de Produção Acumulada**: O card avulso com o texto "Produção Acumulada" e o badge de operação foi 100% removido de `production-nucleus.tsx`.
 - **Restauração da Logo Original (`/logo.png`)**: Imagem oficial restaurada na sidebar compacta e expandida.
 - **Remoção dos botões manuais da Sidebar e Header**: Controle da sidebar 100% via hover.
 - **Manutenção de Instruções Contínuas**: Arquivo `AGENT_INSTRUCTIONS.md` lido no início e atualizado ao término de cada tarefa.
