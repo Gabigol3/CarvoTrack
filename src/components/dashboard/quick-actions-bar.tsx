@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Flame, Scale, Trees, FileBarChart2, ChevronRight, Boxes } from "lucide-react";
+import { Flame, Scale, Trees, FileBarChart2, ChevronRight } from "lucide-react";
 
 export function QuickActionsBar() {
   const actions = [
@@ -26,7 +26,7 @@ export function QuickActionsBar() {
     {
       title: "Pátio & Madeira",
       description: "Controle de estoque de biomassa e rastreabilidade",
-      href: "/madeira",
+      href: "/estoques",
       icon: Trees,
       color: "text-verde-ambiental",
       bg: "bg-verde-ambiental/10",

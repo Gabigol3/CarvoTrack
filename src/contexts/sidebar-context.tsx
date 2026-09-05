@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 interface SidebarContextType {
   isCollapsed: boolean;
@@ -14,30 +14,36 @@ interface SidebarContextType {
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
-
-  // Carregar estado do localStorage apenas no cliente
-  useEffect(() => {
-    setIsMounted(true);
-    const stored = localStorage.getItem("carvotrack_sidebar_collapsed");
-    if (stored === "true") {
-      setIsCollapsed(true);
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return localStorage.getItem("carvotrack_sidebar_collapsed") === "true";
+    } catch {
+      return false;
     }
-  }, []);
+  });
+
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const toggleSidebar = () => {
     setIsCollapsed((prev) => {
       const next = !prev;
-      localStorage.setItem("carvotrack_sidebar_collapsed", next.toString());
+      try {
+        localStorage.setItem("carvotrack_sidebar_collapsed", next.toString());
+      } catch {
+        // Ignorar
+      }
       return next;
     });
   };
 
   const setCollapsed = (collapsed: boolean) => {
     setIsCollapsed(collapsed);
-    localStorage.setItem("carvotrack_sidebar_collapsed", collapsed.toString());
+    try {
+      localStorage.setItem("carvotrack_sidebar_collapsed", collapsed.toString());
+    } catch {
+      // Ignorar
+    }
   };
 
   const toggleMobileSidebar = () => {
@@ -59,9 +65,7 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
         closeMobileSidebar,
       }}
     >
-      <div className={isMounted ? "contents" : "contents opacity-0 transition-opacity duration-300"}>
-        {children}
-      </div>
+      {children}
     </SidebarContext.Provider>
   );
 }
@@ -73,4 +77,3 @@ export function useSidebar() {
   }
   return context;
 }
-

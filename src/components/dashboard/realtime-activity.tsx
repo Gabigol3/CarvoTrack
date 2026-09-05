@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Flame, ChevronRight } from "lucide-react";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { cn } from "@/lib/utils";
-import { FURNACE_STATUS_COLORS } from "@/types/furnace";
 
 export function RealtimeActivity() {
   const { furnaces } = useData();

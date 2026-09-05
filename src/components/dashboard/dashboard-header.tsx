@@ -2,10 +2,8 @@
 
 import { Radio, PlusCircle, Scale, Calendar } from "lucide-react";
 import Link from "next/link";
-import { useData } from "@/contexts/data-context";
 
 export function DashboardHeader() {
-  const { metrics } = useData();
 
   const todayFormatted = new Date().toLocaleDateString("pt-BR", {
     weekday: "long",

@@ -1,5 +1,4 @@
-﻿"use client";
-import { showToast } from "@/lib/toast";
+"use client";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -14,9 +13,10 @@ import {
   MoreVertical,
   KeyRound,
   Building2,
-  Clock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { showToast } from "@/lib/toast";
 
 interface SystemUser {
   id: string;
@@ -113,10 +113,13 @@ export default function UsuariosPage() {
           title="Gestão de Usuários & Acessos"
           description="Controle de operadores, engenheiros, técnicos de balança e permissões de segurança."
         />
-        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all">
+        <Link
+          href="/configuracoes"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-fundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all"
+        >
           <Plus className="w-4 h-4" />
-          Convidar Novo Usuário
-        </button>
+          Gerenciar no Painel Geral
+        </Link>
       </div>
 
       {/* KPI Row */}
@@ -172,9 +175,9 @@ export default function UsuariosPage() {
               key={cat.id}
               onClick={() => setRoleFilter(cat.id)}
               className={cn(
-                "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all",
+                "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer",
                 roleFilter === cat.id
-                  ? "bg-brasa text-fundo"
+                  ? "bg-brasa text-fundo font-bold shadow-sm"
                   : "bg-superficie border border-madeira/50 text-texto-secundario hover:text-texto hover:bg-superficie-elevada"
               )}
             >
@@ -242,7 +245,11 @@ export default function UsuariosPage() {
                   </td>
                   <td className="py-3.5 text-texto-secundario">{u.lastLogin}</td>
                   <td className="py-3.5 text-right">
-                    <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="text-texto-secundario hover:text-brasa p-1 rounded transition-colors">
+                    <button
+                      onClick={() => showToast(`Usuário ${u.name}: Acesso ativo na unidade ${u.unit}`, "info")}
+                      className="text-texto-secundario hover:text-brasa p-1 rounded transition-colors cursor-pointer"
+                      title="Ver status"
+                    >
                       <MoreVertical className="w-4 h-4" />
                     </button>
                   </td>
@@ -255,5 +262,3 @@ export default function UsuariosPage() {
     </motion.div>
   );
 }
-
-

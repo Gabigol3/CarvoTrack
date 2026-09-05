@@ -21,7 +21,7 @@ import { ProgressBar } from "@/components/shared/progress-bar";
 import { Timeline } from "@/components/shared/timeline";
 import { useData } from "@/contexts/data-context";
 
-import { FURNACE_STATUS_LABELS, FURNACE_STATUS_COLORS } from "@/types/furnace";
+import { FURNACE_STATUS_LABELS, FURNACE_STATUS_COLORS, FurnaceEvent, TemperatureReading } from "@/types/furnace";
 import { TemperatureChart } from "@/components/furnaces/temperature-chart";
 import { motion } from "framer-motion";
 
@@ -34,8 +34,8 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
   if (!furnace) return notFound();
 
   const statusStyle = FURNACE_STATUS_COLORS[furnace.status];
-  const events: any[] = [];
-  const tempHistory: any[] = [];
+  const events: FurnaceEvent[] = [];
+  const tempHistory: TemperatureReading[] = [];
 
 
   const timelineEvents = events.map((evt) => ({

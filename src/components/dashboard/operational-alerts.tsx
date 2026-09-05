@@ -1,13 +1,15 @@
 "use client";
 
 import { useData } from "@/contexts/data-context";
-import { Flame, Snowflake, Sparkles, AlertCircle, CheckCircle2, ChevronRight } from "lucide-react";
+import { Flame, Snowflake, Sparkles, ChevronRight, Activity } from "lucide-react";
 import Link from "next/link";
 
 export function OperationalAlerts() {
-  const { furnaces, lots } = useData();
+  const { furnaces, metrics } = useData();
 
-  // Gerar insights baseados nos dados reais dos fornos
+  const activeFurnace = furnaces.find((f) => f.status === "carbonization" || f.status === "producing");
+  const coolingFurnace = furnaces.find((f) => f.status === "cooling");
+
   const alerts = [
     {
       id: "alert-1",
@@ -15,21 +17,29 @@ export function OperationalAlerts() {
       iconColor: "text-brasa",
       bgColor: "bg-brasa/10",
       borderColor: "border-brasa/30",
-      title: "Forno 01 • Curva de Pirólise Ótima",
-      description: "Operando a 426°C sob supervisão de Carlos Mendes. Previsão de conclusão do lote em 24h.",
+      title: activeFurnace
+        ? `${activeFurnace.name} • Pirólise Ativa`
+        : "Bateria de Fornos • Operação Normal",
+      description: activeFurnace
+        ? `Operando a ${activeFurnace.currentTemperature ?? 400}°C sob supervisão de ${activeFurnace.operatorName ?? "Operador de Turno"}.`
+        : `${metrics.activeFurnaces} de ${metrics.totalFurnaces} fornos em operação. Parâmetros dentro da normalidade.`,
       time: "Agora",
-      link: "/monitoramento",
+      link: activeFurnace ? `/fornos/${activeFurnace.id}` : "/fornos",
     },
     {
       id: "alert-2",
-      icon: Snowflake,
+      icon: coolingFurnace ? Snowflake : Activity,
       iconColor: "text-sky-400",
       bgColor: "bg-sky-500/10",
       borderColor: "border-sky-500/30",
-      title: "Forno 02 • Fase de Resfriamento Avançada",
-      description: "Temperatura atual em 108°C. Liberação para descarregamento estimada para as 21:30.",
-      time: "há 15m",
-      link: "/fornos",
+      title: coolingFurnace
+        ? `${coolingFurnace.name} • Fase de Resfriamento`
+        : "Telemetria & Sensores",
+      description: coolingFurnace
+        ? `Temperatura atual em ${coolingFurnace.currentTemperature ?? 120}°C com estabilização térmica em andamento.`
+        : `${metrics.activeSensors} sensores ativos reportando dados em tempo real.`,
+      time: "Ao vivo",
+      link: "/monitoramento",
     },
     {
       id: "alert-3",
@@ -37,9 +47,9 @@ export function OperationalAlerts() {
       iconColor: "text-verde-ambiental",
       bgColor: "bg-verde-ambiental/10",
       borderColor: "border-verde-ambiental/30",
-      title: "Eficiência Ecológica em Alta",
-      description: "Estimativa de 19 toneladas de CO₂ reduzido neste ciclo com aproveitamento sustentável.",
-      time: "Turno 2",
+      title: "Eficiência Ecológica & ESG",
+      description: `Estimativa de ${(metrics.co2ReducedKg / 1000).toFixed(0)} toneladas de CO₂ mitigado com índice médio de ${metrics.avgYieldPercentage.toFixed(1)}%.`,
+      time: "Ciclo Atual",
       link: "/relatorios",
     },
   ];

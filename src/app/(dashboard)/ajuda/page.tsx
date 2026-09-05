@@ -1,14 +1,10 @@
-﻿"use client";
-import { showToast } from "@/lib/toast";
+"use client";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { PageHeader } from "@/components/shared/page-header";
 import {
-  HelpCircle,
   BookOpen,
-  MessageSquare,
-  FileText,
   Flame,
   Scale,
   Thermometer,
@@ -17,9 +13,10 @@ import {
   ExternalLink,
   Phone,
   Mail,
-  Search
+  Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { showToast } from "@/lib/toast";
 
 const GUIDES = [
   {
@@ -83,6 +80,49 @@ export default function AjudaPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [search, setSearch] = useState("");
 
+  const filteredGuides = GUIDES.filter(
+    (g) =>
+      g.title.toLowerCase().includes(search.toLowerCase()) ||
+      g.description.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const filteredFaqs = FAQS.filter(
+    (f) =>
+      f.q.toLowerCase().includes(search.toLowerCase()) ||
+      f.a.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const handleDownloadManual = () => {
+    try {
+      const manualContent = {
+        titulo: "Manual Operacional CarvoTrack OS v2.4",
+        revisao: "2026",
+        sumario: [
+          "1. Introdução à Carbonização Ecológica e Queimadores de Gases",
+          "2. Curvas de Pirólise e Controle de Termopares",
+          "3. Gestão de Pátio, Balanças e Rendimento Gravimétrico",
+          "4. Rastreabilidade Florestal e Relatórios ESG",
+        ],
+        guias: GUIDES,
+        perguntasFrequentes: FAQS,
+      };
+
+      const dataStr =
+        "data:text/json;charset=utf-8," +
+        encodeURIComponent(JSON.stringify(manualContent, null, 2));
+      const downloadAnchor = document.createElement("a");
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", "Manual_Operacional_CarvoTrack_2026.json");
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+
+      showToast("Manual Operacional baixado com sucesso!", "success");
+    } catch {
+      showToast("Erro ao baixar manual.", "error");
+    }
+  };
+
   return (
     <motion.div
       className="flex flex-col gap-8 pb-12"
@@ -95,6 +135,18 @@ export default function AjudaPage() {
         description="Guias operacionais, procedimentos padrão de carbonização e suporte para engenheiros e operadores."
       />
 
+      {/* Search Input */}
+      <div className="relative max-w-xl">
+        <Search className="w-4 h-4 text-texto-secundario absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Pesquisar guias, normas ou dúvidas frequentes..."
+          className="w-full bg-superficie border border-madeira/50 rounded-xl pl-10 pr-4 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+        />
+      </div>
+
       {/* Support Banner */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="flex items-center gap-4 p-5 rounded-2xl bg-superficie border border-madeira/50">
@@ -103,7 +155,7 @@ export default function AjudaPage() {
           </div>
           <div>
             <h3 className="text-sm font-bold text-texto">Plantão de Operações</h3>
-            <p className="text-xs text-texto-secundario mt-0.5">(31) 3322-1199 ”¢ Ramal 4</p>
+            <p className="text-xs text-texto-secundario mt-0.5">(31) 3322-1199 &bull; Ramal 4</p>
             <span className="text-[10px] text-verde-ambiental font-semibold">Suporte 24h para usinas</span>
           </div>
         </div>
@@ -126,8 +178,11 @@ export default function AjudaPage() {
           <div>
             <h3 className="text-sm font-bold text-texto">Manual Operacional</h3>
             <p className="text-xs text-texto-secundario mt-0.5">Versão 2.4 (Revisada 2026)</p>
-            <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="text-[10px] text-verde-ambiental font-bold hover:underline inline-flex items-center gap-1">
-              Baixar Manual PDF <ExternalLink className="w-3 h-3" />
+            <button
+              onClick={handleDownloadManual}
+              className="text-[10px] text-verde-ambiental font-bold hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              Baixar Manual JSON <ExternalLink className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -140,7 +195,7 @@ export default function AjudaPage() {
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {GUIDES.map((guide) => {
+          {filteredGuides.map((guide) => {
             const Icon = guide.icon;
             return (
               <div
@@ -180,13 +235,13 @@ export default function AjudaPage() {
         </h3>
 
         <div className="divide-y divide-madeira/30">
-          {FAQS.map((faq, index) => {
+          {filteredFaqs.map((faq, index) => {
             const isOpen = openFaq === index;
             return (
               <div key={index} className="py-4">
                 <button
                   onClick={() => setOpenFaq(isOpen ? null : index)}
-                  className="w-full flex items-center justify-between text-left gap-4 group"
+                  className="w-full flex items-center justify-between text-left gap-4 group cursor-pointer"
                 >
                   <span className="text-sm font-bold text-texto group-hover:text-brasa transition-colors">
                     {faq.q}
@@ -211,5 +266,3 @@ export default function AjudaPage() {
     </motion.div>
   );
 }
-
-

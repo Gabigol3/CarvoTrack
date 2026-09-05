@@ -22,7 +22,8 @@ import {
   ChevronRight,
   ChevronLeft,
   Menu,
-  X
+  X,
+  type LucideIcon,
 } from "lucide-react";
 
 // Importando todos os componentes das abas
@@ -49,7 +50,7 @@ type TabId =
 
 interface MenuCategory {
   title: string;
-  items: { id: TabId; label: string; icon: any }[];
+  items: { id: TabId; label: string; icon: LucideIcon }[];
 }
 
 const MENU_CATEGORIES: MenuCategory[] = [

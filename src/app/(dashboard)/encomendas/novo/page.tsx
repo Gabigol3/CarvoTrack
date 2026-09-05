@@ -1,5 +1,4 @@
-﻿"use client";
-import { showToast } from "@/lib/toast";
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,6 +10,7 @@ import type { Order } from "@/types/order";
 import { ArrowLeft, Save, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { showToast } from "@/lib/toast";
 
 export default function NovoPedidoPage() {
   const router = useRouter();
@@ -18,17 +18,18 @@ export default function NovoPedidoPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const today = new Date().toISOString().split("T")[0];
-  const defaultDeadline = new Date(Date.now() + 15 * 24 * 3600 * 1000).toISOString().split("T")[0];
-
-  const [form, setForm] = useState({
-    clientName: "",
-    clientContact: "",
-    productType: CHARCOAL_TYPES[0],
-    weightKg: "",
-    unitPrice: "",
-    deliveryDeadline: defaultDeadline,
-    notes: "",
+  const [form, setForm] = useState(() => {
+    const todayDate = new Date();
+    const futureDate = new Date(todayDate.getTime() + 15 * 24 * 3600 * 1000);
+    return {
+      clientName: "",
+      clientContact: "",
+      productType: CHARCOAL_TYPES[0],
+      weightKg: "",
+      unitPrice: "",
+      deliveryDeadline: futureDate.toISOString().split("T")[0],
+      notes: "",
+    };
   });
 
   const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -48,40 +49,50 @@ export default function NovoPedidoPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs = validate();
-    if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      showToast("Preencha todos os campos obrigatórios.", "warning");
+      return;
+    }
 
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 400));
 
     const now = new Date().toISOString();
-    const count = String(Math.floor(Math.random() * 900) + 100);
-    const code = `PED-2026-${count}`;
+    const randomId = Math.floor(Math.random() * 900) + 100;
+    const code = `PED-2026-${randomId}`;
 
     const newOrder: Order = {
       id: `order_${Date.now()}`,
       code,
-      clientName: form.clientName,
-      clientContact: form.clientContact,
+      clientName: form.clientName.trim(),
+      clientContact: form.clientContact.trim(),
       productType: form.productType,
       weightKg: Number(form.weightKg),
       requestedAt: now,
       deliveryDeadline: new Date(form.deliveryDeadline).toISOString(),
       status: "pending",
       unitPrice: Number(form.unitPrice),
-      notes: form.notes,
+      notes: form.notes.trim(),
       createdAt: now,
     };
 
     addOrder(newOrder);
+    showToast(`Pedido ${code} criado com sucesso!`, "success");
     router.push("/encomendas");
   };
 
-  const inputClass = "w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 text-sm text-texto placeholder:text-texto-secundario focus:outline-none focus:border-brasa transition-colors";
+  const inputClass =
+    "w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 text-sm text-texto placeholder:text-texto-secundario focus:outline-none focus:border-brasa transition-colors";
   const labelClass = "text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-1.5 block";
 
-  const totalValue = form.weightKg && form.unitPrice
-    ? ((Number(form.weightKg) / 1000) * Number(form.unitPrice)).toLocaleString("pt-BR", { minimumFractionDigits: 0 })
-    : "—";
+  const totalValue =
+    form.weightKg && form.unitPrice
+      ? ((Number(form.weightKg) / 1000) * Number(form.unitPrice)).toLocaleString("pt-BR", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      : "—";
 
   return (
     <motion.div
@@ -114,12 +125,24 @@ export default function NovoPedidoPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Nome do Cliente</label>
-              <input type="text" value={form.clientName} onChange={set("clientName")} placeholder="Ex: Siderúrgica Minasligas S.A." className={cn(inputClass, errors.clientName && "border-red-500/50")} />
+              <input
+                type="text"
+                value={form.clientName}
+                onChange={set("clientName")}
+                placeholder="Ex: Siderúrgica Minasligas S.A."
+                className={cn(inputClass, errors.clientName && "border-red-500/50")}
+              />
               {errors.clientName && <p className="text-xs text-red-400 mt-1">{errors.clientName}</p>}
             </div>
             <div>
               <label className={labelClass}>Contato</label>
-              <input type="text" value={form.clientContact} onChange={set("clientContact")} placeholder="(31) 3322-1100" className={inputClass} />
+              <input
+                type="text"
+                value={form.clientContact}
+                onChange={set("clientContact")}
+                placeholder="(31) 3322-1100"
+                className={inputClass}
+              />
             </div>
           </div>
         </div>
@@ -131,30 +154,59 @@ export default function NovoPedidoPage() {
             <div>
               <label className={labelClass}>Tipo de Produto</label>
               <select value={form.productType} onChange={set("productType")} className={inputClass}>
-                {CHARCOAL_TYPES.map((c) => <option key={c} value={c}>{c}</option>)}
+                {CHARCOAL_TYPES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
               <label className={labelClass}>Volume (kg)</label>
-              <input type="number" min="100" value={form.weightKg} onChange={set("weightKg")} placeholder="Ex: 45000" className={cn(inputClass, errors.weightKg && "border-red-500/50")} />
+              <input
+                type="number"
+                min="100"
+                value={form.weightKg}
+                onChange={set("weightKg")}
+                placeholder="Ex: 45000"
+                className={cn(inputClass, errors.weightKg && "border-red-500/50")}
+              />
               {errors.weightKg && <p className="text-xs text-red-400 mt-1">{errors.weightKg}</p>}
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Preço por Tonelada (R$)</label>
-              <input type="number" min="1" value={form.unitPrice} onChange={set("unitPrice")} placeholder="Ex: 850" className={cn(inputClass, errors.unitPrice && "border-red-500/50")} />
+              <input
+                type="number"
+                min="1"
+                value={form.unitPrice}
+                onChange={set("unitPrice")}
+                placeholder="Ex: 850"
+                className={cn(inputClass, errors.unitPrice && "border-red-500/50")}
+              />
               {errors.unitPrice && <p className="text-xs text-red-400 mt-1">{errors.unitPrice}</p>}
             </div>
             <div>
               <label className={labelClass}>Prazo de Entrega</label>
-              <input type="date" min={today} value={form.deliveryDeadline} onChange={set("deliveryDeadline")} className={cn(inputClass, errors.deliveryDeadline && "border-red-500/50")} />
+              <input
+                type="date"
+                value={form.deliveryDeadline}
+                onChange={set("deliveryDeadline")}
+                className={cn(inputClass, errors.deliveryDeadline && "border-red-500/50")}
+              />
               {errors.deliveryDeadline && <p className="text-xs text-red-400 mt-1">{errors.deliveryDeadline}</p>}
             </div>
           </div>
           <div>
             <label className={labelClass}>Observações</label>
-            <textarea value={form.notes} onChange={set("notes")} placeholder="Especificações técnicas, condições de entrega..." rows={3} className={cn(inputClass, "resize-none")} />
+            <textarea
+              value={form.notes}
+              onChange={set("notes")}
+              placeholder="Especificações técnicas, condições de entrega..."
+              rows={3}
+              className={cn(inputClass, "resize-none")}
+            />
           </div>
         </div>
 
@@ -172,10 +224,17 @@ export default function NovoPedidoPage() {
         )}
 
         <div className="flex gap-3">
-          <Link href="/encomendas" className="flex-1 flex items-center justify-center px-4 py-3 rounded-xl bg-superficie border border-madeira/50 text-sm font-semibold text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-all">
+          <Link
+            href="/encomendas"
+            className="flex-1 flex items-center justify-center px-4 py-3 rounded-xl bg-superficie border border-madeira/50 text-sm font-semibold text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-all"
+          >
             Cancelar
           </Link>
-          <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  type="submit" disabled={saving} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-semibold hover:bg-brasa/90 disabled:opacity-50 transition-all shadow-lg shadow-brasa/20">
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-semibold hover:bg-brasa/90 disabled:opacity-50 transition-all shadow-lg shadow-brasa/20 cursor-pointer"
+          >
             {saving ? <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" /> : <Save className="w-4 h-4" />}
             {saving ? "Salvando..." : "Registrar Pedido"}
           </button>
@@ -184,5 +243,3 @@ export default function NovoPedidoPage() {
     </motion.div>
   );
 }
-
-

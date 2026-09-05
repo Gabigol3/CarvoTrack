@@ -5,11 +5,11 @@ import { useData } from "@/contexts/data-context";
 import { FurnaceCard } from "@/components/furnaces/furnace-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Search, Plus, Play, Info, Settings, Calendar, History, StopCircle } from "lucide-react";
+import { Search, Plus, Play, Info, History, StopCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import type { Furnace, FurnaceOperationalStatus } from "@/types/furnace";
+import type { Furnace } from "@/types/furnace";
 
 export default function FornosPage() {
   const { furnaces, lots, updateFurnace, updateLot } = useData();

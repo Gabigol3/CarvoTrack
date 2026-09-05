@@ -5,25 +5,32 @@ import { useData } from "@/contexts/data-context";
 import { PageHeader } from "@/components/shared/page-header";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { cn } from "@/lib/utils";
-import { Flame, Activity, Clock, Box, StopCircle, CheckCircle, Info } from "lucide-react";
+import { Flame, Activity, Clock, StopCircle, CheckCircle, Info } from "lucide-react";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { Furnace } from "@/types/furnace";
+import { showToast } from "@/lib/toast";
 
-// Real-time timer component
 function RealtimeTimer({ startedAt }: { startedAt: string | null }) {
-  const [timeStr, setTimeStr] = useState("00d 00h 00m 00s");
+  const [timeStr, setTimeStr] = useState(() => {
+    if (!startedAt) return "—";
+    const start = new Date(startedAt).getTime();
+    const now = Date.now();
+    const diff = Math.max(0, now - start);
+    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const m = Math.floor((diff / 1000 / 60) % 60);
+    const s = Math.floor((diff / 1000) % 60);
+    return `${d.toString().padStart(2, "0")}d ${h.toString().padStart(2, "0")}h ${m.toString().padStart(2, "0")}m ${s.toString().padStart(2, "0")}s`;
+  });
 
   useEffect(() => {
-    if (!startedAt) {
-      setTimeStr("—");
-      return;
-    }
+    if (!startedAt) return;
 
     const start = new Date(startedAt).getTime();
-    
+
     const updateTime = () => {
-      const now = new Date().getTime();
+      const now = Date.now();
       const diff = now - start;
       if (diff < 0) return;
 
@@ -37,7 +44,6 @@ function RealtimeTimer({ startedAt }: { startedAt: string | null }) {
       );
     };
 
-    updateTime();
     const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
   }, [startedAt]);
@@ -54,18 +60,19 @@ export default function MonitoramentoPage() {
   const finishedFurnaces = furnaces.filter((f) => f.status === "finished");
   const maintenanceFurnaces = furnaces.filter((f) => f.status === "maintenance");
 
-  const handleStopFurnace = (furnace: Furnace) => {
-    if (!confirm(`Deseja realmente parar o forno ${furnace.name}? Isso não finaliza o processo, apenas muda para 'Manutenção'.`)) return;
-    
+  const handleStopFurnace = useCallback((furnace: Furnace) => {
+    if (!window.confirm(`Deseja realmente parar o forno ${furnace.name}? Isso mudará o status para 'Manutenção'.`)) return;
+
     updateFurnace(furnace.id, {
       status: "maintenance",
     });
-  };
+    showToast(`Forno ${furnace.name} alterado para Manutenção.`, "warning");
+  }, [updateFurnace]);
 
-  const handleFinishProcess = (furnace: Furnace) => {
-    if (!confirm(`Finalizar a carbonização do forno ${furnace.name}?`)) return;
+  const handleFinishProcess = useCallback((furnace: Furnace) => {
+    if (!window.confirm(`Finalizar a carbonização do forno ${furnace.name}?`)) return;
 
-    const lot = lots.find(l => l.id === furnace.currentLotId);
+    const lot = lots.find((l) => l.id === furnace.currentLotId);
     const now = new Date().toISOString();
 
     // 1. Atualizar Forno
@@ -77,8 +84,7 @@ export default function MonitoramentoPage() {
 
     // 2. Atualizar Lote (se existir)
     if (lot) {
-      // Simular um rendimento base 33% para gerar o finalWeight
-      const yieldPct = 33.5; 
+      const yieldPct = 33.5;
       const finalWeight = lot.initialWeightKg * (yieldPct / 100);
 
       updateLot(lot.id, {
@@ -90,8 +96,8 @@ export default function MonitoramentoPage() {
       });
 
       // 3. Gerar Histórico
-      const start = furnace.operationStartedAt ? new Date(furnace.operationStartedAt).getTime() : new Date().getTime();
-      const end = new Date(now).getTime();
+      const start = furnace.operationStartedAt ? new Date(furnace.operationStartedAt).getTime() : Date.now();
+      const end = Date.now();
       const diffHours = (end - start) / (1000 * 60 * 60);
 
       addHistory({
@@ -109,7 +115,9 @@ export default function MonitoramentoPage() {
         createdAt: now,
       });
     }
-  };
+
+    showToast(`Processo do forno ${furnace.name} finalizado com sucesso!`, "success");
+  }, [lots, updateFurnace, updateLot, addHistory]);
 
   return (
     <motion.div
@@ -166,8 +174,8 @@ export default function MonitoramentoPage() {
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             {producingFurnaces.map((furnace, i) => {
-              const lot = lots.find(l => l.id === furnace.currentLotId);
-              
+              const lot = lots.find((l) => l.id === furnace.currentLotId);
+
               return (
                 <motion.div
                   key={furnace.id}
@@ -211,7 +219,7 @@ export default function MonitoramentoPage() {
                         </span>
                         <RealtimeTimer startedAt={furnace.operationStartedAt} />
                       </div>
-                      
+
                       <div className="flex flex-col items-end">
                         <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-1">
                           Início
@@ -235,20 +243,20 @@ export default function MonitoramentoPage() {
                   <div className="flex flex-wrap items-center gap-3 relative z-10 pt-2 border-t border-madeira/30">
                     <button
                       onClick={() => handleFinishProcess(furnace)}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all"
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all cursor-pointer"
                     >
                       <CheckCircle className="w-4 h-4" />
                       Finalizar Processo
                     </button>
-                    
+
                     <button
                       onClick={() => handleStopFurnace(furnace)}
-                      className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-superficie-elevada border border-madeira/80 text-texto-secundario text-sm font-bold hover:text-ambar hover:border-ambar/50 transition-all"
+                      className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-superficie-elevada border border-madeira/80 text-texto-secundario text-sm font-bold hover:text-ambar hover:border-ambar/50 transition-all cursor-pointer"
                     >
                       <StopCircle className="w-4 h-4" />
                       Parar
                     </button>
-                    
+
                     <Link
                       href={`/fornos/${furnace.id}`}
                       className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-superficie-elevada border border-madeira/80 text-texto-secundario text-sm font-bold hover:text-texto hover:bg-madeira/20 transition-all"

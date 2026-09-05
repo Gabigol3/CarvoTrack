@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Home,
@@ -100,9 +101,11 @@ export function Sidebar() {
             className="flex items-center gap-3 w-full"
             title="Ir para Visão Geral"
           >
-            <img 
+            <Image 
               src="/logo.png" 
               alt="CarvoTrack Logo" 
+              width={40}
+              height={40}
               className="w-10 h-10 shrink-0 object-contain drop-shadow" 
             />
             <div className={cn(
@@ -281,9 +284,11 @@ export function Sidebar() {
                 onClick={closeMobileSidebar}
                 className="flex items-center gap-3"
               >
-                <img 
+                <Image 
                   src="/logo.png" 
                   alt="CarvoTrack Logo" 
+                  width={40}
+                  height={40}
                   className="w-10 h-10 shrink-0 object-contain drop-shadow" 
                 />
                 <div className="flex flex-col">

@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useData } from "@/contexts/data-context";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Search, Plus, Wifi, WifiOff, Settings2, Trash2, Edit2, AlertCircle, Cpu } from "lucide-react";
+import { Search, Plus, Wifi, WifiOff, Trash2, Edit2, Cpu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Sensor, SensorStatus } from "@/types/sensor";
 import { SENSOR_STATUS_COLORS, SENSOR_STATUS_LABELS } from "@/types/sensor";

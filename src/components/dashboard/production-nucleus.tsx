@@ -1,15 +1,23 @@
 "use client";
 
+import Image from "next/image";
 import { Leaf, Flame, Boxes, BarChart3, Settings2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useData } from "@/contexts/data-context";
 
-const flameParticles = [
-  { id: 1, left: "45%", width: 6, height: 12, delay: 0, duration: 1.6, x: -15, y: -80 },
-  { id: 2, left: "50%", width: 8, height: 16, delay: 0.3, duration: 2.1, x: 5, y: -95 },
-  { id: 3, left: "55%", width: 5, height: 10, delay: 0.7, duration: 1.4, x: 20, y: -70 },
-  { id: 4, left: "48%", width: 7, height: 14, delay: 1.1, duration: 1.9, x: -8, y: -110 },
-  { id: 5, left: "52%", width: 6, height: 11, delay: 1.5, duration: 1.7, x: 12, y: -85 },
+const FLAME_PARTICLES = [
+  { id: 0, width: 6, height: 10, x: -24, delay: 0.1, duration: 1.8, endY: -90, endX: -32, scaleEnd: 0.3 },
+  { id: 1, width: 8, height: 14, x: -12, delay: 0.4, duration: 2.2, endY: -110, endX: -18, scaleEnd: 0.4 },
+  { id: 2, width: 5, height: 9,  x: 0,   delay: 0.8, duration: 1.6, endY: -80, endX: 6, scaleEnd: 0.2 },
+  { id: 3, width: 7, height: 12, x: 14,  delay: 0.2, duration: 2.0, endY: -100, endX: 20, scaleEnd: 0.5 },
+  { id: 4, width: 6, height: 10, x: 26,  delay: 0.6, duration: 1.9, endY: -95, endX: 34, scaleEnd: 0.3 },
+  { id: 5, width: 9, height: 16, x: -18, delay: 1.1, duration: 2.4, endY: -120, endX: -26, scaleEnd: 0.4 },
+  { id: 6, width: 5, height: 8,  x: 8,   delay: 1.4, duration: 1.7, endY: -85, endX: 12, scaleEnd: 0.2 },
+  { id: 7, width: 7, height: 11, x: -6,  delay: 0.9, duration: 2.1, endY: -105, endX: -8, scaleEnd: 0.3 },
+  { id: 8, width: 8, height: 13, x: 20,  delay: 1.3, duration: 2.3, endY: -115, endX: 28, scaleEnd: 0.4 },
+  { id: 9, width: 6, height: 10, x: -28, delay: 1.6, duration: 1.8, endY: -90, endX: -38, scaleEnd: 0.3 },
+  { id: 10, width: 7, height: 12, x: 4,   delay: 0.5, duration: 2.0, endY: -98, endX: 8, scaleEnd: 0.4 },
+  { id: 11, width: 5, height: 9,  x: -10, delay: 1.8, duration: 1.6, endY: -82, endX: -14, scaleEnd: 0.2 },
 ];
 
 export function ProductionNucleus() {
@@ -75,11 +83,8 @@ export function ProductionNucleus() {
     },
   ];
 
-  const isNormal = metrics.activeFurnaces > 0;
-
   return (
     <div className="relative flex items-center justify-center w-full max-w-[960px] mx-auto min-h-[480px] lg:min-h-[540px] select-none py-6">
-      
       {/* Background Orbital Rings */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="w-[460px] h-[460px] lg:w-[540px] lg:h-[540px] rounded-full border border-madeira/30 animate-spin-slow opacity-60" />
@@ -94,28 +99,27 @@ export function ProductionNucleus() {
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.7, ease: "easeOut" }}
       >
-        {/* Fire Particles */}
+        {/* Fire Particles Refinadas e Determinísticas */}
         <div className="absolute inset-0 overflow-visible pointer-events-none -z-10 mix-blend-screen opacity-70">
-          {flameParticles.map((particle) => (
+          {FLAME_PARTICLES.map((particle) => (
             <motion.div
               key={`flame-${particle.id}`}
               className="absolute bottom-12 left-1/2 rounded-full bg-gradient-to-t from-brasa to-ambar blur-[2px]"
               style={{
                 width: `${particle.width}px`,
                 height: `${particle.height}px`,
-                left: particle.left,
               }}
               initial={{
                 opacity: 0,
                 y: 0,
-                x: 0,
+                x: particle.x,
                 scale: 0.8,
               }}
               animate={{
                 opacity: [0, 0.7, 0],
-                y: particle.y,
-                x: particle.x,
-                scale: [1, 0.3],
+                y: particle.endY,
+                x: particle.endX,
+                scale: [1, particle.scaleEnd],
               }}
               transition={{
                 duration: particle.duration,
@@ -127,10 +131,13 @@ export function ProductionNucleus() {
           ))}
         </div>
 
-        <img
+        <Image
           src="/logo.png"
           alt="CarvoTrack Logo Oficial"
+          width={256}
+          height={256}
           className="w-48 h-48 lg:w-64 lg:h-64 object-contain drop-shadow-[0_0_20px_rgba(200,107,50,0.6)] z-20"
+          priority
         />
       </motion.div>
 
@@ -169,7 +176,7 @@ export function ProductionNucleus() {
                   </span>
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-base font-bold text-texto tracking-tight">{orbit.value}</span>
-                    <span className={`text-[11px] font-medium ${orbit.isChangeAmber ? "text-ambar" : "text-texto-secundario"}`}>
+                    <span className={`text-[11px] font-medium ${orbit.isChangeAmber ? "text-amber-500" : "text-texto-secundario"}`}>
                       {orbit.change}
                     </span>
                   </div>

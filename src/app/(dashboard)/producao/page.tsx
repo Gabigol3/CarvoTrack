@@ -7,7 +7,15 @@ import { ProductionComparisonChart } from "@/components/production/production-co
 import { ProductionTable } from "@/components/production/production-table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useData } from "@/contexts/data-context";
-import { ProductionRecord } from "@/types/production";
+import { ProductionRecord, ProductionStatus } from "@/types/production";
+
+const mapLotStatusToProductionStatus = (status: string): ProductionStatus => {
+  if (status === "completed") return "completed";
+  if (status === "cancelled") return "cancelled";
+  if (status === "cooling") return "cooling";
+  if (status === "drying") return "drying";
+  return "in_progress";
+};
 
 export default function ProducaoPage() {
   const { lots } = useData();
@@ -29,8 +37,8 @@ export default function ProducaoPage() {
       operatorName: l.operatorName || "",
       startDate: l.startedAt ? new Date(l.startedAt).toLocaleDateString("pt-BR") : "—",
       endDate: l.completedAt ? new Date(l.completedAt).toLocaleDateString("pt-BR") : "Em andamento",
-      status: l.status as any,
-      unitId: "unit_001"
+      status: mapLotStatusToProductionStatus(l.status),
+      unitId: "unit_001",
     }));
   }, [lots]);
 

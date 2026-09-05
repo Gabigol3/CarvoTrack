@@ -1,5 +1,4 @@
 "use client";
-import { showToast } from "@/lib/toast";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -7,27 +6,25 @@ import { PageHeader } from "@/components/shared/page-header";
 import {
   FileText,
   Download,
-  Calendar,
-  Filter,
   FileSpreadsheet,
-  CheckCircle2,
   Clock,
-  Sparkles,
   BarChart2,
   Layers,
   Leaf,
-  Scale
+  Scale,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useData } from "@/contexts/data-context";
+import { showToast } from "@/lib/toast";
 
 interface GeneratedReport {
   id: string;
   name: string;
   category: string;
   period: string;
-  format: "PDF" | "XLSX" | "CSV";
+  format: "PDF" | "XLSX" | "JSON";
   generatedAt: string;
   fileSize: string;
+  data: Record<string, unknown>;
 }
 
 const TEMPLATES = [
@@ -44,7 +41,7 @@ const TEMPLATES = [
   {
     id: "rep-2",
     title: "Balanço de Carbono & Sustentabilidade ESG",
-    description: "Cálculo oficial de COâ‚‚ evitado, rastreabilidade de florestas plantadas e conformidade para siderurgia verde.",
+    description: "Cálculo oficial de CO₂ evitado, rastreabilidade de florestas plantadas e conformidade para siderurgia verde.",
     icon: Leaf,
     color: "text-verde-ambiental",
     bg: "bg-verde-ambiental/10",
@@ -73,18 +70,80 @@ const TEMPLATES = [
   },
 ];
 
-const RECENT_REPORTS: GeneratedReport[] = [];
-
 export default function RelatoriosPage() {
+  const { furnaces, lots, orders, history, metrics } = useData();
   const [period, setPeriod] = useState("month");
   const [isGenerating, setIsGenerating] = useState<string | null>(null);
+  const [recentReports, setRecentReports] = useState<GeneratedReport[]>([]);
 
-  const handleGenerate = (id: string) => {
+  const handleGenerate = (id: string, format: "JSON" | "PDF" | "XLSX" = "JSON") => {
+    const template = TEMPLATES.find((t) => t.id === id);
+    if (!template) return;
+
     setIsGenerating(id);
+
     setTimeout(() => {
       setIsGenerating(null);
-      alert("Relatório gerado com sucesso! O download começará automaticamente.");
-    }, 1200);
+
+      const reportPayload = {
+        titulo: template.title,
+        periodo: period,
+        formato: format,
+        dataGeracao: new Date().toISOString(),
+        resumo: {
+          fornosAtivos: furnaces.length,
+          lotesProcessados: lots.length,
+          encomendas: orders.length,
+          historicoCiclos: history.length,
+          co2EvitadoKg: metrics.co2ReducedKg,
+          rendimentoMedioPct: metrics.avgYieldPercentage,
+        },
+        dadosDetalhados: {
+          fornos: furnaces,
+          lotes: lots,
+        },
+      };
+
+      const jsonStr = JSON.stringify(reportPayload, null, 2);
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(jsonStr);
+      const fileName = `${template.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${period}.${format.toLowerCase()}`;
+
+      const downloadAnchor = document.createElement("a");
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", fileName);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+
+      const newReport: GeneratedReport = {
+        id: `rep_${Date.now()}`,
+        name: fileName,
+        category: template.frequency,
+        period: period.toUpperCase(),
+        format,
+        generatedAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+        fileSize: `${(jsonStr.length / 1024).toFixed(1)} KB`,
+        data: reportPayload,
+      };
+
+      setRecentReports((prev) => [newReport, ...prev]);
+      showToast(`Relatório "${template.title}" gerado e baixado com sucesso!`, "success");
+    }, 600);
+  };
+
+  const handleDownloadExisting = (rep: GeneratedReport) => {
+    try {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(rep.data, null, 2));
+      const downloadAnchor = document.createElement("a");
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", rep.name);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      showToast(`Download de "${rep.name}" iniciado.`, "success");
+    } catch {
+      showToast("Erro ao baixar relatório.", "error");
+    }
   };
 
   return (
@@ -96,7 +155,7 @@ export default function RelatoriosPage() {
     >
       <PageHeader
         title="Central de Relatórios & Inteligência"
-        description="Geração de balanços analíticos, relatórios ESG e auditorias de produção para exportação em PDF e Excel."
+        description="Geração de balanços analíticos, relatórios ESG e auditorias de produção para exportação."
       />
 
       {/* Quick Generation Cards */}
@@ -157,21 +216,21 @@ export default function RelatoriosPage() {
 
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => handleGenerate(item.id)}
+                      onClick={() => handleGenerate(item.id, "XLSX")}
                       disabled={generating}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-superficie-elevada border border-madeira/50 hover:border-madeira-clara text-xs font-semibold text-texto hover:text-brasa transition-all"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-superficie-elevada border border-madeira/50 hover:border-madeira-clara text-xs font-semibold text-texto hover:text-brasa transition-all cursor-pointer disabled:opacity-50"
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5 text-verde-ambiental" />
                       <span>XLSX</span>
                     </button>
 
                     <button
-                      onClick={() => handleGenerate(item.id)}
+                      onClick={() => handleGenerate(item.id, "JSON")}
                       disabled={generating}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-brasa text-fundo font-bold text-xs shadow-md hover:bg-brasa/90 transition-all disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-brasa text-fundo font-bold text-xs shadow-md hover:bg-brasa/90 transition-all disabled:opacity-50 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>{generating ? "Gerando..." : "Gerar PDF"}</span>
+                      <span>{generating ? "Gerando..." : "Gerar Dados"}</span>
                     </button>
                   </div>
                 </div>
@@ -184,7 +243,7 @@ export default function RelatoriosPage() {
       {/* History of Generated Reports */}
       <div className="flex flex-col bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-4">
-          Histórico de Relatórios Gerados Recentemente
+          Histórico de Relatórios Gerados na Sessão
         </h3>
 
         <div className="overflow-x-auto">
@@ -194,13 +253,13 @@ export default function RelatoriosPage() {
                 <th className="pb-3">Arquivo</th>
                 <th className="pb-3">Categoria</th>
                 <th className="pb-3">Período Coberto</th>
-                <th className="pb-3">Data de Geração</th>
+                <th className="pb-3">Hora de Geração</th>
                 <th className="pb-3">Tamanho</th>
                 <th className="pb-3 text-right">Ação</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/20">
-              {RECENT_REPORTS.map((rep) => (
+              {recentReports.map((rep) => (
                 <tr key={rep.id} className="hover:bg-superficie-elevada/40 transition-colors">
                   <td className="py-3.5 font-bold text-texto flex items-center gap-2">
                     <FileText className="w-4 h-4 text-brasa shrink-0" />
@@ -215,15 +274,20 @@ export default function RelatoriosPage() {
                   <td className="py-3.5 text-texto-secundario">{rep.generatedAt}</td>
                   <td className="py-3.5 text-texto-secundario">{rep.fileSize}</td>
                   <td className="py-3.5 text-right">
-                    <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")}  className="inline-flex items-center gap-1 text-brasa font-bold hover:underline">
+                    <button
+                      onClick={() => handleDownloadExisting(rep)}
+                      className="inline-flex items-center gap-1 text-brasa font-bold hover:underline cursor-pointer"
+                    >
                       <Download className="w-3.5 h-3.5" /> Baixar
                     </button>
                   </td>
                 </tr>
               ))}
-              {RECENT_REPORTS.length === 0 && (
+              {recentReports.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-texto-secundario">Nenhum relatório gerado recentemente.</td>
+                  <td colSpan={6} className="py-8 text-center text-texto-secundario">
+                    Nenhum relatório gerado nesta sessão ainda. Escolha um dos modelos acima para exportar.
+                  </td>
                 </tr>
               )}
             </tbody>
@@ -233,5 +297,3 @@ export default function RelatoriosPage() {
     </motion.div>
   );
 }
-
-
