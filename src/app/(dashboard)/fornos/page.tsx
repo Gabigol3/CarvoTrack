@@ -5,14 +5,15 @@ import { useData } from "@/contexts/data-context";
 import { FurnaceCard } from "@/components/furnaces/furnace-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Search, Plus, Play, Info, History, StopCircle } from "lucide-react";
+import { Search, Plus, Play, Info, History, StopCircle, FastForward, CheckCircle2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import type { Furnace } from "@/types/furnace";
+import { showToast } from "@/lib/toast";
 
 export default function FornosPage() {
-  const { furnaces, lots, updateFurnace, updateLot } = useData();
+  const { furnaces, lots, updateFurnace, updateLot, addHistory } = useData();
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"available" | "producing" | "finished" | "maintenance">("available");
 
@@ -44,15 +45,18 @@ export default function FornosPage() {
 
     const now = new Date().toISOString();
 
-    // Atualiza Forno
+    // Atualiza Forno iniciando na 1ª fase com telemetria
     updateFurnace(selectedFurnace.id, {
       status: "producing",
       currentBatchCode: lot.code,
       currentLotId: lot.id,
-      currentStage: "Carregamento",
-      progressPercentage: 5,
+      currentStage: "Carregamento e Ignição",
+      progressPercentage: 15,
+      currentTemperature: 150,
+      targetTemperature: 450,
       operationStartedAt: now,
-      operatorName: "Operador Atual", // Em um app real, viria do AuthContext
+      estimatedCompletionAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+      operatorName: "Operador de Turno",
     });
 
     // Atualiza Lote
@@ -61,17 +65,125 @@ export default function FornosPage() {
       furnaceId: selectedFurnace.id,
       furnaceName: selectedFurnace.name,
       startedAt: now,
+      progressPercentage: 15,
     });
+
+    showToast(`Carbonização iniciada no forno ${selectedFurnace.name}!`, "success");
 
     setIsModalOpen(false);
     setSelectedFurnace(null);
     setSelectedLotId("");
   };
 
-  const handleStopFurnace = (furnace: Furnace) => {
-    if (confirm(`Deseja realmente parar o forno ${furnace.name}? Isso mudará seu status para 'Manutenção'.`)) {
-      updateFurnace(furnace.id, { status: "maintenance" });
+  const handleAdvanceStage = (furnace: Furnace) => {
+    const lot = lots.find((l) => l.id === furnace.currentLotId);
+    let nextStage = "Secagem e Desidratação";
+    let nextStatus: Furnace["status"] = "drying";
+    let nextPct = 40;
+    let nextTemp = 240;
+
+    if (furnace.progressPercentage < 25) {
+      nextStage = "Secagem e Desidratação";
+      nextStatus = "drying";
+      nextPct = 40;
+      nextTemp = 240;
+    } else if (furnace.progressPercentage < 55) {
+      nextStage = "Carbonização e Pirólise Ativa";
+      nextStatus = "carbonization";
+      nextPct = 70;
+      nextTemp = 465;
+    } else if (furnace.progressPercentage < 85) {
+      nextStage = "Resfriamento e Vedação";
+      nextStatus = "cooling";
+      nextPct = 90;
+      nextTemp = 140;
+    } else {
+      nextStage = "Concluído / Pronto para Descarga";
+      nextStatus = "finished";
+      nextPct = 100;
+      nextTemp = 38;
     }
+
+    updateFurnace(furnace.id, {
+      status: nextStatus,
+      currentStage: nextStage,
+      progressPercentage: nextPct,
+      currentTemperature: nextTemp,
+    });
+
+    if (lot) {
+      updateLot(lot.id, {
+        progressPercentage: nextPct,
+        status: nextPct === 100 ? "completed" : "carbonization",
+        completedAt: nextPct === 100 ? new Date().toISOString() : undefined,
+      });
+    }
+
+    showToast(`Forno ${furnace.name}: avançado para ${nextStage} (${nextPct}%).`, "success");
+  };
+
+  const handleStopFurnace = (furnace: Furnace) => {
+    if (confirm(`Deseja realmente pausar o forno ${furnace.name}? O status mudará para 'Manutenção'.`)) {
+      updateFurnace(furnace.id, { status: "maintenance" });
+      showToast(`Forno ${furnace.name} colocado em manutenção.`, "warning");
+    }
+  };
+
+  const handleReleaseMaintenance = (furnace: Furnace) => {
+    updateFurnace(furnace.id, {
+      status: "available",
+      currentStage: null,
+      progressPercentage: 0,
+      currentBatchCode: null,
+      currentLotId: null,
+      currentTemperature: 28,
+    });
+    showToast(`Forno ${furnace.name} liberado para nova operação!`, "success");
+  };
+
+  const handleUnloadFinished = (furnace: Furnace) => {
+    const lot = lots.find((l) => l.id === furnace.currentLotId);
+    const now = new Date().toISOString();
+
+    if (lot) {
+      const yieldPct = 33.2;
+      const finalWeight = lot.initialWeightKg * (yieldPct / 100);
+
+      updateLot(lot.id, {
+        status: "completed",
+        progressPercentage: 100,
+        completedAt: now,
+        finalWeightKg: finalWeight,
+        yieldPercentage: yieldPct,
+      });
+
+      addHistory({
+        id: `hist_${Date.now()}`,
+        furnaceId: furnace.id,
+        furnaceName: furnace.name,
+        lotId: lot.id,
+        lotCode: lot.code,
+        startedAt: furnace.operationStartedAt || now,
+        completedAt: now,
+        totalTimeHours: 72,
+        operatorName: furnace.operatorName || "Operador",
+        notes: "Batelada descarregada com sucesso.",
+        result: "success",
+        createdAt: now,
+      });
+    }
+
+    updateFurnace(furnace.id, {
+      status: "available",
+      currentStage: null,
+      progressPercentage: 0,
+      currentBatchCode: null,
+      currentLotId: null,
+      currentTemperature: 28,
+      totalBatches: (furnace.totalBatches || 0) + 1,
+    });
+
+    showToast(`Forno ${furnace.name} descarregado e liberado para novo ciclo!`, "success");
   };
 
   const openModal = (furnace: Furnace) => {
@@ -82,7 +194,7 @@ export default function FornosPage() {
 
   const tabs = [
     { id: "available", label: "Livres", count: furnaces.filter((f) => f.status === "available").length },
-    { id: "producing", label: "Produzindo", count: furnaces.filter((f) => f.status === "producing").length },
+    { id: "producing", label: "Produzindo", count: furnaces.filter((f) => ["producing", "drying", "carbonization", "cooling", "loading"].includes(f.status)).length },
     { id: "finished", label: "Finalizados", count: furnaces.filter((f) => f.status === "finished").length },
     { id: "maintenance", label: "Manutenção", count: furnaces.filter((f) => f.status === "maintenance").length },
   ] as const;
@@ -115,7 +227,7 @@ export default function FornosPage() {
             key={t.id}
             onClick={() => setActiveTab(t.id)}
             className={cn(
-              "flex items-center gap-2 px-4 py-3 text-sm font-semibold transition-all relative whitespace-nowrap",
+              "flex items-center gap-2 px-4 py-3 text-sm font-semibold transition-all relative whitespace-nowrap cursor-pointer",
               activeTab === t.id ? "text-brasa" : "text-texto-secundario hover:text-texto"
             )}
           >
@@ -154,7 +266,7 @@ export default function FornosPage() {
       {filtered.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {filtered.map((furnace, i) => (
-            <div key={furnace.id} className="relative group">
+            <div key={furnace.id} className="relative group flex flex-col justify-between">
               <FurnaceCard furnace={furnace} index={i} />
               
               {/* Overlay Actions based on Tab */}
@@ -162,7 +274,7 @@ export default function FornosPage() {
                 <div className="mt-3">
                   <button
                     onClick={() => openModal(furnace)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-current" />
                     Iniciar Carbonização
@@ -171,25 +283,53 @@ export default function FornosPage() {
               )}
               
               {activeTab === "producing" && (
-                <div className="mt-3 flex gap-2">
-                  <button 
-                    onClick={() => handleStopFurnace(furnace)}
-                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-ambar text-white text-xs font-bold shadow-lg hover:bg-ambar/90 transition-all"
-                  >
-                    <StopCircle className="w-3.5 h-3.5" />
-                    Parar Produção
-                  </button>
-                  <Link href={`/fornos/${furnace.id}`} className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-texto text-xs font-bold hover:bg-superficie-elevada transition-all">
-                    Detalhes
-                  </Link>
+                <div className="mt-3 flex flex-col gap-2">
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={() => handleAdvanceStage(furnace)}
+                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold shadow-md hover:bg-brasa/90 transition-all cursor-pointer"
+                      title="Avançar etapa do ciclo de carbonização"
+                    >
+                      <FastForward className="w-3.5 h-3.5" />
+                      Avançar Etapa ({furnace.progressPercentage}%)
+                    </button>
+                    <button 
+                      onClick={() => handleStopFurnace(furnace)}
+                      className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-amber-400 hover:bg-amber-500/10 text-xs font-bold transition-all cursor-pointer"
+                      title="Pausar forno"
+                    >
+                      <StopCircle className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               )}
               
               {activeTab === "finished" && (
-                <div className="mt-3">
-                  <Link href={`/fornos/${furnace.id}`} className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-blue-500/10 text-blue-400 text-sm font-bold border border-blue-500/20 hover:bg-blue-500/20 transition-all">
-                    <History className="w-4 h-4" />
-                    Visualizar Histórico
+                <div className="mt-3 flex gap-2">
+                  <button 
+                    onClick={() => handleUnloadFinished(furnace)}
+                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-verde-ambiental text-white text-xs font-bold shadow-md hover:bg-verde-ambiental/90 transition-all cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Descarregar Carvão
+                  </button>
+                  <Link href={`/fornos/${furnace.id}`} className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-texto text-xs font-bold hover:bg-superficie-elevada transition-all">
+                    Detalhes
+                  </Link>
+                </div>
+              )}
+
+              {activeTab === "maintenance" && (
+                <div className="mt-3 flex gap-2">
+                  <button 
+                    onClick={() => handleReleaseMaintenance(furnace)}
+                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-blue-500 text-white text-xs font-bold shadow-md hover:bg-blue-600 transition-all cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Liberar Forno
+                  </button>
+                  <Link href={`/fornos/${furnace.id}`} className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-texto text-xs font-bold hover:bg-superficie-elevada transition-all">
+                    Detalhes
                   </Link>
                 </div>
               )}

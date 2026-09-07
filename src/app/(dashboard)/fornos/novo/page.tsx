@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { showToast } from "@/lib/toast";
 
 import { useState } from "react";
@@ -275,10 +275,10 @@ export default function NovoFornoPage() {
           >
             Cancelar
           </Link>
-          <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")} 
+          <button
             type="submit"
             disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-semibold hover:bg-brasa/90 disabled:opacity-50 transition-all shadow-lg shadow-brasa/20"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-semibold hover:bg-brasa/90 disabled:opacity-50 transition-all shadow-lg shadow-brasa/20 cursor-pointer"
           >
             {saving ? (
               <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />

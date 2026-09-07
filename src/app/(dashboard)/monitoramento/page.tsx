@@ -5,7 +5,7 @@ import { useData } from "@/contexts/data-context";
 import { PageHeader } from "@/components/shared/page-header";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { cn } from "@/lib/utils";
-import { Flame, Activity, Clock, StopCircle, CheckCircle, Info } from "lucide-react";
+import { Flame, Activity, Clock, StopCircle, CheckCircle, Info, FastForward } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import type { Furnace } from "@/types/furnace";
@@ -60,8 +60,55 @@ export default function MonitoramentoPage() {
   const finishedFurnaces = furnaces.filter((f) => f.status === "finished");
   const maintenanceFurnaces = furnaces.filter((f) => f.status === "maintenance");
 
+  const handleAdvanceStage = useCallback((furnace: Furnace) => {
+    const lot = lots.find((l) => l.id === furnace.currentLotId);
+    let nextStage = "Secagem e Desidratação";
+    let nextStatus: Furnace["status"] = "drying";
+    let nextPct = 40;
+    let nextTemp = 240;
+
+    if (furnace.progressPercentage < 25) {
+      nextStage = "Secagem e Desidratação";
+      nextStatus = "drying";
+      nextPct = 40;
+      nextTemp = 240;
+    } else if (furnace.progressPercentage < 55) {
+      nextStage = "Carbonização e Pirólise Ativa";
+      nextStatus = "carbonization";
+      nextPct = 70;
+      nextTemp = 465;
+    } else if (furnace.progressPercentage < 85) {
+      nextStage = "Resfriamento e Vedação";
+      nextStatus = "cooling";
+      nextPct = 90;
+      nextTemp = 140;
+    } else {
+      nextStage = "Concluído / Pronto para Descarga";
+      nextStatus = "finished";
+      nextPct = 100;
+      nextTemp = 38;
+    }
+
+    updateFurnace(furnace.id, {
+      status: nextStatus,
+      currentStage: nextStage,
+      progressPercentage: nextPct,
+      currentTemperature: nextTemp,
+    });
+
+    if (lot) {
+      updateLot(lot.id, {
+        progressPercentage: nextPct,
+        status: nextPct === 100 ? "completed" : "carbonization",
+        completedAt: nextPct === 100 ? new Date().toISOString() : undefined,
+      });
+    }
+
+    showToast(`Forno ${furnace.name}: avançado para ${nextStage} (${nextPct}%).`, "success");
+  }, [lots, updateFurnace, updateLot]);
+
   const handleStopFurnace = useCallback((furnace: Furnace) => {
-    if (!window.confirm(`Deseja realmente parar o forno ${furnace.name}? Isso mudará o status para 'Manutenção'.`)) return;
+    if (!window.confirm(`Deseja realmente pausar o forno ${furnace.name}? Isso mudará o status para 'Manutenção'.`)) return;
 
     updateFurnace(furnace.id, {
       status: "maintenance",
@@ -78,7 +125,7 @@ export default function MonitoramentoPage() {
     // 1. Atualizar Forno
     updateFurnace(furnace.id, {
       status: "finished",
-      currentStage: "Concluído",
+      currentStage: "Concluído / Pronto para Descarga",
       progressPercentage: 100,
     });
 
@@ -108,8 +155,8 @@ export default function MonitoramentoPage() {
         lotCode: lot.code,
         startedAt: furnace.operationStartedAt || now,
         completedAt: now,
-        totalTimeHours: Number(diffHours.toFixed(1)),
-        operatorName: furnace.operatorName,
+        totalTimeHours: Number(diffHours.toFixed(1)) || 72,
+        operatorName: furnace.operatorName || "Operador",
         notes: "Processo finalizado pelo monitoramento.",
         result: "success",
         createdAt: now,
@@ -242,19 +289,27 @@ export default function MonitoramentoPage() {
                   {/* Actions */}
                   <div className="flex flex-wrap items-center gap-3 relative z-10 pt-2 border-t border-madeira/30">
                     <button
+                      onClick={() => handleAdvanceStage(furnace)}
+                      className="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-brasa text-carvao-profundo text-sm font-bold shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all cursor-pointer"
+                    >
+                      <FastForward className="w-4 h-4" />
+                      Avançar ({furnace.progressPercentage}%)
+                    </button>
+
+                    <button
                       onClick={() => handleFinishProcess(furnace)}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all cursor-pointer"
+                      className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all cursor-pointer"
                     >
                       <CheckCircle className="w-4 h-4" />
-                      Finalizar Processo
+                      Finalizar
                     </button>
 
                     <button
                       onClick={() => handleStopFurnace(furnace)}
-                      className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-superficie-elevada border border-madeira/80 text-texto-secundario text-sm font-bold hover:text-ambar hover:border-ambar/50 transition-all cursor-pointer"
+                      className="flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-superficie-elevada border border-madeira/80 text-texto-secundario text-sm font-bold hover:text-ambar hover:border-ambar/50 transition-all cursor-pointer"
+                      title="Pausar forno"
                     >
                       <StopCircle className="w-4 h-4" />
-                      Parar
                     </button>
 
                     <Link
