@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, Map, MapPin } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -9,61 +9,25 @@ import { cn } from "@/lib/utils";
 const STORAGE_KEY = "carvotrack_map_settings_v1";
 
 export function MapaTab() {
-  const [mapStyle, setMapStyle] = useState(() => {
-    if (typeof window === "undefined") return "Satélite (Padrão Industrial)";
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.mapStyle) return parsed.mapStyle;
-      }
-      return "Satélite (Padrão Industrial)";
-    } catch {
-      return "Satélite (Padrão Industrial)";
-    }
-  });
+  const [mapStyle, setMapStyle] = useState("Satélite (Padrão Industrial)");
+  const [zoomLevel, setZoomLevel] = useState(16);
+  const [showNames, setShowNames] = useState(true);
+  const [showRadius, setShowRadius] = useState(true);
 
-  const [zoomLevel, setZoomLevel] = useState(() => {
-    if (typeof window === "undefined") return 16;
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (parsed.zoomLevel) return parsed.zoomLevel;
+        if (parsed.mapStyle) setMapStyle(parsed.mapStyle);
+        if (parsed.zoomLevel !== undefined) setZoomLevel(parsed.zoomLevel);
+        if (parsed.showNames !== undefined) setShowNames(parsed.showNames);
+        if (parsed.showRadius !== undefined) setShowRadius(parsed.showRadius);
       }
-      return 16;
     } catch {
-      return 16;
+      // Ignorar erro
     }
-  });
-
-  const [showNames, setShowNames] = useState(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.showNames !== undefined) return parsed.showNames;
-      }
-      return true;
-    } catch {
-      return true;
-    }
-  });
-
-  const [showRadius, setShowRadius] = useState(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.showRadius !== undefined) return parsed.showRadius;
-      }
-      return true;
-    } catch {
-      return true;
-    }
-  });
+  }, []);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();

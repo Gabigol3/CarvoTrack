@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Search, Filter, Download, Trash2, ShieldCheck } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -11,52 +11,52 @@ interface SystemLog {
   time: string;
   user: string;
   action: string;
-  module: "Fornos" | "Produção" | "Estoque" | "Segurança" | "Sistema";
+  module: string;
   details: string;
 }
 
 const INITIAL_LOGS: SystemLog[] = [
   {
-    id: "log-1",
-    date: new Date().toISOString().split("T")[0],
-    time: "08:15",
-    user: "Carlos Silva (Operador)",
-    action: "Início de Carbonização",
-    module: "Produção",
-    details: "Ciclo iniciado no Forno F-01 com Lote LOT-2025-084.",
-  },
-  {
-    id: "log-2",
-    date: new Date().toISOString().split("T")[0],
-    time: "08:42",
-    user: "Sistema Telemetria",
-    action: "Ajuste de Fluxo de Ar",
+    id: "log_1",
+    date: "10/05/2025",
+    time: "14:32",
+    user: "João Silva",
+    action: "Ajuste de Setpoint",
     module: "Fornos",
-    details: "Válvula de controle do Forno F-03 regulada para 65%.",
+    details: "Temperatura ideal do Forno F-04 alterada para 460°C.",
   },
   {
-    id: "log-3",
-    date: new Date().toISOString().split("T")[0],
-    time: "09:10",
-    user: "Mariana Souza (Gerente)",
-    action: "Recebimento de Madeira",
-    module: "Estoque",
-    details: "Entrada de 42.5m³ de Eucalipto Citriodora registrada.",
+    id: "log_2",
+    date: "10/05/2025",
+    time: "11:15",
+    user: "Carlos Mendes",
+    action: "Início de Batelada",
+    module: "Lotes",
+    details: "Lote LT-2025-089 iniciado no Forno F-01 com 42.5 toneladas.",
   },
   {
-    id: "log-4",
-    date: new Date().toISOString().split("T")[0],
-    time: "10:05",
-    user: "Admin",
-    action: "Exportação de Backup",
-    module: "Segurança",
-    details: "Snapshot do banco de dados baixado com sucesso.",
+    id: "log_3",
+    date: "09/05/2025",
+    time: "18:45",
+    user: "Mariana Costa",
+    action: "Exportação de Relatório",
+    module: "Relatórios",
+    details: "Relatório de emissões e rendimento de Abril/2025 exportado em PDF.",
   },
   {
-    id: "log-5",
-    date: new Date().toISOString().split("T")[0],
-    time: "11:30",
-    user: "Sistema Monitoramento",
+    id: "log_4",
+    date: "09/05/2025",
+    time: "09:20",
+    user: "Sistema (Auto)",
+    action: "Alerta de Temperatura",
+    module: "Telemetria",
+    details: "Disparo de notificação preventiva: Forno F-02 atingiu 530°C.",
+  },
+  {
+    id: "log_5",
+    date: "08/05/2025",
+    time: "16:10",
+    user: "João Silva",
     action: "Calibração de Sensores",
     module: "Sistema",
     details: "Termopares do setor Norte recalibrados com desvio < 0.2°C.",
@@ -64,15 +64,18 @@ const INITIAL_LOGS: SystemLog[] = [
 ];
 
 export function LogsTab() {
-  const [logs, setLogs] = useState<SystemLog[]>(() => {
-    if (typeof window === "undefined") return INITIAL_LOGS;
+  const [logs, setLogs] = useState<SystemLog[]>(INITIAL_LOGS);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem("carvotrack_audit_logs");
-      return stored ? JSON.parse(stored) : INITIAL_LOGS;
+      if (stored) {
+        setLogs(JSON.parse(stored));
+      }
     } catch {
-      return INITIAL_LOGS;
+      // ignore
     }
-  });
+  }, []);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedModule, setSelectedModule] = useState<string>("Todos");
 

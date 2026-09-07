@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 
 interface SidebarContextType {
   isCollapsed: boolean;
@@ -14,14 +14,18 @@ interface SidebarContextType {
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
-  const [isCollapsed, setIsCollapsed] = useState(() => {
-    if (typeof window === "undefined") return false;
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  useEffect(() => {
     try {
-      return localStorage.getItem("carvotrack_sidebar_collapsed") === "true";
+      const stored = localStorage.getItem("carvotrack_sidebar_collapsed");
+      if (stored !== null) {
+        setIsCollapsed(stored === "true");
+      }
     } catch {
-      return false;
+      // Ignorar
     }
-  });
+  }, []);
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Building2, Trash2, Edit2, CheckCircle2, XCircle, X, Save } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -14,37 +14,49 @@ export interface Supplier {
   status: "ativo" | "inativo";
 }
 
-const STORAGE_KEY = "carvotrack_suppliers_v1";
+const STORAGE_KEY = "carvotrack_suppliers_list_v1";
 
 const DEFAULT_SUPPLIERS: Supplier[] = [
   {
     id: "sup_1",
-    name: "Reflorestamento Vale Verde Ltda",
-    cnpj: "12.345.678/0001-90",
-    contact: "(31) 98765-4321",
-    city: "Curvelo - MG",
+    name: "Florestas do Cerrado Ltda",
+    cnpj: "18.293.001/0001-44",
+    contact: "(38) 9988-1122",
+    city: "Curvelo / MG",
     status: "ativo",
   },
   {
     id: "sup_2",
-    name: "Biomassa & Silvicultura do Cerrado",
-    cnpj: "98.765.432/0001-10",
-    contact: "(38) 99123-4567",
-    city: "Montes Claros - MG",
+    name: "Madeireira Rio Doce S/A",
+    cnpj: "22.109.840/0002-19",
+    contact: "(31) 9876-5432",
+    city: "Governador Valadares / MG",
+    status: "ativo",
+  },
+  {
+    id: "sup_3",
+    name: "Silvicultura Planalto Verde",
+    cnpj: "09.432.110/0001-88",
+    contact: "(37) 9912-3344",
+    city: "Bom Despacho / MG",
     status: "ativo",
   },
 ];
 
 export function FornecedoresTab() {
-  const [suppliers, setSuppliers] = useState<Supplier[]>(() => {
-    if (typeof window === "undefined") return DEFAULT_SUPPLIERS;
+  const [suppliers, setSuppliers] = useState<Supplier[]>(DEFAULT_SUPPLIERS);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : DEFAULT_SUPPLIERS;
+      if (stored) {
+        setSuppliers(JSON.parse(stored));
+      }
     } catch {
-      return DEFAULT_SUPPLIERS;
+      // Ignorar erro
     }
-  });
+  }, []);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [form, setForm] = useState({

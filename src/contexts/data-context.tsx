@@ -108,39 +108,27 @@ function saveToStorage(data: CarvoTrackStorageData) {
 
 // ─── Provider ─────────────────────────────────────────────────────
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [furnaces, setFurnaces] = useState<Furnace[]>(() => {
-    if (typeof window === "undefined") return SEED_FURNACES;
-    const stored = loadFromStorage();
-    return stored?.furnaces ?? SEED_FURNACES;
-  });
-  const [lots, setLots] = useState<Lot[]>(() => {
-    if (typeof window === "undefined") return SEED_LOTS;
-    const stored = loadFromStorage();
-    return stored?.lots ?? SEED_LOTS;
-  });
-  const [orders, setOrders] = useState<Order[]>(() => {
-    if (typeof window === "undefined") return SEED_ORDERS;
-    const stored = loadFromStorage();
-    return stored?.orders ?? SEED_ORDERS;
-  });
-  const [history, setHistory] = useState<HistoryRecord[]>(() => {
-    if (typeof window === "undefined") return SEED_HISTORY;
-    const stored = loadFromStorage();
-    return stored?.history ?? SEED_HISTORY;
-  });
-  const [sensors, setSensors] = useState<Sensor[]>(() => {
-    if (typeof window === "undefined") return SEED_SENSORS;
-    const stored = loadFromStorage();
-    return stored?.sensors ?? SEED_SENSORS;
-  });
+  const [furnaces, setFurnaces] = useState<Furnace[]>(SEED_FURNACES);
+  const [lots, setLots] = useState<Lot[]>(SEED_LOTS);
+  const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
+  const [history, setHistory] = useState<HistoryRecord[]>(SEED_HISTORY);
+  const [sensors, setSensors] = useState<Sensor[]>(SEED_SENSORS);
+  const [isHydrated, setIsHydrated] = useState(false);
 
-  const isHydrated = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false
-  );
+  // Carregar dados salvos no cliente após a montagem (evita hydration mismatch)
+  useEffect(() => {
+    const stored = loadFromStorage();
+    if (stored) {
+      if (stored.furnaces) setFurnaces(stored.furnaces);
+      if (stored.lots) setLots(stored.lots);
+      if (stored.orders) setOrders(stored.orders);
+      if (stored.history) setHistory(stored.history);
+      if (stored.sensors) setSensors(stored.sensors);
+    }
+    setIsHydrated(true);
+  }, []);
 
-  // Persistência automática
+  // Persistência automática apenas após hidratação concluída
   useEffect(() => {
     if (isHydrated) {
       saveToStorage({ furnaces, lots, orders, history, sensors });

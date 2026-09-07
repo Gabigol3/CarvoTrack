@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, TrendingUp, BarChart4 } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -26,15 +26,18 @@ const DEFAULT_CONFIG: ProductionConfig = {
 };
 
 export function ProducaoTab() {
-  const [form, setForm] = useState<ProductionConfig>(() => {
-    if (typeof window === "undefined") return DEFAULT_CONFIG;
+  const [form, setForm] = useState<ProductionConfig>(DEFAULT_CONFIG);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : DEFAULT_CONFIG;
+      if (stored) {
+        setForm(JSON.parse(stored));
+      }
     } catch {
-      return DEFAULT_CONFIG;
+      // Ignorar erro
     }
-  });
+  }, []);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();

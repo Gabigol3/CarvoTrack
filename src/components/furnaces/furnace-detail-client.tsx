@@ -27,11 +27,38 @@ import { motion } from "framer-motion";
 
 export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { furnaces, sensors, updateFurnace, updateSensor } = useData();
+  const { furnaces, sensors, updateFurnace, updateSensor, isHydrated } = useData();
   const furnace = furnaces.find((f) => f.id === id);
   const [selectedSensorId, setSelectedSensorId] = useState("");
 
-  if (!furnace) return notFound();
+  if (!isHydrated) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="h-8 w-8 rounded-full border-2 border-madeira border-t-brasa animate-spin" />
+      </div>
+    );
+  }
+
+  if (!furnace) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] text-center p-8 bg-superficie rounded-2xl border border-madeira/50">
+        <div className="p-3.5 rounded-full bg-madeira/30 text-madeira-clara mb-3">
+          <Flame className="w-8 h-8" />
+        </div>
+        <h2 className="text-lg font-bold text-texto">Forno não encontrado</h2>
+        <p className="text-xs text-texto-secundario mt-1 mb-5 max-w-sm">
+          O forno de identificador <code className="text-brasa font-mono bg-superficie-elevada px-1.5 py-0.5 rounded">{id}</code> não foi localizado no sistema ou foi excluído.
+        </p>
+        <Link
+          href="/fornos"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs hover:bg-brasa/90 transition-all shadow-md"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Voltar para Lista de Fornos
+        </Link>
+      </div>
+    );
+  }
 
   const statusStyle = FURNACE_STATUS_COLORS[furnace.status];
   const events: FurnaceEvent[] = [];

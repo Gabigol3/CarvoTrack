@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, TreePine, Trash2, Edit2, CheckCircle2, XCircle, X, Save } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -14,29 +14,29 @@ export interface WoodSpecies {
   status: "ativo" | "inativo";
 }
 
-const STORAGE_KEY = "carvotrack_wood_species_v1";
+const STORAGE_KEY = "carvotrack_woods_list_v1";
 
 const DEFAULT_WOODS: WoodSpecies[] = [
   {
     id: "wood_1",
-    name: "Eucalipto Urograndis (Clone GG100)",
-    species: "Eucalyptus grandis x urophylla",
-    density: "0.52 g/cm³",
-    moisture: "28%",
+    name: "Eucalipto Grandis",
+    species: "Eucalyptus grandis",
+    density: "0.58 g/cm³",
+    moisture: "20%",
     status: "ativo",
   },
   {
     id: "wood_2",
-    name: "Eucalipto Camaldulensis",
-    species: "Eucalyptus camaldulensis",
-    density: "0.58 g/cm³",
-    moisture: "24%",
+    name: "Eucalipto Urograndis (Clone)",
+    species: "E. grandis x E. urophylla",
+    density: "0.65 g/cm³",
+    moisture: "18%",
     status: "ativo",
   },
   {
     id: "wood_3",
-    name: "Acácia Negra",
-    species: "Acacia mearnsii",
+    name: "Eucalipto Camaldulensis",
+    species: "Eucalyptus camaldulensis",
     density: "0.62 g/cm³",
     moisture: "22%",
     status: "ativo",
@@ -44,15 +44,18 @@ const DEFAULT_WOODS: WoodSpecies[] = [
 ];
 
 export function MadeiraTab() {
-  const [woods, setWoods] = useState<WoodSpecies[]>(() => {
-    if (typeof window === "undefined") return DEFAULT_WOODS;
+  const [woods, setWoods] = useState<WoodSpecies[]>(DEFAULT_WOODS);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : DEFAULT_WOODS;
+      if (stored) {
+        setWoods(JSON.parse(stored));
+      }
     } catch {
-      return DEFAULT_WOODS;
+      // Ignorar
     }
-  });
+  }, []);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingWood, setEditingWood] = useState<WoodSpecies | null>(null);
   const [form, setForm] = useState({

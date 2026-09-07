@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -83,15 +83,18 @@ const INITIAL_FLEET: FleetVehicle[] = [
 ];
 
 export default function TransportePage() {
-  const [fleet, setFleet] = useState<FleetVehicle[]>(() => {
-    if (typeof window === "undefined") return INITIAL_FLEET;
+  const [fleet, setFleet] = useState<FleetVehicle[]>(INITIAL_FLEET);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem("carvotrack_fleet_trips");
-      return stored ? JSON.parse(stored) : INITIAL_FLEET;
+      if (stored) {
+        setFleet(JSON.parse(stored));
+      }
     } catch {
-      return INITIAL_FLEET;
+      // Ignorar erro
     }
-  });
+  }, []);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");

@@ -35,7 +35,7 @@ export function Header() {
 
       <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
         <div className="flex flex-1 flex-col justify-center">
-          <h1 className="text-xl font-bold text-texto tracking-tight hidden sm:block">
+          <h1 className="text-xl font-bold text-texto tracking-tight hidden sm:block" suppressHydrationWarning>
             {getGreeting()}, {user?.name?.split(" ")[0] ?? "Usuário"}
           </h1>
           <p className="text-sm text-texto-secundario hidden sm:block">

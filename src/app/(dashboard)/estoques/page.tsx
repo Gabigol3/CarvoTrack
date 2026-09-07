@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -112,25 +112,23 @@ const INITIAL_MOVEMENTS: StockMovement[] = [
 ];
 
 export default function EstoquesPage() {
-  const [products, setProducts] = useState<StockProduct[]>(() => {
-    if (typeof window === "undefined") return INITIAL_PRODUCTS;
+  const [products, setProducts] = useState<StockProduct[]>(INITIAL_PRODUCTS);
+  const [movements, setMovements] = useState<StockMovement[]>(INITIAL_MOVEMENTS);
+
+  useEffect(() => {
     try {
       const storedProds = localStorage.getItem("carvotrack_stock_products");
-      return storedProds ? JSON.parse(storedProds) : INITIAL_PRODUCTS;
-    } catch {
-      return INITIAL_PRODUCTS;
-    }
-  });
-
-  const [movements, setMovements] = useState<StockMovement[]>(() => {
-    if (typeof window === "undefined") return INITIAL_MOVEMENTS;
-    try {
+      if (storedProds) {
+        setProducts(JSON.parse(storedProds));
+      }
       const storedMovs = localStorage.getItem("carvotrack_stock_movements");
-      return storedMovs ? JSON.parse(storedMovs) : INITIAL_MOVEMENTS;
+      if (storedMovs) {
+        setMovements(JSON.parse(storedMovs));
+      }
     } catch {
-      return INITIAL_MOVEMENTS;
+      // Ignorar erro
     }
-  });
+  }, []);
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");

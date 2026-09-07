@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, Building2 } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -20,15 +20,18 @@ const DEFAULT_SETTINGS = {
 };
 
 export function GeralTab() {
-  const [form, setForm] = useState(() => {
-    if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  const [form, setForm] = useState(DEFAULT_SETTINGS);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : DEFAULT_SETTINGS;
+      if (stored) {
+        setForm(JSON.parse(stored));
+      }
     } catch {
-      return DEFAULT_SETTINGS;
+      // Ignorar
     }
-  });
+  }, []);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import type { User, AuthState, UserRole } from "@/types/user";
 
 // ─── Default admin user for development ───────────────────────────
@@ -14,7 +14,7 @@ const DEFAULT_USER: User = {
   avatarInitials: "JS",
   status: "active",
   createdAt: "2025-01-15T08:00:00Z",
-  lastAccessAt: new Date().toISOString(),
+  lastAccessAt: "2025-01-15T08:00:00Z",
 };
 
 // ─── Context ──────────────────────────────────────────────────────
@@ -28,26 +28,29 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const STORAGE_KEY = "carvotrack_auth";
 
-// ─── Helper: restore session synchronously ────────────────────────
-function getInitialAuthState(): AuthState {
-  if (typeof window === "undefined") {
-    return { user: null, isAuthenticated: false, isLoading: true };
-  }
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      const user = JSON.parse(stored) as User;
-      return { user, isAuthenticated: true, isLoading: false };
-    }
-  } catch {
-    // corrupted storage, ignore
-  }
-  return { user: null, isAuthenticated: false, isLoading: false };
-}
+const INITIAL_AUTH_STATE: AuthState = {
+  user: null,
+  isAuthenticated: false,
+  isLoading: true,
+};
 
 // ─── Provider ─────────────────────────────────────────────────────
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>(getInitialAuthState);
+  const [state, setState] = useState<AuthState>(INITIAL_AUTH_STATE);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const user = JSON.parse(stored) as User;
+        setState({ user, isAuthenticated: true, isLoading: false });
+        return;
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    setState({ user: null, isAuthenticated: false, isLoading: false });
+  }, []);
 
   const login = useCallback(async (email: string, _password: string): Promise<boolean> => {
     // Simulated login — accepts any email/password combo

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Activity, Database, FileSpreadsheet, Plug, Webhook, Power } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -26,22 +26,24 @@ const DEFAULT_INTEGRATIONS: IntegrationItem[] = [
 ];
 
 export function IntegracoesTab() {
-  const [integrations, setIntegrations] = useState<IntegrationItem[]>(() => {
-    if (typeof window === "undefined") return DEFAULT_INTEGRATIONS;
+  const [integrations, setIntegrations] = useState<IntegrationItem[]>(DEFAULT_INTEGRATIONS);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        return DEFAULT_INTEGRATIONS.map((item) => ({
-          ...item,
-          connected: parsed[item.id] ?? item.connected,
-        }));
+        setIntegrations(
+          DEFAULT_INTEGRATIONS.map((item) => ({
+            ...item,
+            connected: parsed[item.id] ?? item.connected,
+          }))
+        );
       }
-      return DEFAULT_INTEGRATIONS;
     } catch {
-      return DEFAULT_INTEGRATIONS;
+      // Ignorar erro
     }
-  });
+  }, []);
 
   const toggleIntegration = (id: string, name: string) => {
     const next = integrations.map((item) =>

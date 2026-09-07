@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, BellRing } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -20,15 +20,18 @@ const DEFAULT_ALERTS = {
 type AlertPreferences = typeof DEFAULT_ALERTS;
 
 export function AlertasTab() {
-  const [alerts, setAlerts] = useState<AlertPreferences>(() => {
-    if (typeof window === "undefined") return DEFAULT_ALERTS;
+  const [alerts, setAlerts] = useState<AlertPreferences>(DEFAULT_ALERTS);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : DEFAULT_ALERTS;
+      if (stored) {
+        setAlerts(JSON.parse(stored));
+      }
     } catch {
-      return DEFAULT_ALERTS;
+      // Ignorar erro
     }
-  });
+  }, []);
 
   const toggleAlert = (key: keyof AlertPreferences) => {
     setAlerts((prev: AlertPreferences) => ({ ...prev, [key]: !prev[key] }));

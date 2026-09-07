@@ -31,9 +31,9 @@ export function DashboardHeader() {
           Centro de Operações
         </h1>
         
-        <p className="text-xs text-texto-secundario capitalize flex items-center gap-1.5 mt-0.5">
+        <p className="text-xs text-texto-secundario capitalize flex items-center gap-1.5 mt-0.5" suppressHydrationWarning>
           <Calendar className="w-3.5 h-3.5 text-madeira-clara" />
-          {todayFormatted} • Turno Contínuo
+          <span suppressHydrationWarning>{todayFormatted}</span> • Turno Contínuo
         </p>
       </div>
 

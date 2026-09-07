@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Save, Image as ImageIcon, Palette, Upload } from "lucide-react";
 import Image from "next/image";
@@ -9,47 +9,23 @@ import { showToast } from "@/lib/toast";
 const STORAGE_KEY = "carvotrack_custom_theme_v1";
 
 export function PersonalizacaoTab() {
-  const [primaryColor, setPrimaryColor] = useState(() => {
-    if (typeof window === "undefined") return "#C86B32";
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const data = JSON.parse(stored);
-        if (data.primaryColor) return data.primaryColor;
-      }
-      return "#C86B32";
-    } catch {
-      return "#C86B32";
-    }
-  });
+  const [primaryColor, setPrimaryColor] = useState("#C86B32");
+  const [secondaryColor, setSecondaryColor] = useState("#849B62");
+  const [logoPreview, setLogoPreview] = useState<string | null>("/logo.png");
 
-  const [secondaryColor, setSecondaryColor] = useState(() => {
-    if (typeof window === "undefined") return "#849B62";
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const data = JSON.parse(stored);
-        if (data.secondaryColor) return data.secondaryColor;
+        if (data.primaryColor) setPrimaryColor(data.primaryColor);
+        if (data.secondaryColor) setSecondaryColor(data.secondaryColor);
+        if (data.logoPreview) setLogoPreview(data.logoPreview);
       }
-      return "#849B62";
     } catch {
-      return "#849B62";
+      // Ignorar erro
     }
-  });
-
-  const [logoPreview, setLogoPreview] = useState<string | null>(() => {
-    if (typeof window === "undefined") return "/logo.png";
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const data = JSON.parse(stored);
-        if (data.logoPreview) return data.logoPreview;
-      }
-      return "/logo.png";
-    } catch {
-      return "/logo.png";
-    }
-  });
+  }, []);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
 

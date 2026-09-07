@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, UserCog, Trash2, Edit2, ShieldAlert, CheckCircle2, XCircle, X, Save } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -45,15 +45,18 @@ const DEFAULT_USERS: User[] = [
 ];
 
 export function UsuariosTab() {
-  const [users, setUsers] = useState<User[]>(() => {
-    if (typeof window === "undefined") return DEFAULT_USERS;
+  const [users, setUsers] = useState<User[]>(DEFAULT_USERS);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : DEFAULT_USERS;
+      if (stored) {
+        setUsers(JSON.parse(stored));
+      }
     } catch {
-      return DEFAULT_USERS;
+      // Ignorar erro de parse
     }
-  });
+  }, []);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [form, setForm] = useState({

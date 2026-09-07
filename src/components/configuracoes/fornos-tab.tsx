@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, Flame, ThermometerSun, Clock, RotateCcw } from "lucide-react";
 import { showToast } from "@/lib/toast";
@@ -30,15 +30,18 @@ const DEFAULT_FURNACE_CONFIG: FurnaceConfig = {
 };
 
 export function FornosTab() {
-  const [config, setConfig] = useState<FurnaceConfig>(() => {
-    if (typeof window === "undefined") return DEFAULT_FURNACE_CONFIG;
+  const [config, setConfig] = useState<FurnaceConfig>(DEFAULT_FURNACE_CONFIG);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem("carvotrack_furnace_params");
-      return stored ? JSON.parse(stored) : DEFAULT_FURNACE_CONFIG;
+      if (stored) {
+        setConfig(JSON.parse(stored));
+      }
     } catch {
-      return DEFAULT_FURNACE_CONFIG;
+      // Ignorar erro de parse
     }
-  });
+  }, []);
 
   const handleChange = (key: keyof FurnaceConfig, value: number) => {
     setConfig((prev) => ({ ...prev, [key]: value }));
