@@ -68,7 +68,7 @@ const FAQS = [
   },
   {
     q: "Como cadastrar uma nova bateria de fornos na planta?",
-    a: "Acesse o módulo 'Fornos' no menu lateral e clique no botão '+ Novo Forno'. Preencha o código identificador, a capacidade em kg e as coordenadas geográficas para inclusão no mapa.",
+    a: "Acesse o módulo 'Fornos' no menu lateral e clique no botão '+ Novo Forno'. Preencha o código identificador, modelo construtivo, capacidade em kg e a unidade produtiva correspondente.",
   },
   {
     q: "Os dados de telemetria funcionam sem internet na fazenda?",

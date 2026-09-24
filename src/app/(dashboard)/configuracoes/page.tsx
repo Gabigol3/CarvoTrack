@@ -13,7 +13,6 @@ import {
   TreePine,
   Truck,
   BellRing,
-  Map,
   Palette,
   Plug,
   ShieldCheck,
@@ -36,7 +35,6 @@ import { FornecedoresTab } from "@/components/configuracoes/fornecedores-tab";
 import { AlertasTab } from "@/components/configuracoes/alertas-tab";
 import { SegurancaTab } from "@/components/configuracoes/seguranca-tab";
 import { LogsTab } from "@/components/configuracoes/logs-tab";
-import { MapaTab } from "@/components/configuracoes/mapa-tab";
 import { PersonalizacaoTab } from "@/components/configuracoes/personalizacao-tab";
 import { IntegracoesTab } from "@/components/configuracoes/integracoes-tab";
 import { ProducaoTab } from "@/components/configuracoes/producao-tab";
@@ -45,7 +43,7 @@ import { BancoDadosTab } from "@/components/configuracoes/banco-dados-tab";
 type TabId = 
   | "dashboard" | "geral" | "usuarios" | "producao" 
   | "fornos" | "madeira" | "fornecedores" 
-  | "alertas" | "mapa" | "personalizacao" 
+  | "alertas" | "personalizacao" 
   | "integracoes" | "seguranca" | "logs" | "bancodados";
 
 interface MenuCategory {
@@ -80,7 +78,6 @@ const MENU_CATEGORIES: MenuCategory[] = [
     title: "Sistema & Visual",
     items: [
       { id: "alertas", label: "Central de Alertas", icon: BellRing },
-      { id: "mapa", label: "Configuração do Mapa", icon: Map },
       { id: "personalizacao", label: "Personalização", icon: Palette },
     ]
   },
@@ -110,7 +107,6 @@ export default function ConfiguracoesPage() {
       case "madeira": return <MadeiraTab />;
       case "fornecedores": return <FornecedoresTab />;
       case "alertas": return <AlertasTab />;
-      case "mapa": return <MapaTab />;
       case "personalizacao": return <PersonalizacaoTab />;
       case "integracoes": return <IntegracoesTab />;
       case "seguranca": return <SegurancaTab />;
