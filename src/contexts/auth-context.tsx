@@ -13,6 +13,15 @@ export const INITIAL_SYSTEM_USERS: User[] = [
     unitId: "unit_001",
     unitName: "Unidade Matriz (Curvelo/MG)",
     avatarInitials: "GB",
+    phone: "(38) 99841-2030",
+    age: 32,
+    gender: "Masculino",
+    workShift: "Administrativo Integral (08h às 18h)",
+    description:
+      "Líder de operações industriais e arquiteto de sistemas na CarvoTrack. Especialista em automação de baterias de fornos, telemetria térmica em tempo real, sustentabilidade e governança de dados operacionais.",
+    skills: ["Automação Industrial", "Governança de Dados", "Segurança NR-13", "Arquitetura de Sistemas"],
+    certifications: ["Engenharia de Automação", "Gestão Industrial Lean", "Auditoria Ambiental ISO 14001"],
+    admissionDate: "15/01/2023",
     status: "active",
     createdAt: "2025-01-15T08:00:00Z",
     lastAccessAt: "Agora mesmo",
@@ -25,6 +34,15 @@ export const INITIAL_SYSTEM_USERS: User[] = [
     unitId: "unit_001",
     unitName: "Unidade Matriz (Curvelo/MG)",
     avatarInitials: "MV",
+    phone: "(38) 99123-4567",
+    age: 41,
+    gender: "Masculino",
+    workShift: "Administrativo & Supervisão de Planta (07h às 17h)",
+    description:
+      "Gestor de produção com mais de 14 anos de experiência no setor de carvoejamento e bio-redutores. Responsável pela emissão de balanços executivos, relatórios de rendimento gravimétrico e controle de custos de enfornamento.",
+    skills: ["Emissão de Relatórios Oficiais", "Gestão de Rendimento", "Balanço de Massa", "Liderança de Equipes"],
+    certifications: ["MBA em Gestão da Produção", "Auditoria de Balança Rodoviária", "NR-12 e NR-33"],
+    admissionDate: "01/02/2023",
     status: "active",
     createdAt: "2025-02-01T08:00:00Z",
     lastAccessAt: "Hoje às 15:30",
@@ -37,6 +55,15 @@ export const INITIAL_SYSTEM_USERS: User[] = [
     unitId: "unit_001",
     unitName: "Setor A — Bateria Norte",
     avatarInitials: "CM",
+    phone: "(38) 98877-6655",
+    age: 29,
+    gender: "Masculino",
+    workShift: "12x36 — Diurno (07h às 19h)",
+    description:
+      "Operador de campo experiente no recebimento de madeira, conferência de umidade de toretes em pátio, carregamento de fornos de alvenaria e acompanhamento do ciclo de fumaça e resfriamento.",
+    skills: ["Cadastro de Lotes", "Pesagem Rodoviária", "Medição de Umidade", "Operação de Fornos Rabo-Quente"],
+    certifications: ["Operador de Empilhadeira e Tratores", "Brigada de Emergência", "NR-35 Trabalho em Altura"],
+    admissionDate: "10/02/2024",
     status: "active",
     createdAt: "2025-02-10T08:00:00Z",
     lastAccessAt: "Hoje às 14:10",
@@ -49,6 +76,15 @@ export const INITIAL_SYSTEM_USERS: User[] = [
     unitId: "unit_001",
     unitName: "Laboratório Central & Telemetria",
     avatarInitials: "AR",
+    phone: "(38) 99765-4321",
+    age: 36,
+    gender: "Feminino",
+    workShift: "Comercial Flexível (08h às 17h)",
+    description:
+      "Doutora em Engenharia de Materiais e Processos Térmicos. Lidera o laboratório de análise imediata de carvão vegetal (carbono fixo, cinzas, voláteis), calibração de termopares IoT e projetos de neutralidade de carbono ESG.",
+    skills: ["Curvas de Pirólise", "Calibração de Termopares", "Análise Imediata", "Balanço ESG e CO₂"],
+    certifications: ["Doutorado em Ciência Térmica (UFMG)", "Especialista em Metrologia e IoT Industrial"],
+    admissionDate: "18/02/2023",
     status: "active",
     createdAt: "2025-02-18T08:00:00Z",
     lastAccessAt: "Hoje às 11:30",
@@ -61,6 +97,15 @@ export const INITIAL_SYSTEM_USERS: User[] = [
     unitId: "unit_001",
     unitName: "Balança & Expedição",
     avatarInitials: "JD",
+    phone: "(38) 98456-7890",
+    age: 34,
+    gender: "Feminino",
+    workShift: "Turno A (06h às 15h)",
+    description:
+      "Supervisora de pátio e cadeia de suprimentos da unidade. Coordena a balança rodoviária, agendamento de frotas de toretes, controle de estoque estático e expedição de carvão vegetal a granel.",
+    skills: ["Gestão de Pátio", "Controle de Frotas", "Balança Rodoviária", "Expedição de Carvão"],
+    certifications: ["Tecnóloga em Logística Industrial", "Gestão de Cadeia de Suprimentos Siderúrgicos"],
+    admissionDate: "05/03/2024",
     status: "active",
     createdAt: "2025-03-05T08:00:00Z",
     lastAccessAt: "Ontem às 16:45",
@@ -73,6 +118,15 @@ export const INITIAL_SYSTEM_USERS: User[] = [
     unitId: "unit_001",
     unitName: "Setor B — Bateria Leste",
     avatarInitials: "RL",
+    phone: "(38) 99345-6781",
+    age: 38,
+    gender: "Masculino",
+    workShift: "12x36 — Noturno (19h às 07h)",
+    description:
+      "Operador noturno especialista na fase exotérmica da pirólise, controle de tiragem de chaminés, selagem de fornos e resfriamento preventivo. Integrante titular da CIPA e brigada de incêndio.",
+    skills: ["Vigília Térmica Noturna", "NR-33 Espaço Confinado", "Combate a Incêndios", "Controle de Queima"],
+    certifications: ["Brigadista Industrial Nível 2", "Operador de Maquinário Pesado"],
+    admissionDate: "12/03/2024",
     status: "active",
     createdAt: "2025-03-12T08:00:00Z",
     lastAccessAt: "Ontem às 17:00",
@@ -110,7 +164,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (storedUsers) {
         const parsed = JSON.parse(storedUsers);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          loadedUsers = parsed;
+          // Garante que campos novos de portfólio existam
+          loadedUsers = parsed.map((u: User) => {
+            const initialMatch = INITIAL_SYSTEM_USERS.find((i) => i.id === u.id);
+            return {
+              ...initialMatch,
+              ...u,
+            };
+          });
         }
       } else {
         localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(INITIAL_SYSTEM_USERS));
@@ -120,12 +181,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedAuth = localStorage.getItem(STORAGE_KEY_AUTH);
       if (storedAuth) {
         const parsedUser = JSON.parse(storedAuth) as User;
-        // Sincroniza com lista atualizada se existir
         const synced = loadedUsers.find((u) => u.id === parsedUser.id) || parsedUser;
         setUser(synced);
         setIsAuthenticated(true);
       } else {
-        // Inicializa com o primeiro usuário administrador
         const defaultAdmin = loadedUsers[0] || INITIAL_SYSTEM_USERS[0];
         setUser(defaultAdmin);
         setIsAuthenticated(true);
@@ -176,7 +235,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true;
       }
 
-      // Cria um usuário novo com cargo baseado no e-mail
       const initials = email
         .split("@")[0]
         .split(".")
@@ -195,6 +253,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         unitId: "unit_001",
         unitName: "Unidade Matriz",
         avatarInitials: initials,
+        phone: "(38) 99999-0000",
+        age: 30,
+        gender: "Prefiro não informar",
+        workShift: "Administrativo (08h às 17h)",
+        description: "Colaborador do sistema CarvoTrack.",
         status: "active",
         createdAt: new Date().toISOString(),
         lastAccessAt: "Agora mesmo",
@@ -229,6 +292,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         unitId: "unit_001",
         unitName: "Unidade Matriz",
         avatarInitials: initials,
+        phone: "(38) 99999-0000",
+        age: 28,
+        gender: "Prefiro não informar",
+        workShift: role === "operador" ? "12x36 — Diurno (07h às 19h)" : "Administrativo (08h às 17h)",
+        description: `Colaborador cadastrado como ${role.toUpperCase()} na planta da CarvoTrack.`,
         status: "active",
         createdAt: new Date().toISOString(),
         lastAccessAt: "Agora mesmo",

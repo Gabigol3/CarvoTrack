@@ -220,8 +220,12 @@ export function Sidebar() {
             title="Perfil do Usuário"
             className="flex items-center gap-3 rounded-xl bg-superficie p-2 hover:bg-superficie-elevada transition-colors border border-madeira/50 overflow-hidden"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30 text-xs">
-              {user?.avatarInitials ?? "CT"}
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30 text-xs overflow-hidden">
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
+              ) : (
+                user?.avatarInitials ?? "CT"
+              )}
             </div>
             <div className={cn(
               "flex flex-1 flex-col items-start text-left overflow-hidden whitespace-nowrap transition-all duration-200",
@@ -369,8 +373,12 @@ export function Sidebar() {
                 onClick={closeMobileSidebar}
                 className="w-full flex items-center gap-3 rounded-xl bg-superficie p-3 hover:bg-superficie-elevada transition-colors border border-madeira/50"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30">
-                  {user?.avatarInitials ?? "CT"}
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brasa/20 text-brasa font-bold border border-brasa/30 overflow-hidden">
+                  {user?.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
+                  ) : (
+                    user?.avatarInitials ?? "CT"
+                  )}
                 </div>
                 <div className="flex flex-1 flex-col items-start text-left overflow-hidden">
                   <span className="text-sm font-semibold text-texto truncate w-full">{user?.name ?? "Usuário"}</span>

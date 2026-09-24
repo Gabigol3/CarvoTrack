@@ -1,5 +1,5 @@
 // ─── User & Auth Types ─────────────────────────────────────────────
-// Tipagem centralizada para autenticação e gestão de usuários.
+// Tipagem centralizada para autenticação, gestão e perfil detalhado de usuários.
 
 export type UserRole =
   | "admin"
@@ -17,7 +17,16 @@ export interface User {
   unitId: string;
   unitName: string;
   avatarInitials: string;
+  avatarUrl?: string;
   phone?: string;
+  age?: number;
+  gender?: "Masculino" | "Feminino" | "Não-binário" | "Outro" | "Prefiro não informar";
+  workShift?: string; // Escala de trabalho (ex: "12x36 — Diurno (07h às 19h)")
+  description?: string; // Portfólio breve / biografia profissional
+  skills?: string[];
+  certifications?: string[];
+  admissionDate?: string;
+  emergencyContact?: string;
   status: "active" | "inactive";
   lastAccessAt?: string;
   createdAt: string;
