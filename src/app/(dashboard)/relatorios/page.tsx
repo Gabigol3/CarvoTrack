@@ -211,7 +211,7 @@ export default function RelatoriosPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {REPORT_TEMPLATES.map((item) => {
             const Icon = ICONS_MAP[item.id] || BarChart2;
             const colors = COLOR_MAP[item.id] || COLOR_MAP["rep-1"];
@@ -221,11 +221,11 @@ export default function RelatoriosPage() {
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between p-5 lg:p-6 rounded-2xl bg-superficie border border-madeira/50 hover:border-madeira-clara transition-all shadow-sm group"
+                className="flex flex-col justify-between p-5 lg:p-6 rounded-2xl bg-superficie border border-madeira/50 hover:border-madeira-clara transition-all shadow-sm overflow-hidden group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
                       <div
                         className={cn(
                           "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105",
@@ -236,8 +236,8 @@ export default function RelatoriosPage() {
                       >
                         <Icon className="w-5 h-5" />
                       </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-texto leading-snug">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-texto leading-snug truncate">
                           {item.title}
                         </h3>
                         <p className="text-[11px] text-texto-secundario mt-0.5 line-clamp-1">
@@ -247,39 +247,44 @@ export default function RelatoriosPage() {
                     </div>
                   </div>
 
-                  <p className="text-xs text-texto-secundario leading-relaxed mb-5">
+                  <p className="text-xs text-texto-secundario leading-relaxed mb-5 min-h-[2.5rem]">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-madeira/30">
-                  <span className="text-[11px] text-texto-secundario flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-ambar" />
-                    Frequência:{" "}
-                    <strong className="text-texto font-semibold">{item.frequency}</strong>
-                  </span>
+                <div className="flex flex-col gap-3 pt-4 border-t border-madeira/30">
+                  <div className="flex items-center justify-between text-[11px] text-texto-secundario">
+                    <span className="flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-ambar" />
+                      Frequência:
+                    </span>
+                    <strong className="px-2 py-0.5 rounded-md bg-madeira/20 text-texto font-semibold text-[10px]">
+                      {item.frequency}
+                    </strong>
+                  </div>
 
-                  <div className="flex items-center gap-2">
+                  {/* Grid de Botões Perfeitamente Alinhados sem Transbordamento */}
+                  <div className="grid grid-cols-2 gap-2 w-full">
                     {/* Botão PDF */}
                     <button
                       onClick={() => handleGenerate(item.id, "PDF")}
                       disabled={isPdfGenerating || isXlsxGenerating}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs shadow-md hover:bg-brasa/90 transition-all disabled:opacity-50 cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs shadow-md hover:bg-brasa/90 transition-all disabled:opacity-50 cursor-pointer min-w-0"
                       title="Gerar e baixar relatório em formato PDF diagramado oficial"
                     >
-                      <FileText className="w-3.5 h-3.5 fill-current" />
-                      <span>{isPdfGenerating ? "Gerando..." : "Exportar PDF"}</span>
+                      <FileText className="w-3.5 h-3.5 fill-current shrink-0" />
+                      <span className="truncate">{isPdfGenerating ? "Gerando..." : "Exportar PDF"}</span>
                     </button>
 
                     {/* Botão Excel XLSX */}
                     <button
                       onClick={() => handleGenerate(item.id, "XLSX")}
                       disabled={isPdfGenerating || isXlsxGenerating}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-superficie-elevada border border-verde-ambiental/40 text-verde-ambiental hover:bg-verde-ambiental/10 font-bold text-xs transition-all disabled:opacity-50 cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-superficie-elevada border border-verde-ambiental/40 text-verde-ambiental hover:bg-verde-ambiental/10 font-bold text-xs transition-all disabled:opacity-50 cursor-pointer min-w-0"
                       title="Gerar e baixar planilha formatada em Excel XLSX com formatação visual"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5" />
-                      <span>{isXlsxGenerating ? "Gerando..." : "Exportar Excel"}</span>
+                      <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{isXlsxGenerating ? "Gerando..." : "Exportar Excel"}</span>
                     </button>
                   </div>
                 </div>

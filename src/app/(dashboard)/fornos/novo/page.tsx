@@ -1,5 +1,4 @@
 "use client";
-import { showToast } from "@/lib/toast";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,9 +6,10 @@ import { motion } from "framer-motion";
 import { useData } from "@/contexts/data-context";
 import { PageHeader } from "@/components/shared/page-header";
 import type { Furnace } from "@/types/furnace";
-import { ArrowLeft, Save, Flame, MapPin } from "lucide-react";
+import { ArrowLeft, Save, Flame } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { showToast } from "@/lib/toast";
 
 const UNIT_OPTIONS = [
   { id: "unit_001", name: "Unidade Matriz" },
@@ -17,16 +17,13 @@ const UNIT_OPTIONS = [
   { id: "unit_003", name: "Filial Sul" },
 ];
 
-const SECTOR_OPTIONS = [
-  "Setor A — Bateria Norte",
-  "Setor A — Bateria Sul",
-  "Setor B — Bateria Leste",
-  "Setor B — Bateria Oeste",
-  "Setor C — Expansão",
-  "Setor D — Reserva",
+const FURNACE_MODELS = [
+  "Tradicional Superfície",
+  "Rabo de Quente",
+  "Cilíndrico Metálico",
+  "Forno Retangular",
 ];
 
-const FURNACE_MODELS = ["Tradicional Superfície", "Rabo de Quente", "Cilíndrico Metálico", "Forno Retangular"];
 const FURNACE_TYPES = ["Alvenaria", "Metálico", "Híbrido"];
 
 export default function NovoFornoPage() {
@@ -34,19 +31,13 @@ export default function NovoFornoPage() {
   const { furnaces, addFurnace } = useData();
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  
-  // Fake map picker state
-  const [isPickingLocation, setIsPickingLocation] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
     unitId: "unit_001",
-    location: SECTOR_OPTIONS[0],
     capacityKg: "",
     model: FURNACE_MODELS[0],
     type: FURNACE_TYPES[0],
-    lat: "",
-    lng: "",
   });
 
   const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -60,32 +51,19 @@ export default function NovoFornoPage() {
     const errs: Record<string, string> = {};
     if (!form.name.trim()) errs.name = "Informe o nome do forno";
     if (!form.capacityKg || Number(form.capacityKg) <= 0) errs.capacityKg = "Informe a capacidade em kg";
-    if (!form.lat || isNaN(Number(form.lat))) errs.lat = "Obrigatório (Use o seletor)";
-    if (!form.lng || isNaN(Number(form.lng))) errs.lng = "Obrigatório (Use o seletor)";
     return errs;
-  };
-
-  const handlePickLocation = () => {
-    setIsPickingLocation(true);
-    // Simulate opening a map and picking a location after 1.5s
-    setTimeout(() => {
-      setForm(prev => ({
-        ...prev,
-        lat: (-18.75 + (Math.random() * 0.02 - 0.01)).toFixed(6),
-        lng: (-44.42 + (Math.random() * 0.02 - 0.01)).toFixed(6),
-      }));
-      setIsPickingLocation(false);
-      setErrors(prev => ({ ...prev, lat: "", lng: "" }));
-    }, 1500);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs = validate();
-    if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      return;
+    }
 
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 400));
 
     const unitName = UNIT_OPTIONS.find((u) => u.id === form.unitId)?.name ?? "Unidade Matriz";
     const now = new Date().toISOString();
@@ -93,15 +71,13 @@ export default function NovoFornoPage() {
 
     const newFurnace: Furnace = {
       id,
-      name: form.name,
+      name: form.name.trim(),
       code: nextCode,
       unitId: form.unitId,
       unitName,
-      location: form.location,
+      location: unitName,
       model: form.model,
       type: form.type,
-      lat: Number(form.lat),
-      lng: Number(form.lng),
       capacityKg: Number(form.capacityKg),
       status: "available",
       currentTemperature: 28,
@@ -121,11 +97,14 @@ export default function NovoFornoPage() {
     };
 
     addFurnace(newFurnace);
+    showToast(`Forno ${newFurnace.name} (${newFurnace.code}) cadastrado com sucesso!`, "success");
     router.push("/fornos");
   };
 
-  const inputClass = "w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 text-sm text-texto placeholder:text-texto-secundario focus:outline-none focus:border-brasa transition-colors";
-  const labelClass = "text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-1.5 block";
+  const inputClass =
+    "w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 text-sm text-texto placeholder:text-texto-secundario focus:outline-none focus:border-brasa transition-colors";
+  const labelClass =
+    "text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-1.5 block";
 
   return (
     <motion.div
@@ -135,7 +114,10 @@ export default function NovoFornoPage() {
       transition={{ duration: 0.4 }}
     >
       <div className="flex items-center gap-3">
-        <Link href="/fornos" className="flex items-center gap-1.5 text-sm text-texto-secundario hover:text-texto transition-colors">
+        <Link
+          href="/fornos"
+          className="flex items-center gap-1.5 text-sm text-texto-secundario hover:text-texto transition-colors"
+        >
           <ArrowLeft className="w-4 h-4" />
           Fornos
         </Link>
@@ -153,7 +135,9 @@ export default function NovoFornoPage() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <div className="bg-superficie rounded-2xl border border-madeira/50 p-6 flex flex-col gap-5">
-          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">Identificação e Capacidade</h2>
+          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">
+            Identificação e Capacidade
+          </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -168,7 +152,7 @@ export default function NovoFornoPage() {
               {errors.name && <p className="text-xs text-red-400 mt-1">{errors.name}</p>}
             </div>
             <div>
-              <label className={labelClass}>Código (auto)</label>
+              <label className={labelClass}>Código (automático)</label>
               <input
                 type="text"
                 value={nextCode}
@@ -182,7 +166,11 @@ export default function NovoFornoPage() {
             <div>
               <label className={labelClass}>Unidade Industrial</label>
               <select value={form.unitId} onChange={set("unitId")} className={inputClass}>
-                {UNIT_OPTIONS.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                {UNIT_OPTIONS.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -202,69 +190,31 @@ export default function NovoFornoPage() {
         </div>
 
         <div className="bg-superficie rounded-2xl border border-madeira/50 p-6 flex flex-col gap-5">
-          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">Especificações Técnicas</h2>
+          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">
+            Especificações Técnicas
+          </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Modelo</label>
+              <label className={labelClass}>Modelo Construtivo</label>
               <select value={form.model} onChange={set("model")} className={inputClass}>
-                {FURNACE_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}
+                {FURNACE_MODELS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
-              <label className={labelClass}>Tipo</label>
+              <label className={labelClass}>Tipo de Material</label>
               <select value={form.type} onChange={set("type")} className={inputClass}>
-                {FURNACE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                {FURNACE_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
             </div>
-          </div>
-        </div>
-
-        <div className="bg-superficie rounded-2xl border border-madeira/50 p-6 flex flex-col gap-5">
-          <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">Localização (Obrigatória)</h2>
-          
-          <div>
-            <label className={labelClass}>Setor / Bateria</label>
-            <select value={form.location} onChange={set("location")} className={inputClass}>
-              {SECTOR_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-4 items-end">
-            <div className="flex-1 w-full">
-              <label className={labelClass}>Latitude</label>
-              <input
-                type="text"
-                value={form.lat}
-                readOnly
-                placeholder="-"
-                className={cn(inputClass, "opacity-70", errors.lat && "border-red-500/50")}
-              />
-              {errors.lat && <p className="text-xs text-red-400 mt-1">{errors.lat}</p>}
-            </div>
-            <div className="flex-1 w-full">
-              <label className={labelClass}>Longitude</label>
-              <input
-                type="text"
-                value={form.lng}
-                readOnly
-                placeholder="-"
-                className={cn(inputClass, "opacity-70", errors.lng && "border-red-500/50")}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handlePickLocation}
-              disabled={isPickingLocation}
-              className="flex-shrink-0 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-blue-500 text-white text-sm font-bold hover:bg-blue-600 transition-all"
-            >
-              {isPickingLocation ? (
-                 <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-              ) : (
-                <MapPin className="w-4 h-4" />
-              )}
-              {isPickingLocation ? "Buscando..." : "Selecionar no Mapa"}
-            </button>
           </div>
         </div>
 
@@ -292,5 +242,3 @@ export default function NovoFornoPage() {
     </motion.div>
   );
 }
-
-
