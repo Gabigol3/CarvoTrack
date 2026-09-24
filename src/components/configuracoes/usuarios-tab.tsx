@@ -1,62 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, UserCog, Trash2, Edit2, ShieldAlert, CheckCircle2, XCircle, X, Save } from "lucide-react";
 import { showToast } from "@/lib/toast";
+import { useAuth } from "@/contexts/auth-context";
 import { USER_ROLE_LABELS, type User, type UserRole } from "@/types/user";
 
-const STORAGE_KEY = "carvotrack_users_list_v1";
-
-const DEFAULT_USERS: User[] = [
-  {
-    id: "usr_1",
-    name: "João Silva",
-    email: "joao.silva@carvotrack.com",
-    role: "admin",
-    unitId: "unit_001",
-    unitName: "Unidade Matriz",
-    avatarInitials: "JS",
-    status: "active",
-    createdAt: "2025-01-15T08:00:00Z",
-  },
-  {
-    id: "usr_2",
-    name: "Carlos Mendes",
-    email: "carlos.mendes@carvotrack.com",
-    role: "operador",
-    unitId: "unit_001",
-    unitName: "Unidade Matriz",
-    avatarInitials: "CM",
-    status: "active",
-    createdAt: "2025-02-10T08:00:00Z",
-  },
-  {
-    id: "usr_3",
-    name: "Mariana Costa",
-    email: "mariana.costa@carvotrack.com",
-    role: "gestor",
-    unitId: "unit_001",
-    unitName: "Unidade Matriz",
-    avatarInitials: "MC",
-    status: "active",
-    createdAt: "2025-03-01T08:00:00Z",
-  },
-];
-
 export function UsuariosTab() {
-  const [users, setUsers] = useState<User[]>(DEFAULT_USERS);
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        setUsers(JSON.parse(stored));
-      }
-    } catch {
-      // Ignorar erro de parse
-    }
-  }, []);
+  const { users, addUser, updateUser, deleteUser } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [form, setForm] = useState({
@@ -65,15 +17,6 @@ export function UsuariosTab() {
     role: "operador" as UserRole,
     status: "active" as "active" | "inactive",
   });
-
-  const saveUsers = (nextUsers: User[]) => {
-    setUsers(nextUsers);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUsers));
-    } catch {
-      // Ignorar
-    }
-  };
 
   const handleOpenAdd = () => {
     setEditingUser(null);
@@ -93,9 +36,12 @@ export function UsuariosTab() {
   };
 
   const handleDelete = (id: string, name: string) => {
-    const updated = users.filter((u) => u.id !== id);
-    saveUsers(updated);
-    showToast(`Usuário "${name}" excluído.`, "success");
+    if (confirm(`Deseja excluir o usuário "${name}"?`)) {
+      const ok = deleteUser(id);
+      if (ok) {
+        showToast(`Usuário "${name}" excluído com sucesso.`, "success");
+      }
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -113,14 +59,18 @@ export function UsuariosTab() {
         .slice(0, 2) || "CT";
 
     if (editingUser) {
-      const updated = users.map((u) =>
-        u.id === editingUser.id ? { ...u, ...form, avatarInitials: initials } : u
-      );
-      saveUsers(updated);
+      const updated: User = {
+        ...editingUser,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        role: form.role,
+        status: form.status,
+        avatarInitials: initials,
+      };
+      updateUser(updated);
       showToast(`Usuário "${form.name}" atualizado.`, "success");
     } else {
-      const newUser: User = {
-        id: `usr_${Date.now()}`,
+      addUser({
         name: form.name.trim(),
         email: form.email.trim(),
         role: form.role,
@@ -128,10 +78,8 @@ export function UsuariosTab() {
         unitName: "Unidade Matriz",
         avatarInitials: initials,
         status: form.status,
-        createdAt: new Date().toISOString(),
-      };
-      saveUsers([...users, newUser]);
-      showToast(`Usuário "${form.name}" cadastrado.`, "success");
+      });
+      showToast(`Usuário "${form.name}" cadastrado com sucesso.`, "success");
     }
     setIsModalOpen(false);
   };

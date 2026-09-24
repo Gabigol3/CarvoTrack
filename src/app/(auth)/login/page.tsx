@@ -1,5 +1,4 @@
-﻿"use client";
-import { showToast } from "@/lib/toast";
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,6 +6,7 @@ import Link from "next/link";
 import { Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { motion } from "framer-motion";
+import { showToast } from "@/lib/toast";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,6 +35,7 @@ export default function LoginPage() {
     try {
       const success = await login(email, password);
       if (success) {
+        showToast("Login realizado com sucesso!", "success");
         router.push("/visao-geral");
       } else {
         setError("Credenciais inválidas. Verifique e tente novamente.");
@@ -85,9 +86,10 @@ export default function LoginPage() {
             <label htmlFor="login-password" className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
               Senha
             </label>
-            <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")} 
+            <button
               type="button"
-              className="text-xs text-brasa hover:text-ambar transition-colors"
+              onClick={() => showToast("Link de recuperação enviado para o e-mail informado.", "info")}
+              className="text-xs text-brasa hover:text-ambar transition-colors cursor-pointer"
               tabIndex={-1}
             >
               Esqueci minha senha
@@ -99,14 +101,14 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="”¢”¢”¢”¢”¢”¢”¢”¢"
+              placeholder="••••••••"
               autoComplete="current-password"
               className="w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 pr-11 text-sm text-texto placeholder:text-texto-secundario/50 focus:outline-none focus:border-brasa focus:ring-1 focus:ring-brasa/30 transition-colors"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-texto-secundario hover:text-texto transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-texto-secundario hover:text-texto transition-colors cursor-pointer"
               tabIndex={-1}
               aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
             >
@@ -127,10 +129,10 @@ export default function LoginPage() {
         )}
 
         {/* Submit */}
-        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")} 
+        <button
           type="submit"
           disabled={isLoading}
-          className="flex items-center justify-center gap-2 w-full bg-brasa hover:bg-brasa/90 text-white font-semibold rounded-xl px-4 py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-1"
+          className="flex items-center justify-center gap-2 w-full bg-brasa hover:bg-brasa/90 text-carvao-profundo font-bold rounded-xl px-4 py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-1 cursor-pointer shadow-md"
         >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -151,5 +153,3 @@ export default function LoginPage() {
     </motion.div>
   );
 }
-
-

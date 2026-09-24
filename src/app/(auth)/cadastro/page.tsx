@@ -1,5 +1,4 @@
-﻿"use client";
-import { showToast } from "@/lib/toast";
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -8,6 +7,7 @@ import { Eye, EyeOff, UserPlus, Loader2, ChevronDown } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { USER_ROLE_LABELS, type UserRole } from "@/types/user";
 import { motion } from "framer-motion";
+import { showToast } from "@/lib/toast";
 
 const AVAILABLE_ROLES: UserRole[] = ["operador", "gestor", "engenheiro", "logistica", "visualizador"];
 
@@ -51,6 +51,7 @@ export default function CadastroPage() {
     try {
       const success = await register(name, email, password, role);
       if (success) {
+        showToast(`Conta criada com sucesso! Bem-vindo ao CarvoTrack, ${name}.`, "success");
         router.push("/visao-geral");
       }
     } catch {
@@ -121,7 +122,7 @@ export default function CadastroPage() {
         {/* Role */}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="register-role" className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-            Função
+            Função / Cargo
           </label>
           <div className="relative">
             <select
@@ -158,7 +159,7 @@ export default function CadastroPage() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-texto-secundario hover:text-texto transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-texto-secundario hover:text-texto transition-colors cursor-pointer"
               tabIndex={-1}
               aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
             >
@@ -197,10 +198,10 @@ export default function CadastroPage() {
         )}
 
         {/* Submit */}
-        <button onClick={() => showToast("Funcionalidade em desenvolvimento.", "warning")} 
+        <button
           type="submit"
           disabled={isLoading}
-          className="flex items-center justify-center gap-2 w-full bg-brasa hover:bg-brasa/90 text-white font-semibold rounded-xl px-4 py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-1"
+          className="flex items-center justify-center gap-2 w-full bg-brasa hover:bg-brasa/90 text-carvao-profundo font-bold rounded-xl px-4 py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-1 cursor-pointer shadow-md"
         >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -220,5 +221,3 @@ export default function CadastroPage() {
     </motion.div>
   );
 }
-
-

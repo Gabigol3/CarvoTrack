@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
+import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import {
   FileText,
@@ -15,8 +16,14 @@ import {
   Briefcase,
   Sparkles,
   CheckCircle2,
+  Lock,
+  ShieldAlert,
+  ArrowRight,
 } from "lucide-react";
 import { useData } from "@/contexts/data-context";
+import { useAuth } from "@/contexts/auth-context";
+import { canGenerateReports } from "@/lib/permissions";
+import { USER_ROLE_LABELS } from "@/types/user";
 import { showToast } from "@/lib/toast";
 import {
   generateReport,
@@ -74,12 +81,23 @@ const COLOR_MAP: Record<
 
 export default function RelatoriosPage() {
   const dataContext = useData();
+  const { user } = useAuth();
   const { furnaces, lots, metrics } = dataContext;
   const [period, setPeriod] = useState<ReportPeriod>("month");
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   const [recentReports, setRecentReports] = useState<GeneratedReportItem[]>([]);
 
+  const isAllowedToExport = canGenerateReports(user?.role);
+
   const handleGenerate = async (templateId: ReportId, format: ReportFormat) => {
+    if (!isAllowedToExport) {
+      showToast(
+        `Acesso Negado: Seu cargo atual (${user ? USER_ROLE_LABELS[user.role] : "Operador"}) não possui permissão para emitir relatórios oficiais. Esta função é exclusiva para Gestores e Administradores.`,
+        "error"
+      );
+      return;
+    }
+
     const template = REPORT_TEMPLATES.find((t) => t.id === templateId);
     if (!template) return;
 
@@ -132,6 +150,32 @@ export default function RelatoriosPage() {
         title="Central de Relatórios & Inteligência"
         description="Emissão oficial de balanços analíticos, relatórios ESG, telemetria térmica, auditorias de balança e relatório geral executivo em PDF diagramado e planilhas Excel estruturadas."
       />
+
+      {/* Banner de Restrição por Cargo (se usuário for Operador ou perfil sem permissão de relatórios) */}
+      {!isAllowedToExport && (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-red-500/10 via-amber-500/10 to-red-500/10 border border-amber-500/30">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 mt-0.5 sm:mt-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-texto flex items-center gap-2">
+                Acesso Restrito: Emissão de Relatórios Oficiais
+              </h3>
+              <p className="text-xs text-texto-secundario mt-0.5 leading-relaxed">
+                Seu perfil atual (<strong>{user ? USER_ROLE_LABELS[user.role] : "Operador"}</strong>) tem foco no cadastro de lotes e monitoramento de campo. Apenas <strong>Gestores</strong> e <strong>Administradores</strong> têm autorização para emitir balanços e relatórios oficiais em PDF ou Excel.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/usuarios"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-superficie-elevada hover:bg-brasa hover:text-carvao-profundo text-texto text-xs font-bold border border-madeira/50 hover:border-brasa transition-all whitespace-nowrap shrink-0 shadow-sm"
+          >
+            Simular como Gestor na Gestão de Usuários
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
 
       {/* Ribbon de Resumo de Dados Operacionais */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 p-4 rounded-2xl bg-superficie border border-madeira/50">
@@ -221,7 +265,12 @@ export default function RelatoriosPage() {
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between p-5 lg:p-6 rounded-2xl bg-superficie border border-madeira/50 hover:border-madeira-clara transition-all shadow-sm overflow-hidden group"
+                className={cn(
+                  "flex flex-col justify-between p-5 lg:p-6 rounded-2xl bg-superficie border transition-all shadow-sm overflow-hidden group",
+                  isAllowedToExport
+                    ? "border-madeira/50 hover:border-madeira-clara"
+                    : "border-madeira/30 opacity-90"
+                )}
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3">
@@ -263,28 +312,66 @@ export default function RelatoriosPage() {
                     </strong>
                   </div>
 
-                  {/* Grid de Botões Perfeitamente Alinhados sem Transbordamento */}
+                  {/* Grid de Botões com Verificação de Permissão RBAC */}
                   <div className="grid grid-cols-2 gap-2 w-full">
                     {/* Botão PDF */}
                     <button
                       onClick={() => handleGenerate(item.id, "PDF")}
-                      disabled={isPdfGenerating || isXlsxGenerating}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs shadow-md hover:bg-brasa/90 transition-all disabled:opacity-50 cursor-pointer min-w-0"
-                      title="Gerar e baixar relatório em formato PDF diagramado oficial"
+                      disabled={isPdfGenerating || isXlsxGenerating || !isAllowedToExport}
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-bold text-xs transition-all min-w-0",
+                        isAllowedToExport
+                          ? "bg-brasa text-carvao-profundo shadow-md hover:bg-brasa/90 disabled:opacity-50 cursor-pointer"
+                          : "bg-madeira/20 text-texto-secundario border border-madeira/40 cursor-not-allowed"
+                      )}
+                      title={
+                        isAllowedToExport
+                          ? "Gerar e baixar relatório em formato PDF diagramado oficial"
+                          : "Apenas Gestores e Administradores podem gerar relatórios"
+                      }
                     >
-                      <FileText className="w-3.5 h-3.5 fill-current shrink-0" />
-                      <span className="truncate">{isPdfGenerating ? "Gerando..." : "Exportar PDF"}</span>
+                      {!isAllowedToExport ? (
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <FileText className="w-3.5 h-3.5 fill-current shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {!isAllowedToExport
+                          ? "Requer Gestor"
+                          : isPdfGenerating
+                          ? "Gerando..."
+                          : "Exportar PDF"}
+                      </span>
                     </button>
 
                     {/* Botão Excel XLSX */}
                     <button
                       onClick={() => handleGenerate(item.id, "XLSX")}
-                      disabled={isPdfGenerating || isXlsxGenerating}
-                      className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-superficie-elevada border border-verde-ambiental/40 text-verde-ambiental hover:bg-verde-ambiental/10 font-bold text-xs transition-all disabled:opacity-50 cursor-pointer min-w-0"
-                      title="Gerar e baixar planilha formatada em Excel XLSX com formatação visual"
+                      disabled={isPdfGenerating || isXlsxGenerating || !isAllowedToExport}
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-bold text-xs transition-all min-w-0",
+                        isAllowedToExport
+                          ? "bg-superficie-elevada border border-verde-ambiental/40 text-verde-ambiental hover:bg-verde-ambiental/10 disabled:opacity-50 cursor-pointer"
+                          : "bg-madeira/20 text-texto-secundario border border-madeira/40 cursor-not-allowed"
+                      )}
+                      title={
+                        isAllowedToExport
+                          ? "Gerar e baixar planilha formatada em Excel XLSX com formatação visual"
+                          : "Apenas Gestores e Administradores podem gerar relatórios"
+                      }
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{isXlsxGenerating ? "Gerando..." : "Exportar Excel"}</span>
+                      {!isAllowedToExport ? (
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {!isAllowedToExport
+                          ? "Requer Gestor"
+                          : isXlsxGenerating
+                          ? "Gerando..."
+                          : "Exportar Excel"}
+                      </span>
                     </button>
                   </div>
                 </div>
