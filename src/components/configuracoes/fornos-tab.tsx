@@ -50,6 +50,9 @@ export function FornosTab() {
   const handleSave = () => {
     try {
       localStorage.setItem("carvotrack_furnace_params", JSON.stringify(config));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("carvotrack_settings_updated"));
+      }
       showToast("Parâmetros operacionais dos fornos salvos com sucesso!", "success");
     } catch {
       showToast("Erro ao salvar parâmetros.", "error");
@@ -61,6 +64,9 @@ export function FornosTab() {
       setConfig(DEFAULT_FURNACE_CONFIG);
       try {
         localStorage.setItem("carvotrack_furnace_params", JSON.stringify(DEFAULT_FURNACE_CONFIG));
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("carvotrack_settings_updated"));
+        }
       } catch {
         // ignore
       }

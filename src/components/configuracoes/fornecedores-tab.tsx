@@ -71,6 +71,9 @@ export function FornecedoresTab() {
     setSuppliers(nextSuppliers);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSuppliers));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("carvotrack_settings_updated"));
+      }
     } catch {
       // Ignorar erros de quota
     }

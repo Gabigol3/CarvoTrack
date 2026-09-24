@@ -70,6 +70,9 @@ export function MadeiraTab() {
     setWoods(nextWoods);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextWoods));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("carvotrack_settings_updated"));
+      }
     } catch {
       // Ignorar
     }

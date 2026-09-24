@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useData } from "@/contexts/data-context";
 import { useAuth } from "@/contexts/auth-context";
+import { useSystemSettings } from "@/lib/system-settings";
 import { PageHeader } from "@/components/shared/page-header";
-import { WOOD_TYPES } from "@/types/lot";
 import type { Lot } from "@/types/lot";
-import { ArrowLeft, Save, Boxes } from "lucide-react";
+import { ArrowLeft, Save, Boxes, TreePine, Truck } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { showToast } from "@/lib/toast";
@@ -17,11 +17,13 @@ export default function NovoLotePage() {
   const router = useRouter();
   const { addLot } = useData();
   const { user } = useAuth();
+  const { activeWoodTypes, activeSupplierNames } = useSystemSettings();
+
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [form, setForm] = useState({
-    woodType: WOOD_TYPES[0],
+    woodType: "",
     woodOrigin: "",
     supplier: "",
     entryDate: new Date().toISOString().split("T")[0],
@@ -32,6 +34,13 @@ export default function NovoLotePage() {
     notes: "",
   });
 
+  // Atualiza o tipo de madeira padrão quando os tipos ativos forem carregados
+  useEffect(() => {
+    if (activeWoodTypes.length > 0 && !form.woodType) {
+      setForm((prev) => ({ ...prev, woodType: activeWoodTypes[0] }));
+    }
+  }, [activeWoodTypes, form.woodType]);
+
   const set = (field: string) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
@@ -41,6 +50,7 @@ export default function NovoLotePage() {
 
   const validate = () => {
     const errs: Record<string, string> = {};
+    if (!form.woodType.trim()) errs.woodType = "Selecione o tipo de madeira";
     if (!form.woodOrigin.trim()) errs.woodOrigin = "Informe a origem da madeira";
     if (!form.supplier.trim()) errs.supplier = "Informe o fornecedor";
     if (!form.entryDate.trim()) errs.entryDate = "Informe a data de entrada";
@@ -73,7 +83,7 @@ export default function NovoLotePage() {
       code,
       furnaceId: null,
       furnaceName: null,
-      woodType: form.woodType,
+      woodType: form.woodType || activeWoodTypes[0] || "Eucalipto Grandis",
       woodOrigin: form.woodOrigin.trim(),
       supplier: form.supplier.trim(),
       entryDate: form.entryDate,
@@ -93,7 +103,7 @@ export default function NovoLotePage() {
     };
 
     addLot(newLot);
-    showToast(`Lote ${newLot.code} cadastrado com sucesso pelo operador!`, "success");
+    showToast(`Lote ${newLot.code} (${newLot.woodType}) cadastrado com sucesso!`, "success");
     router.push("/lotes");
   };
 
@@ -137,17 +147,31 @@ export default function NovoLotePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Tipo de Madeira</label>
-              <select value={form.woodType} onChange={set("woodType")} className={inputClass}>
-                {WOOD_TYPES.map((w) => (
-                  <option key={w} value={w}>
-                    {w}
-                  </option>
-                ))}
-              </select>
+              <label className={labelClass}>
+                Tipo / Espécie de Madeira *
+              </label>
+              <div className="relative">
+                <select
+                  value={form.woodType}
+                  onChange={set("woodType")}
+                  className={cn(inputClass, errors.woodType && "border-red-500/50", "cursor-pointer")}
+                >
+                  {activeWoodTypes.map((w) => (
+                    <option key={w} value={w}>
+                      {w}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {errors.woodType && <p className="text-xs text-red-400 mt-1">{errors.woodType}</p>}
+              <p className="text-[10px] text-texto-secundario mt-1 flex items-center gap-1">
+                <TreePine className="w-3 h-3 text-verde-ambiental" />
+                Espécies sincronizadas com os parâmetros da gerência.
+              </p>
             </div>
+
             <div>
-              <label className={labelClass}>Data de Entrada</label>
+              <label className={labelClass}>Data de Entrada *</label>
               <input
                 type="date"
                 value={form.entryDate}
@@ -160,23 +184,34 @@ export default function NovoLotePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Fornecedor</label>
+              <label className={labelClass}>Fornecedor *</label>
               <input
                 type="text"
+                list="suppliers-datalist"
                 value={form.supplier}
                 onChange={set("supplier")}
-                placeholder="Ex: Empresa Madeiras S.A"
+                placeholder="Selecione ou digite o fornecedor"
                 className={cn(inputClass, errors.supplier && "border-red-500/50")}
               />
+              <datalist id="suppliers-datalist">
+                {activeSupplierNames.map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
               {errors.supplier && <p className="text-xs text-red-400 mt-1">{errors.supplier}</p>}
+              <p className="text-[10px] text-texto-secundario mt-1 flex items-center gap-1">
+                <Truck className="w-3 h-3 text-ambar" />
+                Sugestões da lista oficial de fornecedores ativos.
+              </p>
             </div>
+
             <div>
-              <label className={labelClass}>Origem / Fazenda</label>
+              <label className={labelClass}>Origem / Fazenda *</label>
               <input
                 type="text"
                 value={form.woodOrigin}
                 onChange={set("woodOrigin")}
-                placeholder="Ex: Fazenda São João"
+                placeholder="Ex: Fazenda São João — Gleba 4"
                 className={cn(inputClass, errors.woodOrigin && "border-red-500/50")}
               />
               {errors.woodOrigin && <p className="text-xs text-red-400 mt-1">{errors.woodOrigin}</p>}
@@ -191,7 +226,7 @@ export default function NovoLotePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className={labelClass}>Volume (m³)</label>
+              <label className={labelClass}>Volume (m³) *</label>
               <input
                 type="number"
                 min="1"
@@ -203,8 +238,9 @@ export default function NovoLotePage() {
               />
               {errors.volumeM3 && <p className="text-xs text-red-400 mt-1">{errors.volumeM3}</p>}
             </div>
+
             <div>
-              <label className={labelClass}>Peso Inicial (kg)</label>
+              <label className={labelClass}>Peso Inicial (kg) *</label>
               <input
                 type="number"
                 min="100"
@@ -218,8 +254,9 @@ export default function NovoLotePage() {
                 <p className="text-xs text-red-400 mt-1">{errors.initialWeightKg}</p>
               )}
             </div>
+
             <div>
-              <label className={labelClass}>Umidade (%)</label>
+              <label className={labelClass}>Umidade (%) *</label>
               <input
                 type="number"
                 min="0"

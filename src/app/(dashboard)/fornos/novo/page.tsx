@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useData } from "@/contexts/data-context";
+import { useSystemSettings } from "@/lib/system-settings";
 import { PageHeader } from "@/components/shared/page-header";
 import type { Furnace } from "@/types/furnace";
-import { ArrowLeft, Save, Flame } from "lucide-react";
+import { ArrowLeft, Save, Flame, Settings } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { showToast } from "@/lib/toast";
@@ -29,16 +30,23 @@ const FURNACE_TYPES = ["Alvenaria", "Metálico", "Híbrido"];
 export default function NovoFornoPage() {
   const router = useRouter();
   const { furnaces, addFurnace } = useData();
+  const { furnaceConfig } = useSystemSettings();
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [form, setForm] = useState({
     name: "",
     unitId: "unit_001",
-    capacityKg: "",
+    capacityKg: String(furnaceConfig.defaultCapacityKg || "45000"),
     model: FURNACE_MODELS[0],
     type: FURNACE_TYPES[0],
   });
+
+  useEffect(() => {
+    if (furnaceConfig.defaultCapacityKg && !form.capacityKg) {
+      setForm((prev) => ({ ...prev, capacityKg: String(furnaceConfig.defaultCapacityKg) }));
+    }
+  }, [furnaceConfig.defaultCapacityKg, form.capacityKg]);
 
   const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -129,7 +137,7 @@ export default function NovoFornoPage() {
         </div>
         <PageHeader
           title="Novo Forno"
-          description="Cadastre um novo forno na unidade industrial"
+          description="Cadastre um novo forno na unidade industrial seguindo os parâmetros da gerência."
         />
       </div>
 
@@ -141,7 +149,7 @@ export default function NovoFornoPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Nome do Forno</label>
+              <label className={labelClass}>Nome do Forno *</label>
               <input
                 type="text"
                 value={form.name}
@@ -164,7 +172,7 @@ export default function NovoFornoPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Unidade Industrial</label>
+              <label className={labelClass}>Unidade Industrial *</label>
               <select value={form.unitId} onChange={set("unitId")} className={inputClass}>
                 {UNIT_OPTIONS.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -174,7 +182,7 @@ export default function NovoFornoPage() {
               </select>
             </div>
             <div>
-              <label className={labelClass}>Capacidade (kg)</label>
+              <label className={labelClass}>Capacidade em Carga (kg) *</label>
               <input
                 type="number"
                 min="1000"
@@ -185,6 +193,10 @@ export default function NovoFornoPage() {
                 className={cn(inputClass, errors.capacityKg && "border-red-500/50")}
               />
               {errors.capacityKg && <p className="text-xs text-red-400 mt-1">{errors.capacityKg}</p>}
+              <p className="text-[10px] text-texto-secundario mt-1 flex items-center gap-1">
+                <Settings className="w-3 h-3 text-brasa" />
+                Padrão sugerido nas configurações: {furnaceConfig.defaultCapacityKg.toLocaleString("pt-BR")} kg
+              </p>
             </div>
           </div>
         </div>
@@ -228,10 +240,10 @@ export default function NovoFornoPage() {
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-semibold hover:bg-brasa/90 disabled:opacity-50 transition-all shadow-lg shadow-brasa/20 cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-carvao-profundo text-sm font-bold hover:bg-brasa/90 disabled:opacity-50 transition-all shadow-lg shadow-brasa/20 cursor-pointer"
           >
             {saving ? (
-              <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+              <span className="h-4 w-4 rounded-full border-2 border-carvao-profundo border-t-transparent animate-spin" />
             ) : (
               <Save className="w-4 h-4" />
             )}
