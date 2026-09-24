@@ -4,11 +4,14 @@ import { motion } from "framer-motion";
 import { useData } from "@/contexts/data-context";
 import { PageHeader } from "@/components/shared/page-header";
 import { MetricCard } from "@/components/shared/metric-card";
-import { Percent, TrendingUp, BarChart3, Scale } from "lucide-react";
+import { Percent, TrendingUp, BarChart3, Scale, FileText, FileSpreadsheet } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { generateReport } from "@/lib/reports";
+import { showToast } from "@/lib/toast";
 
 export default function RendimentoPage() {
-  const { lots } = useData();
+  const dataContext = useData();
+  const { lots } = dataContext;
 
   // Dados reais dos lotes
   const completedLots = lots.filter((l) => l.status === "completed" && l.finalWeightKg !== null);
@@ -20,6 +23,15 @@ export default function RendimentoPage() {
   const totalWoodTons = (totalWoodKg / 1000).toFixed(1);
 
   const globalYield = totalWoodKg > 0 ? ((totalCharcoalKg / totalWoodKg) * 100).toFixed(1) : "0.0";
+
+  const handleExport = (format: "PDF" | "CSV") => {
+    try {
+      generateReport("rep-1", format, dataContext, "month");
+      showToast(`Relatório de Rendimento exportado em ${format} com sucesso!`, "success");
+    } catch {
+      showToast("Erro ao exportar relatório de rendimento.", "error");
+    }
+  };
 
   // Gerar dados para o gráfico baseado em lotes recentes
   const chartData = completedLots.slice(-6).map((lot) => ({
@@ -41,10 +53,28 @@ export default function RendimentoPage() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      <PageHeader
-        title="Rendimento de Carvão"
-        description="Acompanhamento detalhado da conversão de lenha em carvão vegetal (em toneladas)."
-      />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <PageHeader
+          title="Rendimento de Carvão"
+          description="Acompanhamento detalhado da conversão de lenha em carvão vegetal (em toneladas)."
+        />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handleExport("PDF")}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs hover:bg-brasa/90 transition-all shadow-md cursor-pointer"
+          >
+            <FileText className="w-4 h-4 fill-current" />
+            Exportar PDF
+          </button>
+          <button
+            onClick={() => handleExport("CSV")}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-superficie hover:bg-superficie-elevada border border-madeira/50 text-texto font-semibold text-xs transition-all shadow-sm cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-verde-ambiental" />
+            Exportar CSV
+          </button>
+        </div>
+      </div>
 
       {/* Cards de Métricas */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">

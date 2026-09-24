@@ -12,137 +12,112 @@ import {
   Layers,
   Leaf,
   Scale,
+  Briefcase,
+  Sparkles,
+  CheckCircle2,
 } from "lucide-react";
 import { useData } from "@/contexts/data-context";
 import { showToast } from "@/lib/toast";
+import {
+  generateReport,
+  REPORT_TEMPLATES,
+  type ReportId,
+  type ReportFormat,
+  type ReportPeriod,
+  type GeneratedReportItem,
+} from "@/lib/reports";
+import { cn } from "@/lib/utils";
 
-interface GeneratedReport {
-  id: string;
-  name: string;
-  category: string;
-  period: string;
-  format: "PDF" | "XLSX" | "JSON";
-  generatedAt: string;
-  fileSize: string;
-  data: Record<string, unknown>;
-}
+const ICONS_MAP: Record<ReportId, React.ElementType> = {
+  "rep-1": BarChart2,
+  "rep-2": Leaf,
+  "rep-3": Layers,
+  "rep-4": Scale,
+  "rep-5": Briefcase,
+};
 
-const TEMPLATES = [
-  {
-    id: "rep-1",
-    title: "Relatório Consolidado de Produção & Rendimento",
-    description: "Análise completa de madeira processada, carvão produzido, rendimento gravimétrico por bateria e operador.",
-    icon: BarChart2,
+const COLOR_MAP: Record<
+  ReportId,
+  { color: string; bg: string; border: string; accent: string }
+> = {
+  "rep-1": {
     color: "text-brasa",
     bg: "bg-brasa/10",
-    border: "border-brasa/20",
-    frequency: "Mensal",
+    border: "border-brasa/25",
+    accent: "bg-brasa",
   },
-  {
-    id: "rep-2",
-    title: "Balanço de Carbono & Sustentabilidade ESG",
-    description: "Cálculo oficial de CO₂ evitado, rastreabilidade de florestas plantadas e conformidade para siderurgia verde.",
-    icon: Leaf,
+  "rep-2": {
     color: "text-verde-ambiental",
     bg: "bg-verde-ambiental/10",
-    border: "border-verde-ambiental/20",
-    frequency: "Trimestral",
+    border: "border-verde-ambiental/25",
+    accent: "bg-verde-ambiental",
   },
-  {
-    id: "rep-3",
-    title: "Eficiência Térmica & Telemetria de Fornos",
-    description: "Curvas de temperatura de pirólise, tempos de ciclo (secagem/queima/resfriamento) e paradas de manutenção.",
-    icon: Layers,
+  "rep-3": {
     color: "text-ambar",
     bg: "bg-ambar/10",
-    border: "border-ambar/20",
-    frequency: "Semanal",
+    border: "border-ambar/25",
+    accent: "bg-ambar",
   },
-  {
-    id: "rep-4",
-    title: "Conferência de Balança & Rendimento de Lotes",
-    description: "Auditoria gravimétrica detalhada: peso bruto de madeira verde vs. peso líquido de carvão descarregado.",
-    icon: Scale,
+  "rep-4": {
     color: "text-sky-400",
     bg: "bg-sky-500/10",
-    border: "border-sky-500/20",
-    frequency: "Por Lote",
+    border: "border-sky-500/25",
+    accent: "bg-sky-500",
   },
-];
+  "rep-5": {
+    color: "text-indigo-400",
+    bg: "bg-indigo-500/10",
+    border: "border-indigo-500/25",
+    accent: "bg-indigo-500",
+  },
+};
 
 export default function RelatoriosPage() {
-  const { furnaces, lots, orders, history, metrics } = useData();
-  const [period, setPeriod] = useState("month");
-  const [isGenerating, setIsGenerating] = useState<string | null>(null);
-  const [recentReports, setRecentReports] = useState<GeneratedReport[]>([]);
+  const dataContext = useData();
+  const { furnaces, lots, metrics } = dataContext;
+  const [period, setPeriod] = useState<ReportPeriod>("month");
+  const [generatingKey, setGeneratingKey] = useState<string | null>(null);
+  const [recentReports, setRecentReports] = useState<GeneratedReportItem[]>([]);
 
-  const handleGenerate = (id: string, format: "JSON" | "PDF" | "XLSX" = "JSON") => {
-    const template = TEMPLATES.find((t) => t.id === id);
+  const handleGenerate = async (templateId: ReportId, format: ReportFormat) => {
+    const template = REPORT_TEMPLATES.find((t) => t.id === templateId);
     if (!template) return;
 
-    setIsGenerating(id);
+    const actionKey = `${templateId}_${format}`;
+    setGeneratingKey(actionKey);
 
-    setTimeout(() => {
-      setIsGenerating(null);
-
-      const reportPayload = {
-        titulo: template.title,
-        periodo: period,
-        formato: format,
-        dataGeracao: new Date().toISOString(),
-        resumo: {
-          fornosAtivos: furnaces.length,
-          lotesProcessados: lots.length,
-          encomendas: orders.length,
-          historicoCiclos: history.length,
-          co2EvitadoKg: metrics.co2ReducedKg,
-          rendimentoMedioPct: metrics.avgYieldPercentage,
-        },
-        dadosDetalhados: {
-          fornos: furnaces,
-          lotes: lots,
-        },
-      };
-
-      const jsonStr = JSON.stringify(reportPayload, null, 2);
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(jsonStr);
-      const fileName = `${template.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${period}.${format.toLowerCase()}`;
-
-      const downloadAnchor = document.createElement("a");
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", fileName);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-
-      const newReport: GeneratedReport = {
-        id: `rep_${Date.now()}`,
-        name: fileName,
-        category: template.frequency,
-        period: period.toUpperCase(),
-        format,
-        generatedAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-        fileSize: `${(jsonStr.length / 1024).toFixed(1)} KB`,
-        data: reportPayload,
-      };
-
-      setRecentReports((prev) => [newReport, ...prev]);
-      showToast(`Relatório "${template.title}" gerado e baixado com sucesso!`, "success");
-    }, 600);
+    try {
+      const item = await generateReport(templateId, format, dataContext, period);
+      setRecentReports((prev) => [item, ...prev]);
+      showToast(
+        `Relatório "${template.title}" exportado com sucesso em ${format}!`,
+        "success"
+      );
+    } catch (err) {
+      console.error("Erro ao gerar relatório:", err);
+      showToast("Ocorreu um erro ao compilar o relatório.", "error");
+    } finally {
+      setGeneratingKey(null);
+    }
   };
 
-  const handleDownloadExisting = (rep: GeneratedReport) => {
+  const handleDownloadExisting = async (rep: GeneratedReportItem) => {
     try {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(rep.data, null, 2));
-      const downloadAnchor = document.createElement("a");
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", rep.name);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      showToast(`Download de "${rep.name}" iniciado.`, "success");
+      if (rep.rawContent instanceof Blob) {
+        const url = URL.createObjectURL(rep.rawContent);
+        const anchor = document.createElement("a");
+        anchor.setAttribute("href", url);
+        anchor.setAttribute("download", rep.name);
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Download de "${rep.name}" concluído.`, "success");
+      } else {
+        await generateReport(rep.templateId, rep.format, dataContext, period);
+      }
     } catch {
-      showToast("Erro ao baixar relatório.", "error");
+      showToast("Erro ao baixar relatório do histórico.", "error");
     }
   };
 
@@ -155,82 +130,156 @@ export default function RelatoriosPage() {
     >
       <PageHeader
         title="Central de Relatórios & Inteligência"
-        description="Geração de balanços analíticos, relatórios ESG e auditorias de produção para exportação."
+        description="Emissão oficial de balanços analíticos, relatórios ESG, telemetria térmica, auditorias de balança e relatório geral executivo em PDF diagramado e planilhas Excel estruturadas."
       />
 
-      {/* Quick Generation Cards */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-            Relatórios Pré-Configurados Disponíveis
-          </h2>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-texto-secundario">Período Padrão:</span>
+      {/* Ribbon de Resumo de Dados Operacionais */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 p-4 rounded-2xl bg-superficie border border-madeira/50">
+        <div className="flex flex-col">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-texto-secundario">
+            Lotes em Histórico
+          </span>
+          <span className="text-lg font-black text-texto">{lots.length} lotes</span>
+          <span className="text-[11px] text-verde-ambiental font-medium">
+            {lots.filter((l) => l.status === "completed").length} concluídos
+          </span>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-texto-secundario">
+            Fornos Monitorados
+          </span>
+          <span className="text-lg font-black text-texto">{furnaces.length} unidades</span>
+          <span className="text-[11px] text-ambar font-medium">
+            {furnaces.filter((f) => f.status !== "available" && f.status !== "disabled").length} em operação
+          </span>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-texto-secundario">
+            Rendimento Médio
+          </span>
+          <span className="text-lg font-black text-texto">
+            {metrics.avgYieldPercentage > 0
+              ? `${metrics.avgYieldPercentage.toFixed(1)}%`
+              : "0,0%"}
+          </span>
+          <span className="text-[11px] text-texto-secundario font-medium">Meta: 30% a 35%</span>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-texto-secundario">
+            CO₂ Evitado Acumulado
+          </span>
+          <span className="text-lg font-black text-verde-ambiental">
+            {(metrics.co2ReducedKg / 1000).toLocaleString("pt-BR", {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            })}{" "}
+            t
+          </span>
+          <span className="text-[11px] text-texto-secundario font-medium">Bio-redutor Verde</span>
+        </div>
+      </div>
+
+      {/* Cards de Modelos de Relatórios */}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-texto-secundario flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-brasa" />
+              Relatórios Disponíveis para Exportação
+            </h2>
+            <p className="text-xs text-texto-secundario mt-0.5">
+              Selecione o relatório e exporte os dados consolidados em documento PDF oficial ou planilha Excel formatada.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className="text-xs font-medium text-texto-secundario whitespace-nowrap">
+              Período de Análise:
+            </span>
             <select
               value={period}
-              onChange={(e) => setPeriod(e.target.value)}
-              className="bg-superficie border border-madeira/50 rounded-lg px-2.5 py-1 text-xs text-texto outline-none focus:border-brasa"
+              onChange={(e) => setPeriod(e.target.value as ReportPeriod)}
+              className="bg-superficie border border-madeira/50 rounded-xl px-3 py-1.5 text-xs font-semibold text-texto outline-none focus:border-brasa transition-colors cursor-pointer"
             >
               <option value="today">Hoje</option>
               <option value="week">Últimos 7 Dias</option>
               <option value="month">Este Mês</option>
               <option value="quarter">Último Trimestre</option>
               <option value="year">Ano de 2026</option>
+              <option value="all">Todos os Registros</option>
             </select>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {TEMPLATES.map((item) => {
-            const Icon = item.icon;
-            const generating = isGenerating === item.id;
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {REPORT_TEMPLATES.map((item) => {
+            const Icon = ICONS_MAP[item.id] || BarChart2;
+            const colors = COLOR_MAP[item.id] || COLOR_MAP["rep-1"];
+            const isPdfGenerating = generatingKey === `${item.id}_PDF`;
+            const isXlsxGenerating = generatingKey === `${item.id}_XLSX`;
 
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between p-5 rounded-2xl bg-superficie border border-madeira/50 hover:border-madeira-clara transition-all"
+                className="flex flex-col justify-between p-5 lg:p-6 rounded-2xl bg-superficie border border-madeira/50 hover:border-madeira-clara transition-all shadow-sm group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.bg} border ${item.border} ${item.color}`}>
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={cn(
+                          "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105",
+                          colors.bg,
+                          colors.border,
+                          colors.color
+                        )}
+                      >
                         <Icon className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold text-texto">{item.title}</h3>
-                        <span className="text-[10px] font-semibold text-texto-secundario uppercase tracking-wider">
-                          Frequência Recomendada: {item.frequency}
-                        </span>
+                        <h3 className="text-sm font-bold text-texto leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="text-[11px] text-texto-secundario mt-0.5 line-clamp-1">
+                          {item.subtitle}
+                        </p>
                       </div>
                     </div>
                   </div>
-                  <p className="text-xs text-texto-secundario leading-relaxed mb-4">
+
+                  <p className="text-xs text-texto-secundario leading-relaxed mb-5">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between pt-4 border-t border-madeira/30">
-                  <span className="text-[11px] text-texto-secundario flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" /> Geração instantânea
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-madeira/30">
+                  <span className="text-[11px] text-texto-secundario flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-ambar" />
+                    Frequência:{" "}
+                    <strong className="text-texto font-semibold">{item.frequency}</strong>
                   </span>
 
                   <div className="flex items-center gap-2">
+                    {/* Botão PDF */}
                     <button
-                      onClick={() => handleGenerate(item.id, "XLSX")}
-                      disabled={generating}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-superficie-elevada border border-madeira/50 hover:border-madeira-clara text-xs font-semibold text-texto hover:text-brasa transition-all cursor-pointer disabled:opacity-50"
+                      onClick={() => handleGenerate(item.id, "PDF")}
+                      disabled={isPdfGenerating || isXlsxGenerating}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs shadow-md hover:bg-brasa/90 transition-all disabled:opacity-50 cursor-pointer"
+                      title="Gerar e baixar relatório em formato PDF diagramado oficial"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5 text-verde-ambiental" />
-                      <span>XLSX</span>
+                      <FileText className="w-3.5 h-3.5 fill-current" />
+                      <span>{isPdfGenerating ? "Gerando..." : "Exportar PDF"}</span>
                     </button>
 
+                    {/* Botão Excel XLSX */}
                     <button
-                      onClick={() => handleGenerate(item.id, "JSON")}
-                      disabled={generating}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-brasa text-fundo font-bold text-xs shadow-md hover:bg-brasa/90 transition-all disabled:opacity-50 cursor-pointer"
+                      onClick={() => handleGenerate(item.id, "XLSX")}
+                      disabled={isPdfGenerating || isXlsxGenerating}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-superficie-elevada border border-verde-ambiental/40 text-verde-ambiental hover:bg-verde-ambiental/10 font-bold text-xs transition-all disabled:opacity-50 cursor-pointer"
+                      title="Gerar e baixar planilha formatada em Excel XLSX com formatação visual"
                     >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{generating ? "Gerando..." : "Gerar Dados"}</span>
+                      <FileSpreadsheet className="w-3.5 h-3.5" />
+                      <span>{isXlsxGenerating ? "Gerando..." : "Exportar Excel"}</span>
                     </button>
                   </div>
                 </div>
@@ -240,19 +289,34 @@ export default function RelatoriosPage() {
         </div>
       </div>
 
-      {/* History of Generated Reports */}
+      {/* Histórico de Relatórios Gerados na Sessão */}
       <div className="flex flex-col bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-4">
-          Histórico de Relatórios Gerados na Sessão
-        </h3>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-texto-secundario">
+              Histórico de Relatórios Gerados na Sessão
+            </h3>
+            <p className="text-xs text-texto-secundario mt-0.5">
+              Acesse e baixe novamente os arquivos gerados durante sua navegação.
+            </p>
+          </div>
+          {recentReports.length > 0 && (
+            <button
+              onClick={() => setRecentReports([])}
+              className="text-[11px] text-texto-secundario hover:text-brasa transition-colors cursor-pointer"
+            >
+              Limpar histórico
+            </button>
+          )}
+        </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-madeira/40 text-texto-secundario font-semibold uppercase tracking-wider">
               <tr>
-                <th className="pb-3">Arquivo</th>
-                <th className="pb-3">Categoria</th>
-                <th className="pb-3">Período Coberto</th>
+                <th className="pb-3">Arquivo / Relatório</th>
+                <th className="pb-3">Formato</th>
+                <th className="pb-3">Período</th>
                 <th className="pb-3">Hora de Geração</th>
                 <th className="pb-3">Tamanho</th>
                 <th className="pb-3 text-right">Ação</th>
@@ -262,12 +326,23 @@ export default function RelatoriosPage() {
               {recentReports.map((rep) => (
                 <tr key={rep.id} className="hover:bg-superficie-elevada/40 transition-colors">
                   <td className="py-3.5 font-bold text-texto flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-brasa shrink-0" />
-                    <span className="truncate max-w-xs">{rep.name}</span>
+                    {rep.format === "PDF" ? (
+                      <FileText className="w-4 h-4 text-brasa shrink-0" />
+                    ) : (
+                      <FileSpreadsheet className="w-4 h-4 text-verde-ambiental shrink-0" />
+                    )}
+                    <span className="truncate max-w-sm">{rep.name}</span>
                   </td>
                   <td className="py-3.5">
-                    <span className="px-2 py-0.5 rounded-full bg-superficie-elevada border border-madeira/40 text-[10px] font-semibold text-texto-secundario">
-                      {rep.category}
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                        rep.format === "PDF"
+                          ? "bg-brasa/15 text-brasa border-brasa/30"
+                          : "bg-verde-ambiental/15 text-verde-ambiental border-verde-ambiental/30"
+                      )}
+                    >
+                      {rep.format}
                     </span>
                   </td>
                   <td className="py-3.5 text-texto-secundario">{rep.period}</td>
@@ -276,7 +351,7 @@ export default function RelatoriosPage() {
                   <td className="py-3.5 text-right">
                     <button
                       onClick={() => handleDownloadExisting(rep)}
-                      className="inline-flex items-center gap-1 text-brasa font-bold hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-superficie-elevada hover:bg-superficie border border-madeira/50 text-texto hover:text-brasa text-xs font-semibold transition-all cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" /> Baixar
                     </button>
@@ -285,8 +360,13 @@ export default function RelatoriosPage() {
               ))}
               {recentReports.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-texto-secundario">
-                    Nenhum relatório gerado nesta sessão ainda. Escolha um dos modelos acima para exportar.
+                  <td colSpan={6} className="py-10 text-center text-texto-secundario">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <CheckCircle2 className="w-6 h-6 text-madeira-clara/60" />
+                      <p className="text-xs">
+                        Nenhum relatório emitido nesta sessão. Escolha um dos modelos acima e clique em <strong>Exportar PDF</strong> ou <strong>Exportar Excel</strong>.
+                      </p>
+                    </div>
                   </td>
                 </tr>
               )}

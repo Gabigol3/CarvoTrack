@@ -4,13 +4,15 @@ import { motion } from "framer-motion";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useData } from "@/contexts/data-context";
+import { generateReport } from "@/lib/reports";
 import {
   Leaf,
   Trees,
   ShieldCheck,
   Award,
   Flame,
-  Download,
+  FileText,
+  FileSpreadsheet,
   FileCheck2,
   Droplets,
   Globe,
@@ -54,7 +56,8 @@ const DEFAULT_ORIGINS_DATA: OriginDataPoint[] = [
 ];
 
 export default function SustentabilidadePage() {
-  const { metrics, lots } = useData();
+  const dataContext = useData();
+  const { metrics, lots } = dataContext;
 
   const totalCo2Toneladas = metrics.co2ReducedKg / 1000;
   const totalCo2Formatted = totalCo2Toneladas.toLocaleString("pt-BR", {
@@ -69,35 +72,10 @@ export default function SustentabilidadePage() {
   const originsData: OriginDataPoint[] =
     lots.length > 0 ? DEFAULT_ORIGINS_DATA : [];
 
-  const handleExportESG = () => {
+  const handleExport = (format: "PDF" | "CSV") => {
     try {
-      const report = {
-        titulo: "Relatório de Sustentabilidade & ESG - CarvoTrack",
-        dataEmissao: new Date().toLocaleDateString("pt-BR"),
-        metricas: {
-          co2EvitadoToneladas: totalCo2Toneladas,
-          arvoresPoupadasEquivalentes: arvoresSalvas,
-          creditosCarbonoEstimadosReais: creditosValorReais,
-          conformidadeFlorestal: "100% Reflorestamento Certificado (FSC/PEFC)",
-        },
-        rastreabilidade: originsData,
-        emissaoMensal: emissionsData,
-      };
-
-      const dataStr =
-        "data:text/json;charset=utf-8," +
-        encodeURIComponent(JSON.stringify(report, null, 2));
-      const downloadAnchor = document.createElement("a");
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute(
-        "download",
-        `relatorio_esg_carvotrack_${new Date().toISOString().slice(0, 10)}.json`
-      );
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-
-      showToast("Relatório ESG exportado com sucesso!", "success");
+      generateReport("rep-2", format, dataContext, "quarter");
+      showToast(`Relatório ESG exportado em ${format} com sucesso!`, "success");
     } catch {
       showToast("Erro ao exportar relatório ESG.", "error");
     }
@@ -116,13 +94,22 @@ export default function SustentabilidadePage() {
           title="Sustentabilidade & ESG"
           description="Balanço de carbono, descarbonização siderúrgica e rastreabilidade de florestas 100% plantadas."
         />
-        <button
-          onClick={handleExportESG}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-superficie hover:bg-superficie-elevada border border-madeira/50 text-texto font-semibold text-xs transition-all shadow-sm cursor-pointer"
-        >
-          <Download className="w-4 h-4 text-verde-ambiental" />
-          Exportar Relatório ESG (JSON)
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handleExport("PDF")}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-verde-ambiental text-white font-bold text-xs hover:bg-verde-ambiental/90 transition-all shadow-md cursor-pointer"
+          >
+            <FileText className="w-4 h-4 fill-current" />
+            Exportar PDF
+          </button>
+          <button
+            onClick={() => handleExport("CSV")}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-superficie hover:bg-superficie-elevada border border-madeira/50 text-texto font-semibold text-xs transition-all shadow-sm cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-verde-ambiental" />
+            Exportar CSV
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}
