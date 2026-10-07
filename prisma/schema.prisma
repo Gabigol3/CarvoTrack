@@ -1,0 +1,399 @@
+// Prisma Schema para CarvoTrack
+// Modelagem Relacional 100% em Português (PT-BR) para PostgreSQL em Nuvem
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── 1. ENUMS (PT-BR) ───────────────────────────────────────────────────────
+
+enum PapelUsuario {
+  ADMIN        @map("admin")
+  GESTOR       @map("gestor")
+  ENGENHEIRO   @map("engenheiro")
+  OPERADOR     @map("operador")
+  LOGISTICA    @map("logistica")
+  VISUALIZADOR @map("visualizador")
+}
+
+enum StatusForno {
+  LIVRE        @map("livre")
+  CARREGANDO   @map("carregando")
+  SECAGEM      @map("secagem")
+  CARBONIZACAO @map("carbonizacao")
+  PRODUZINDO   @map("produzindo")
+  RESFRIAMENTO @map("resfriamento")
+  FINALIZADO   @map("finalizado")
+  MANUTENCAO   @map("manutencao")
+  ALERTA       @map("alerta")
+  DESATIVADO   @map("desativado")
+}
+
+enum StatusLote {
+  DISPONIVEL   @map("disponivel")
+  CARBONIZACAO @map("carbonizacao")
+  FINALIZADO   @map("finalizado")
+  CANCELADO    @map("cancelado")
+}
+
+enum EtapaCiclo {
+  SECAGEM      @map("secagem")
+  CARBONIZACAO @map("carbonizacao")
+  RESFRIAMENTO @map("resfriamento")
+  FINALIZADO   @map("finalizado")
+}
+
+enum StatusPedido {
+  PENDENTE    @map("pendente")
+  APROVADO    @map("aprovado")
+  PRODUZINDO  @map("produzindo")
+  PRONTO      @map("pronto")
+  EM_TRANSITO @map("em_transito")
+  ENTREGUE    @map("entregue")
+  CANCELADO   @map("cancelado")
+}
+
+// ─── 2. EMPRESA E UNIDADE FABRIL ───────────────────────────────────────────
+
+model Empresa {
+  id           String    @id @default(uuid())
+  nome         String
+  razaoSocial  String?   @map("razao_social")
+  cnpj         String?   @unique
+  criadoEm     DateTime  @default(now()) @map("criado_em")
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em")
+  deletadoEm   DateTime? @map("deletado_em")
+
+  unidades Unidade[]
+
+  @@map("empresas")
+}
+
+model Unidade {
+  id           String    @id @default(uuid())
+  empresaId    String    @map("empresa_id")
+  nome         String
+  codigo       String    @unique
+  cidade       String?
+  estado       String?
+  latitude     Float?
+  longitude    Float?
+  ativo        Boolean   @default(true)
+  criadoEm     DateTime  @default(now()) @map("criado_em")
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em")
+  deletadoEm   DateTime? @map("deletado_em")
+
+  empresa          Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  usuarios         Usuario[]
+  fornos           Forno[]
+  lotesMadeira     LoteMadeira[]
+  ciclosProducao   CicloProducao[]
+  estoques         Estoque[]
+  pedidos          Pedido[]
+  registrosEmissao RegistroEmissao[]
+
+  @@index([empresaId])
+  @@map("unidades")
+}
+
+// ─── 3. USUÁRIOS E ACESSO ───────────────────────────────────────────────────
+
+model Usuario {
+  id                String       @id @default(uuid())
+  unidadeId         String       @map("unidade_id")
+  nome              String
+  email             String       @unique
+  senhaHash         String?      @map("senha_hash")
+  papel             PapelUsuario @default(OPERADOR)
+  iniciaisAvatar    String?      @map("iniciais_avatar")
+  avatarUrl         String?      @map("avatar_url")
+  telefone          String?
+  idade             Int?
+  genero            String?
+  escalaTrabalho    String?      @map("escala_trabalho")
+  descricao         String?
+  dataAdmissao      DateTime?    @map("data_admissao")
+  contatoEmergencia String?      @map("contato_emergencia")
+  status            String       @default("ativo") // "ativo" | "inativo"
+  ultimoAcesso      DateTime?    @map("ultimo_acesso")
+  criadoEm          DateTime     @default(now()) @map("criado_em")
+  atualizadoEm      DateTime     @updatedAt @map("atualizado_em")
+  deletadoEm        DateTime?    @map("deletado_em")
+
+  unidade          Unidade         @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
+  ciclosOperados   CicloProducao[] @relation("OperadorCiclo")
+  lotesRegistrados LoteMadeira[]   @relation("OperadorLote")
+
+  @@index([unidadeId])
+  @@index([email])
+  @@map("usuarios")
+}
+
+// ─── 4. FORNOS E SENSORES (IOT / TELEMETRIA) ───────────────────────────────
+
+model Forno {
+  id                      String      @id @default(uuid())
+  unidadeId               String      @map("unidade_id")
+  nome                    String
+  codigo                  String      @unique
+  localizacao             String?
+  latitude                Float?
+  longitude               Float?
+  capacidadeKg            Decimal     @default(0) @map("capacidade_kg") @db.Decimal(10, 2)
+  modelo                  String?
+  tipo                    String?
+  status                  StatusForno @default(LIVRE)
+  temperaturaAtual        Decimal?    @map("temperatura_atual") @db.Decimal(6, 2)
+  temperaturaAlvo         Decimal?    @map("temperatura_alvo") @db.Decimal(6, 2)
+  percentualProgresso     Decimal     @default(0) @map("percentual_progresso") @db.Decimal(5, 2)
+  etapaAtual              String?     @map("etapa_atual")
+  inicioOperacao          DateTime?   @map("inicio_operacao")
+  previsaoFim             DateTime?   @map("previsao_fim")
+  sensorOnline            Boolean     @default(false) @map("sensor_online")
+  ultimaAtualizacaoSensor DateTime?   @map("ultima_atualizacao_sensor")
+  totalFornadas           Int         @default(0) @map("total_fornadas")
+  criadoEm                DateTime    @default(now()) @map("criado_em")
+  atualizadoEm            DateTime    @updatedAt @map("atualizado_em")
+  deletadoEm              DateTime?   @map("deletado_em")
+
+  unidade        Unidade         @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  sensores       Sensor[]
+  medicoes       MedicaoSensor[]
+  ciclosProducao CicloProducao[]
+  eventos        EventoForno[]
+
+  @@index([unidadeId])
+  @@index([status])
+  @@map("fornos")
+}
+
+model Sensor {
+  id                String    @id @default(uuid())
+  fornoId           String?   @map("forno_id")
+  nome              String
+  codigo            String    @unique
+  tipo              String?
+  fabricante        String?
+  modelo            String?
+  numeroSerie       String?   @unique @map("numero_serie")
+  unidadeMedida     String    @default("°C") @map("unidade_medida")
+  precisao          String?
+  status            String    @default("ativo") // "ativo" | "inativo" | "manutencao" | "defeituoso"
+  observacoes       String?
+  ultimaLeitura     Decimal?  @map("ultima_leitura") @db.Decimal(6, 2)
+  ultimaComunicacao DateTime? @map("ultima_comunicacao")
+  criadoEm          DateTime  @default(now()) @map("criado_em")
+  atualizadoEm      DateTime  @updatedAt @map("atualizado_em")
+  deletadoEm        DateTime? @map("deletado_em")
+
+  forno    Forno?          @relation(fields: [fornoId], references: [id], onDelete: SetNull)
+  medicoes MedicaoSensor[]
+
+  @@index([fornoId])
+  @@map("sensores")
+}
+
+model MedicaoSensor {
+  id              String   @id @default(uuid())
+  fornoId         String   @map("forno_id")
+  sensorId        String?  @map("sensor_id")
+  cicloProducaoId String?  @map("ciclo_producao_id")
+  temperatura     Decimal  @db.Decimal(6, 2)
+  dataHora        DateTime @default(now()) @map("data_hora")
+
+  forno         Forno          @relation(fields: [fornoId], references: [id], onDelete: Cascade)
+  sensor        Sensor?        @relation(fields: [sensorId], references: [id], onDelete: SetNull)
+  cicloProducao CicloProducao? @relation(fields: [cicloProducaoId], references: [id], onDelete: SetNull)
+
+  @@index([fornoId, dataHora(sort: Desc)])
+  @@index([sensorId])
+  @@index([cicloProducaoId])
+  @@map("medicoes_sensores")
+}
+
+model EventoForno {
+  id        String   @id @default(uuid())
+  fornoId   String   @map("forno_id")
+  titulo    String
+  descricao String?
+  tipo      String   @default("info") // "info" | "alerta" | "sucesso" | "erro"
+  dataHora  DateTime @default(now()) @map("data_hora")
+
+  forno Forno @relation(fields: [fornoId], references: [id], onDelete: Cascade)
+
+  @@index([fornoId, dataHora(sort: Desc)])
+  @@map("eventos_fornos")
+}
+
+// ─── 5. LOTES DE MADEIRA (MATÉRIA-PRIMA) ───────────────────────────────────
+
+model LoteMadeira {
+  id                   String     @id @default(uuid())
+  unidadeId            String     @map("unidade_id")
+  operadorId           String?    @map("operador_id")
+  codigo               String     @unique
+  tipoMadeira          String     @map("tipo_madeira")
+  origemMadeira        String?    @map("origem_madeira")
+  fornecedor           String?
+  dataEntrada          DateTime   @default(now()) @map("data_entrada")
+  volumeM3             Decimal    @map("volume_m3") @db.Decimal(10, 2)
+  pesoInicialKg        Decimal    @map("peso_inicial_kg") @db.Decimal(10, 2)
+  umidade              Decimal    @db.Decimal(5, 2)
+  pesoFinalKg          Decimal?   @map("peso_final_kg") @db.Decimal(10, 2)
+  rendimentoPercentual Decimal?   @map("rendimento_percentual") @db.Decimal(5, 2)
+  status               StatusLote @default(DISPONIVEL)
+  percentualProgresso  Decimal    @default(0) @map("percentual_progresso") @db.Decimal(5, 2)
+  iniciadoEm           DateTime?  @map("iniciado_em")
+  previsaoFim          DateTime?  @map("previsao_fim")
+  finalizadoEm         DateTime?  @map("finalizado_em")
+  observacoes          String?
+  criadoEm             DateTime   @default(now()) @map("criado_em")
+  atualizadoEm         DateTime   @updatedAt @map("atualizado_em")
+  deletadoEm           DateTime?  @map("deletado_em")
+
+  unidade        Unidade         @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  operador       Usuario?        @relation("OperadorLote", fields: [operadorId], references: [id], onDelete: SetNull)
+  ciclosProducao CicloProducao[]
+
+  @@index([unidadeId])
+  @@index([status])
+  @@map("lotes_madeira")
+}
+
+// ─── 6. CICLOS DE PRODUÇÃO (FORNADAS / CARBONIZAÇÃO) ───────────────────────
+
+model CicloProducao {
+  id                   String     @id @default(uuid())
+  unidadeId            String     @map("unidade_id")
+  fornoId              String     @map("forno_id")
+  loteMadeiraId        String     @map("lote_madeira_id")
+  operadorId           String?    @map("operador_id")
+  codigo               String     @unique
+  etapa                EtapaCiclo @default(SECAGEM)
+  percentualProgresso  Decimal    @default(0) @map("percentual_progresso") @db.Decimal(5, 2)
+  madeiraConsumidaKg   Decimal    @map("madeira_consumida_kg") @db.Decimal(10, 2)
+  carvaoProduzidoKg    Decimal?   @map("carvao_produzido_kg") @db.Decimal(10, 2)
+  rendimentoPercentual Decimal?   @map("rendimento_percentual") @db.Decimal(5, 2)
+  iniciadoEm           DateTime   @default(now()) @map("iniciado_em")
+  previsaoFim          DateTime?  @map("previsao_fim")
+  finalizadoEm         DateTime?  @map("finalizado_em")
+  observacoes          String?
+  criadoEm             DateTime   @default(now()) @map("criado_em")
+  atualizadoEm         DateTime   @updatedAt @map("atualizado_em")
+  deletadoEm           DateTime?  @map("deletado_em")
+
+  unidade     Unidade         @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  forno       Forno           @relation(fields: [fornoId], references: [id], onDelete: Restrict)
+  loteMadeira LoteMadeira     @relation(fields: [loteMadeiraId], references: [id], onDelete: Restrict)
+  operador    Usuario?        @relation("OperadorCiclo", fields: [operadorId], references: [id], onDelete: SetNull)
+  medicoes    MedicaoSensor[]
+
+  @@index([unidadeId])
+  @@index([fornoId])
+  @@index([loteMadeiraId])
+  @@index([etapa])
+  @@map("ciclos_producao")
+}
+
+// ─── 7. ESTOQUE (INVENTÁRIO) ────────────────────────────────────────────────
+
+model Estoque {
+  id                String    @id @default(uuid())
+  unidadeId         String    @map("unidade_id")
+  tipoItem          String    @map("tipo_item") // "madeira" | "carvao" | "briquete"
+  categoria         String?
+  quantidadeKg      Decimal   @map("quantidade_kg") @db.Decimal(12, 2)
+  volumeM3          Decimal?  @map("volume_m3") @db.Decimal(10, 2)
+  localizacao       String?
+  ultimaAtualizacao DateTime  @default(now()) @map("ultima_atualizacao")
+  criadoEm          DateTime  @default(now()) @map("criado_em")
+  atualizadoEm      DateTime  @updatedAt @map("atualizado_em")
+  deletadoEm        DateTime? @map("deletado_em")
+
+  unidade Unidade @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+
+  @@index([unidadeId])
+  @@index([tipoItem])
+  @@map("estoques")
+}
+
+// ─── 8. PEDIDOS E TRANSPORTE (LOGÍSTICA) ───────────────────────────────────
+
+model Pedido {
+  id               String       @id @default(uuid())
+  unidadeId        String       @map("unidade_id")
+  codigo           String       @unique
+  nomeCliente      String       @map("nome_cliente")
+  contatoCliente   String?      @map("contato_cliente")
+  tipoProduto      String       @map("tipo_produto")
+  pesoKg           Decimal      @map("peso_kg") @db.Decimal(10, 2)
+  precoUnitario    Decimal      @map("preco_unitario") @db.Decimal(10, 2)
+  valorTotal       Decimal?     @map("valor_total") @db.Decimal(12, 2)
+  dataSolicitacao  DateTime     @default(now()) @map("data_solicitacao")
+  prazoEntrega     DateTime?    @map("prazo_entrega")
+  status           StatusPedido @default(PENDENTE)
+  observacoes      String?
+  criadoEm         DateTime     @default(now()) @map("criado_em")
+  atualizadoEm     DateTime     @updatedAt @map("atualizado_em")
+  deletadoEm       DateTime?    @map("deletado_em")
+
+  unidade     Unidade      @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+  transportes Transporte[]
+
+  @@index([unidadeId])
+  @@index([status])
+  @@map("pedidos")
+}
+
+model Transporte {
+  id             String    @id @default(uuid())
+  pedidoId       String    @map("pedido_id")
+  transportadora String?
+  placaVeiculo   String?   @map("placa_veiculo")
+  nomeMotorista  String?   @map("nome_motorista")
+  dataSaida      DateTime? @map("data_saida")
+  dataEntrega    DateTime? @map("data_entrega")
+  status         String    @default("pendente") // "pendente" | "em_transito" | "entregue"
+  origemLat      Float?    @map("origem_lat")
+  origemLng      Float?    @map("origem_lng")
+  destinoLat     Float?    @map("destino_lat")
+  destinoLng     Float?    @map("destino_lng")
+  codigoRastreio String?   @map("codigo_rastreio")
+  criadoEm       DateTime  @default(now()) @map("criado_em")
+  atualizadoEm   DateTime  @updatedAt @map("atualizado_em")
+  deletadoEm     DateTime? @map("deletado_em")
+
+  pedido Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  @@index([pedidoId])
+  @@map("transportes")
+}
+
+// ─── 9. REGISTROS DE EMISSÕES E CRÉDITO DE CARBONO ─────────────────────────
+
+model RegistroEmissao {
+  id                 String    @id @default(uuid())
+  unidadeId          String    @map("unidade_id")
+  periodoInicio      DateTime  @map("periodo_inicio")
+  periodoFim         DateTime  @map("periodo_fim")
+  co2EmitidoKg       Decimal   @map("co2_emitido_kg") @db.Decimal(12, 2)
+  co2EvitadoKg       Decimal   @map("co2_evitado_kg") @db.Decimal(12, 2)
+  saldoCarbonoKg     Decimal   @map("saldo_carbono_kg") @db.Decimal(12, 2)
+  statusConformidade String    @default("conforme") @map("status_conformidade") // "conforme" | "alerta" | "nao_conforme"
+  certificado        Boolean   @default(false)
+  orgaoCertificador  String?   @map("orgao_certificador")
+  criadoEm           DateTime  @default(now()) @map("criado_em")
+  atualizadoEm       DateTime  @updatedAt @map("atualizado_em")
+  deletadoEm         DateTime? @map("deletado_em")
+
+  unidade Unidade @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+
+  @@index([unidadeId])
+  @@map("registros_emissoes")
+}
