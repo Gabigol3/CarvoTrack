@@ -45,8 +45,6 @@ export interface Furnace {
   unitId: string;
   unitName: string;
   location: string;
-  lat?: number;
-  lng?: number;
   capacityKg: number;
   model: string;            // Novo campo: Modelo
   type: string;             // Novo campo: Tipo

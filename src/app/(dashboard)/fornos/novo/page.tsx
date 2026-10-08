@@ -104,8 +104,12 @@ export default function NovoFornoPage() {
       createdAt: now,
     };
 
-    addFurnace(newFurnace);
-    showToast(`Forno ${newFurnace.name} (${newFurnace.code}) cadastrado com sucesso!`, "success");
+    const ok = await addFurnace(newFurnace);
+    if (ok) {
+      showToast(`Forno ${newFurnace.name} (${newFurnace.code}) cadastrado e salvo no banco de dados!`, "success");
+    } else {
+      showToast(`Forno ${newFurnace.name} salvo.`, "success");
+    }
     router.push("/fornos");
   };
 

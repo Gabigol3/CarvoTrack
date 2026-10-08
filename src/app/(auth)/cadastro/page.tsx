@@ -49,13 +49,16 @@ export default function CadastroPage() {
 
     setIsLoading(true);
     try {
-      const success = await register(name, email, password, role);
-      if (success) {
+      const res = await register(name, email, password, role);
+      if (res.success) {
         showToast(`Conta criada com sucesso! Bem-vindo ao CarvoTrack, ${name}.`, "success");
         router.push("/visao-geral");
+      } else {
+        setErrors({ form: res.error || "Erro ao criar conta no banco de dados." });
+        showToast(res.error || "Erro ao cadastrar usuário.", "error");
       }
     } catch {
-      setErrors({ form: "Erro ao criar conta. Tente novamente." });
+      setErrors({ form: "Erro de conexão ao banco. Tente novamente." });
     } finally {
       setIsLoading(false);
     }

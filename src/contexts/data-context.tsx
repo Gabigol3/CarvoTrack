@@ -7,7 +7,6 @@ import {
   useCallback,
   useMemo,
   useEffect,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Furnace, FurnaceOperationalStatus } from "@/types/furnace";
@@ -15,8 +14,29 @@ import type { Lot } from "@/types/lot";
 import type { Order } from "@/types/order";
 import type { HistoryRecord } from "@/types/history";
 import type { Sensor } from "@/types/sensor";
+import { loadInitialDataAction } from "@/actions/sync";
+import {
+  createFurnaceAction,
+  updateFurnaceAction,
+  deleteFurnaceAction,
+} from "@/actions/furnaces";
+import {
+  createLotAction,
+  updateLotAction,
+  deleteLotAction,
+} from "@/actions/lots";
+import {
+  createSensorAction,
+  updateSensorAction,
+  deleteSensorAction,
+} from "@/actions/sensors";
+import {
+  createOrderAction,
+  updateOrderAction,
+  deleteOrderAction,
+} from "@/actions/orders";
 
-// ─── Seed Data ───────────────────────────────────────────────────
+// ─── Seed Data (Inicia vazio conforme regra de dados reais) ─────────────
 const SEED_FURNACES: Furnace[] = [];
 const SEED_LOTS: Lot[] = [];
 const SEED_ORDERS: Order[] = [];
@@ -48,6 +68,7 @@ interface DataContextType {
   history: HistoryRecord[];
   sensors: Sensor[];
   isHydrated: boolean;
+  isLoadingDb: boolean;
 
   // Computed metrics (derived from real data)
   metrics: {
@@ -63,23 +84,24 @@ interface DataContextType {
     totalSensors: number;
   };
 
-  // Mutations
-  addFurnace: (furnace: Furnace) => void;
-  updateFurnace: (id: string, patch: Partial<Furnace>) => void;
-  deleteFurnace: (id: string) => void;
-  addLot: (lot: Lot) => void;
-  updateLot: (id: string, patch: Partial<Lot>) => void;
-  deleteLot: (id: string) => void;
-  addOrder: (order: Order) => void;
-  updateOrder: (id: string, patch: Partial<Order>) => void;
-  deleteOrder: (id: string) => void;
+  // Mutations com persistência no PostgreSQL
+  addFurnace: (furnace: Furnace) => Promise<boolean>;
+  updateFurnace: (id: string, patch: Partial<Furnace>) => Promise<boolean>;
+  deleteFurnace: (id: string) => Promise<boolean>;
+  addLot: (lot: Lot) => Promise<boolean>;
+  updateLot: (id: string, patch: Partial<Lot>) => Promise<boolean>;
+  deleteLot: (id: string) => Promise<boolean>;
+  addOrder: (order: Order) => Promise<boolean>;
+  updateOrder: (id: string, patch: Partial<Order>) => Promise<boolean>;
+  deleteOrder: (id: string) => Promise<boolean>;
   addHistory: (record: HistoryRecord) => void;
   deleteHistory: (id: string) => void;
-  addSensor: (sensor: Sensor) => void;
-  updateSensor: (id: string, patch: Partial<Sensor>) => void;
-  deleteSensor: (id: string) => void;
+  addSensor: (sensor: Sensor) => Promise<boolean>;
+  updateSensor: (id: string, patch: Partial<Sensor>) => Promise<boolean>;
+  deleteSensor: (id: string) => Promise<boolean>;
   resetAllData: () => void;
   importAllData: (data: Partial<CarvoTrackStorageData>) => void;
+  refreshFromDb: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -92,7 +114,7 @@ function loadFromStorage(): CarvoTrackStorageData | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch {
-    // corrupted, reset
+    // corrupted
   }
   return null;
 }
@@ -114,8 +136,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<HistoryRecord[]>(SEED_HISTORY);
   const [sensors, setSensors] = useState<Sensor[]>(SEED_SENSORS);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isLoadingDb, setIsLoadingDb] = useState(true);
 
-  // Carregar dados salvos no cliente após a montagem (evita hydration mismatch)
+  const refreshFromDb = useCallback(async () => {
+    try {
+      setIsLoadingDb(true);
+      const data = await loadInitialDataAction();
+      if (data.furnaces) setFurnaces(data.furnaces);
+      if (data.lots) setLots(data.lots);
+      if (data.sensors) setSensors(data.sensors);
+      if (data.orders) setOrders(data.orders);
+    } catch (err) {
+      console.error("Falha ao carregar dados do PostgreSQL:", err);
+    } finally {
+      setIsLoadingDb(false);
+    }
+  }, []);
+
+  // 1. Hidratação rápida via storage local + Sincronização imediata com banco
   useEffect(() => {
     const stored = loadFromStorage();
     if (stored) {
@@ -126,52 +164,176 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (stored.sensors) setSensors(stored.sensors);
     }
     setIsHydrated(true);
-  }, []);
 
-  // Persistência automática apenas após hidratação concluída
+    // Carrega dados oficiais do banco de dados na nuvem
+    refreshFromDb();
+  }, [refreshFromDb]);
+
+  // 2. Persistência de cache local
   useEffect(() => {
     if (isHydrated) {
       saveToStorage({ furnaces, lots, orders, history, sensors });
     }
   }, [furnaces, lots, orders, history, sensors, isHydrated]);
 
-  // ── Furnace mutations ──
-  const addFurnace = useCallback((furnace: Furnace) => {
+  // ── Furnace mutations (com PostgreSQL) ──
+  const addFurnace = useCallback(async (furnace: Furnace) => {
     setFurnaces((prev) => [furnace, ...prev]);
+    try {
+      const res = await createFurnaceAction(furnace);
+      if (res.success && res.furnace) {
+        setFurnaces((prev) =>
+          prev.map((f) => (f.id === furnace.id ? res.furnace! : f))
+        );
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error("Erro ao salvar forno no banco:", err);
+      return false;
+    }
   }, []);
 
-  const updateFurnace = useCallback((id: string, patch: Partial<Furnace>) => {
+  const updateFurnace = useCallback(async (id: string, patch: Partial<Furnace>) => {
     setFurnaces((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
+    try {
+      const res = await updateFurnaceAction(id, patch);
+      return res.success;
+    } catch (err) {
+      console.error("Erro ao atualizar forno no banco:", err);
+      return false;
+    }
   }, []);
 
-  const deleteFurnace = useCallback((id: string) => {
+  const deleteFurnace = useCallback(async (id: string) => {
     setFurnaces((prev) => prev.filter((f) => f.id !== id));
+    try {
+      const res = await deleteFurnaceAction(id);
+      return res.success;
+    } catch (err) {
+      console.error("Erro ao excluir forno do banco:", err);
+      return false;
+    }
   }, []);
 
-  // ── Lot mutations ──
-  const addLot = useCallback((lot: Lot) => {
+  // ── Lot mutations (com PostgreSQL) ──
+  const addLot = useCallback(async (lot: Lot) => {
     setLots((prev) => [lot, ...prev]);
+    try {
+      const res = await createLotAction(lot);
+      if (res.success && res.lot) {
+        setLots((prev) =>
+          prev.map((l) => (l.id === lot.id ? res.lot! : l))
+        );
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error("Erro ao salvar lote no banco:", err);
+      return false;
+    }
   }, []);
 
-  const updateLot = useCallback((id: string, patch: Partial<Lot>) => {
+  const updateLot = useCallback(async (id: string, patch: Partial<Lot>) => {
     setLots((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+    try {
+      const res = await updateLotAction(id, patch);
+      return res.success;
+    } catch (err) {
+      console.error("Erro ao atualizar lote no banco:", err);
+      return false;
+    }
   }, []);
 
-  const deleteLot = useCallback((id: string) => {
+  const deleteLot = useCallback(async (id: string) => {
     setLots((prev) => prev.filter((l) => l.id !== id));
+    try {
+      const res = await deleteLotAction(id);
+      return res.success;
+    } catch (err) {
+      console.error("Erro ao excluir lote do banco:", err);
+      return false;
+    }
   }, []);
 
-  // ── Order mutations ──
-  const addOrder = useCallback((order: Order) => {
+  // ── Sensor mutations (com PostgreSQL) ──
+  const addSensor = useCallback(async (sensor: Sensor) => {
+    setSensors((prev) => [sensor, ...prev]);
+    try {
+      const res = await createSensorAction(sensor);
+      if (res.success && res.sensor) {
+        setSensors((prev) =>
+          prev.map((s) => (s.id === sensor.id ? res.sensor! : s))
+        );
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error("Erro ao salvar sensor no banco:", err);
+      return false;
+    }
+  }, []);
+
+  const updateSensor = useCallback(async (id: string, patch: Partial<Sensor>) => {
+    setSensors((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    try {
+      const res = await updateSensorAction(id, patch);
+      return res.success;
+    } catch (err) {
+      console.error("Erro ao atualizar sensor no banco:", err);
+      return false;
+    }
+  }, []);
+
+  const deleteSensor = useCallback(async (id: string) => {
+    setSensors((prev) => prev.filter((s) => s.id !== id));
+    try {
+      const res = await deleteSensorAction(id);
+      return res.success;
+    } catch (err) {
+      console.error("Erro ao excluir sensor do banco:", err);
+      return false;
+    }
+  }, []);
+
+  // ── Order mutations (com PostgreSQL) ──
+  const addOrder = useCallback(async (order: Order) => {
     setOrders((prev) => [order, ...prev]);
+    try {
+      const res = await createOrderAction(order);
+      if (res.success && res.order) {
+        setOrders((prev) =>
+          prev.map((o) => (o.id === order.id ? res.order! : o))
+        );
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.error("Erro ao salvar pedido no banco:", err);
+      return false;
+    }
   }, []);
 
-  const updateOrder = useCallback((id: string, patch: Partial<Order>) => {
+  const updateOrder = useCallback(async (id: string, patch: Partial<Order>) => {
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+    try {
+      const res = await updateOrderAction(id, patch);
+      return res.success;
+    } catch (err) {
+      console.error("Erro ao atualizar pedido no banco:", err);
+      return false;
+    }
   }, []);
 
-  const deleteOrder = useCallback((id: string) => {
+  const deleteOrder = useCallback(async (id: string) => {
     setOrders((prev) => prev.filter((o) => o.id !== id));
+    try {
+      const res = await deleteOrderAction(id);
+      return res.success;
+    } catch (err) {
+      console.error("Erro ao excluir pedido do banco:", err);
+      return false;
+    }
   }, []);
 
   // ── History mutations ──
@@ -181,19 +343,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const deleteHistory = useCallback((id: string) => {
     setHistory((prev) => prev.filter((h) => h.id !== id));
-  }, []);
-
-  // ── Sensor mutations ──
-  const addSensor = useCallback((sensor: Sensor) => {
-    setSensors((prev) => [sensor, ...prev]);
-  }, []);
-
-  const updateSensor = useCallback((id: string, patch: Partial<Sensor>) => {
-    setSensors((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-  }, []);
-
-  const deleteSensor = useCallback((id: string) => {
-    setSensors((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
   // ── Global reset / import ──
@@ -248,10 +397,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const pendingOrders = orders.filter(
       (o) => o.status === "pending" || o.status === "approved"
     ).length;
-    const totalFinalKg = lots
-      .filter((l) => l.finalWeightKg !== null)
-      .reduce((acc, l) => acc + (l.finalWeightKg ?? 0), 0);
-    const co2ReducedKg = Math.round(totalFinalKg * 1.4);
+    const co2ReducedKg = Math.round(totalProductionKgThisMonth * 2.86);
 
     const activeSensors = sensors.filter((s) => s.status === "active").length;
     const totalSensors = sensors.length;
@@ -279,6 +425,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         history,
         sensors,
         isHydrated,
+        isLoadingDb,
         metrics,
         addFurnace,
         updateFurnace,
@@ -296,6 +443,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         deleteSensor,
         resetAllData,
         importAllData,
+        refreshFromDb,
       }}
     >
       {children}
@@ -303,9 +451,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// ─── Hook ─────────────────────────────────────────────────────────
-export function useData() {
-  const ctx = useContext(DataContext);
-  if (!ctx) throw new Error("useData must be used within DataProvider");
-  return ctx;
+export function useData(): DataContextType {
+  const context = useContext(DataContext);
+  if (!context) {
+    throw new Error("useData must be used within a DataProvider");
+  }
+  return context;
 }

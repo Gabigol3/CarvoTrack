@@ -107,7 +107,7 @@ export default function PerfilPage() {
     setIsEditing(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
 
@@ -137,9 +137,13 @@ export default function PerfilPage() {
       admissionDate: formData.admissionDate.trim(),
     };
 
-    updateUser(updatedUser);
-    setIsEditing(false);
-    showToast("Perfil e portfólio atualizados com sucesso!", "success");
+    const res = await updateUser(updatedUser);
+    if (res.success) {
+      setIsEditing(false);
+      showToast("Perfil atualizado no banco de dados com sucesso!", "success");
+    } else {
+      showToast(res.error || "Erro ao atualizar perfil no banco de dados.", "error");
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

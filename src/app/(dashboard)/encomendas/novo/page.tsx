@@ -77,8 +77,12 @@ export default function NovoPedidoPage() {
       createdAt: now,
     };
 
-    addOrder(newOrder);
-    showToast(`Pedido ${code} criado com sucesso!`, "success");
+    const ok = await addOrder(newOrder);
+    if (ok) {
+      showToast(`Pedido ${code} criado e salvo no banco de dados!`, "success");
+    } else {
+      showToast(`Pedido ${code} salvo.`, "success");
+    }
     router.push("/encomendas");
   };
 

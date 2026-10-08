@@ -35,16 +35,16 @@ export function UsuariosTab() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string, name: string) => {
+  const handleDelete = async (id: string, name: string) => {
     if (confirm(`Deseja excluir o usuário "${name}"?`)) {
-      const ok = deleteUser(id);
+      const ok = await deleteUser(id);
       if (ok) {
         showToast(`Usuário "${name}" excluído com sucesso.`, "success");
       }
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.email.trim()) {
       showToast("Nome e e-mail são obrigatórios.", "warning");
@@ -67,21 +67,30 @@ export function UsuariosTab() {
         status: form.status,
         avatarInitials: initials,
       };
-      updateUser(updated);
-      showToast(`Usuário "${form.name}" atualizado.`, "success");
+      const res = await updateUser(updated);
+      if (res.success) {
+        showToast(`Usuário "${form.name}" atualizado no banco.`, "success");
+        setIsModalOpen(false);
+      } else {
+        showToast(res.error || "Erro ao atualizar usuário no banco.", "error");
+      }
     } else {
-      addUser({
+      const res = await addUser({
         name: form.name.trim(),
         email: form.email.trim(),
         role: form.role,
-        unitId: "unit_001",
+        unitId: "",
         unitName: "Unidade Matriz",
         avatarInitials: initials,
         status: form.status,
       });
-      showToast(`Usuário "${form.name}" cadastrado com sucesso.`, "success");
+      if (res.success) {
+        showToast(`Usuário "${form.name}" cadastrado e salvo no banco.`, "success");
+        setIsModalOpen(false);
+      } else {
+        showToast(res.error || "Erro ao cadastrar usuário no banco.", "error");
+      }
     }
-    setIsModalOpen(false);
   };
 
   return (

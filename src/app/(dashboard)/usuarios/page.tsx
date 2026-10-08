@@ -107,7 +107,7 @@ export default function UsuariosPage() {
     setIsAddModalOpen(true);
   };
 
-  const handleSaveUser = (e: React.FormEvent) => {
+  const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.email.trim()) {
       showToast("Preencha o nome e e-mail do usuário.", "warning");
@@ -123,14 +123,19 @@ export default function UsuariosPage() {
         unitName: form.unitName.trim(),
         status: form.status,
       };
-      updateUser(updated);
-      showToast(`Usuário "${updated.name}" atualizado com sucesso!`, "success");
+      const res = await updateUser(updated);
+      if (res.success) {
+        showToast(`Usuário "${updated.name}" atualizado no banco de dados!`, "success");
+        setIsAddModalOpen(false);
+      } else {
+        showToast(res.error || "Erro ao atualizar usuário no banco de dados.", "error");
+      }
     } else {
-      const created = addUser({
+      const res = await addUser({
         name: form.name.trim(),
         email: form.email.trim(),
         role: form.role,
-        unitId: "unit_001",
+        unitId: "",
         unitName: form.unitName.trim(),
         avatarInitials: form.name
           .split(" ")
@@ -139,15 +144,18 @@ export default function UsuariosPage() {
           .slice(0, 2),
         status: form.status,
       });
-      showToast(`Novo usuário "${created.name}" cadastrado como ${USER_ROLE_LABELS[created.role]}!`, "success");
+      if (res.success && res.user) {
+        showToast(`Novo usuário "${res.user.name}" cadastrado e salvo no banco!`, "success");
+        setIsAddModalOpen(false);
+      } else {
+        showToast(res.error || "Erro ao cadastrar usuário no banco de dados.", "error");
+      }
     }
-
-    setIsAddModalOpen(false);
   };
 
-  const handleDeleteUser = (userId: string, name: string) => {
+  const handleDeleteUser = async (userId: string, name: string) => {
     if (confirm(`Deseja realmente remover o usuário "${name}"?`)) {
-      const success = deleteUser(userId);
+      const success = await deleteUser(userId);
       if (success) {
         showToast(`Usuário "${name}" removido do sistema.`, "success");
       }

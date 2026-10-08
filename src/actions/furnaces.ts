@@ -1,0 +1,170 @@
+"use server";
+
+import { prisma } from "@/lib/prisma";
+import { $Enums } from "@prisma/client";
+import type { Furnace, FurnaceOperationalStatus } from "@/types/furnace";
+import { getOrCreateDefaultUnit } from "./unit";
+
+type StatusForno = $Enums.StatusForno;
+
+const STATUS_TO_PRISMA: Record<FurnaceOperationalStatus, StatusForno> = {
+  available: "LIVRE",
+  loading: "CARREGANDO",
+  drying: "SECAGEM",
+  carbonization: "CARBONIZACAO",
+  producing: "PRODUZINDO",
+  cooling: "RESFRIAMENTO",
+  finished: "FINALIZADO",
+  maintenance: "MANUTENCAO",
+  alert: "ALERTA",
+  disabled: "DESATIVADO",
+};
+
+const PRISMA_TO_STATUS: Record<StatusForno, FurnaceOperationalStatus> = {
+  LIVRE: "available",
+  CARREGANDO: "loading",
+  SECAGEM: "drying",
+  CARBONIZACAO: "carbonization",
+  PRODUZINDO: "producing",
+  RESFRIAMENTO: "cooling",
+  FINALIZADO: "finished",
+  MANUTENCAO: "maintenance",
+  ALERTA: "alert",
+  DESATIVADO: "disabled",
+};
+
+export async function getFurnacesAction(): Promise<Furnace[]> {
+  try {
+    const list = await prisma.forno.findMany({
+      where: { deletadoEm: null },
+      include: {
+        unidade: true,
+        sensores: true,
+      },
+      orderBy: { criadoEm: "asc" },
+    });
+
+    return list.map((f: any) => ({
+      id: f.id,
+      name: f.nome,
+      code: f.codigo,
+      unitId: f.unidadeId,
+      unitName: f.unidade?.nome ?? "Unidade Matriz",
+      location: f.localizacao ?? f.unidade?.nome ?? "Unidade Matriz",
+      capacityKg: Number(f.capacidadeKg),
+      model: f.modelo ?? "Tradicional Superfície",
+      type: f.tipo ?? "Alvenaria",
+      status: PRISMA_TO_STATUS[f.status as StatusForno] ?? "available",
+      currentTemperature: f.temperaturaAtual ? Number(f.temperaturaAtual) : null,
+      targetTemperature: f.temperaturaAlvo ? Number(f.temperaturaAlvo) : null,
+      currentBatchCode: null,
+      currentLotId: null,
+      progressPercentage: Number(f.percentualProgresso),
+      currentStage: f.etapaAtual,
+      operationStartedAt: f.inicioOperacao ? new Date(f.inicioOperacao).toISOString() : null,
+      estimatedCompletionAt: f.previsaoFim ? new Date(f.previsaoFim).toISOString() : null,
+      operatorName: null,
+      sensorIds: (f.sensores || []).map((s: any) => s.id),
+      sensorOnline: Boolean(f.sensorOnline),
+      lastSensorUpdate: f.ultimaAtualizacaoSensor ? new Date(f.ultimaAtualizacaoSensor).toISOString() : null,
+      totalBatches: f.totalFornadas,
+      createdAt: new Date(f.criadoEm).toISOString(),
+    }));
+  } catch (error) {
+    console.error("Erro ao buscar fornos no banco:", error);
+    return [];
+  }
+}
+
+export async function createFurnaceAction(furnace: Furnace): Promise<{ success: boolean; furnace?: Furnace; error?: string }> {
+  try {
+    const defaultUnitRes = await getOrCreateDefaultUnit();
+    const effectiveUnitId = defaultUnitRes.unit?.id ?? furnace.unitId;
+
+    const created = await prisma.forno.create({
+      data: {
+        id: furnace.id.startsWith("forno_") ? undefined : furnace.id,
+        unidadeId: effectiveUnitId,
+        nome: furnace.name,
+        codigo: furnace.code,
+        localizacao: furnace.location,
+        capacidadeKg: furnace.capacityKg,
+        modelo: furnace.model,
+        tipo: furnace.type,
+        status: STATUS_TO_PRISMA[furnace.status] ?? "LIVRE",
+        temperaturaAtual: furnace.currentTemperature ?? null,
+        temperaturaAlvo: furnace.targetTemperature ?? null,
+        percentualProgresso: furnace.progressPercentage,
+        etapaAtual: furnace.currentStage ?? null,
+        inicioOperacao: furnace.operationStartedAt ? new Date(furnace.operationStartedAt) : null,
+        previsaoFim: furnace.estimatedCompletionAt ? new Date(furnace.estimatedCompletionAt) : null,
+        sensorOnline: furnace.sensorOnline,
+        ultimaAtualizacaoSensor: furnace.lastSensorUpdate ? new Date(furnace.lastSensorUpdate) : null,
+        totalFornadas: furnace.totalBatches,
+      },
+      include: {
+        unidade: true,
+        sensores: true,
+      },
+    });
+
+    return {
+      success: true,
+      furnace: {
+        ...furnace,
+        id: created.id,
+        unitId: created.unidadeId,
+        unitName: created.unidade?.nome ?? furnace.unitName,
+      },
+    };
+  } catch (error) {
+    console.error("Erro ao criar forno no banco:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Erro ao salvar forno",
+    };
+  }
+}
+
+export async function updateFurnaceAction(id: string, patch: Partial<Furnace>): Promise<{ success: boolean; error?: string }> {
+  try {
+    await prisma.forno.update({
+      where: { id },
+      data: {
+        nome: patch.name,
+        codigo: patch.code,
+        localizacao: patch.location,
+        capacidadeKg: patch.capacityKg !== undefined ? patch.capacityKg : undefined,
+        modelo: patch.model,
+        tipo: patch.type,
+        status: patch.status ? STATUS_TO_PRISMA[patch.status] : undefined,
+        temperaturaAtual: patch.currentTemperature !== undefined ? patch.currentTemperature : undefined,
+        temperaturaAlvo: patch.targetTemperature !== undefined ? patch.targetTemperature : undefined,
+        percentualProgresso: patch.progressPercentage !== undefined ? patch.progressPercentage : undefined,
+        etapaAtual: patch.currentStage,
+        inicioOperacao: patch.operationStartedAt ? new Date(patch.operationStartedAt) : undefined,
+        previsaoFim: patch.estimatedCompletionAt ? new Date(patch.estimatedCompletionAt) : undefined,
+        sensorOnline: patch.sensorOnline,
+        ultimaAtualizacaoSensor: patch.lastSensorUpdate ? new Date(patch.lastSensorUpdate) : undefined,
+        totalFornadas: patch.totalBatches,
+      },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error(`Erro ao atualizar forno ${id}:`, error);
+    return { success: false, error: error instanceof Error ? error.message : "Erro ao atualizar" };
+  }
+}
+
+export async function deleteFurnaceAction(id: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    await prisma.forno.delete({
+      where: { id },
+    });
+    return { success: true };
+  } catch (error) {
+    console.error(`Erro ao excluir forno ${id}:`, error);
+    return { success: false, error: error instanceof Error ? error.message : "Erro ao excluir" };
+  }
+}

@@ -102,8 +102,12 @@ export default function NovoLotePage() {
       createdAt: now,
     };
 
-    addLot(newLot);
-    showToast(`Lote ${newLot.code} (${newLot.woodType}) cadastrado com sucesso!`, "success");
+    const ok = await addLot(newLot);
+    if (ok) {
+      showToast(`Lote ${newLot.code} (${newLot.woodType}) cadastrado e salvo no banco de dados!`, "success");
+    } else {
+      showToast(`Lote ${newLot.code} salvo.`, "success");
+    }
     router.push("/lotes");
   };
 

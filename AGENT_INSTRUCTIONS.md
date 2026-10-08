@@ -23,8 +23,17 @@
    - `Estoque`: Estoques de madeira, carvão e briquetes.
    - `Pedido` & `Transporte`: Pedidos comerciais e logística com rastreamento.
    - `RegistroEmissao`: Balanço de carbono e conformidade ambiental ESG.
-2. **Client Singleton**: `src/lib/prisma.ts` inicializado globalmente para evitar conexões redundantes em Fast Refresh do Next.js.
-3. **Variáveis de Ambiente**: `DATABASE_URL` configurada no `.env` e documentada em `.env.example`.
+2. **Client Singleton**: `src/lib/prisma.ts` configurado com `PrismaNeon` sobre WebSockets (porta 443), permitindo comunicação mesmo sob bloqueios de rede na porta 5432.
+3. **Server Actions Integradas (`src/actions/`)**:
+   - `unit.ts`: Inicialização da unidade industrial padrão (`getOrCreateDefaultUnit`).
+   - `furnaces.ts`: `getFurnacesAction`, `createFurnaceAction`, `updateFurnaceAction`, `deleteFurnaceAction`.
+   - `lots.ts`: `getLotsAction`, `createLotAction`, `updateLotAction`, `deleteLotAction`.
+   - `sensors.ts`: `getSensorsAction`, `createSensorAction`, `updateSensorAction`, `deleteSensorAction`.
+   - `orders.ts`: `getOrdersAction`, `createOrderAction`, `updateOrderAction`, `deleteOrderAction`.
+   - `sync.ts`: `loadInitialDataAction` para hidratação em lote no carregamento inicial.
+4. **Contexto Reativo Integrado (`src/contexts/data-context.tsx`)**:
+   - `DataProvider` carrega os dados reais do PostgreSQL Neon na montagem.
+   - Todas as mutações (`addFurnace`, `updateFurnace`, `deleteFurnace`, `addLot`, `addSensor`, `addOrder`, etc.) persistem diretamente no PostgreSQL com atualização otimista na interface.
 
 ---
 
@@ -50,18 +59,20 @@
 ---
 
 ## 📝 Histórico Recente de Alterações
-- **Integração do Banco de Dados PostgreSQL em Nuvem**:
-  - Instalados `prisma@6.19.3` e `@prisma/client@6.19.3` para máxima estabilidade no Next.js.
-  - Modelado e validado o [schema.prisma](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/prisma/schema.prisma) completo com todas as entidades industriais do CarvoTrack.
-  - Criado singleton do Prisma em [src/lib/prisma.ts](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/src/lib/prisma.ts).
-  - Configurados [.env](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/.env) e [.env.example](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/.env.example) para conexão com PostgreSQL em nuvem (Neon / Supabase).
-  - Executados `prisma validate` e `prisma generate` com sucesso.
-  - As 13 tabelas criadas com sucesso no banco de dados Neon na nuvem.
-  - Conexão do Prisma testada e validada com sucesso via `@prisma/adapter-neon` trafegando por WebSockets na porta 443 (imune a bloqueios de firewall na porta 5432).
+- **Integração Completa Telas ↔ PostgreSQL Neon**:
+  - Criadas Server Actions modulares em `src/actions/` para Fornos, Lotes, Sensores, Encomendas, Sincronização e Usuários (`src/actions/users.ts`).
+  - Conectado o [data-context.tsx](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/src/contexts/data-context.tsx) e [auth-context.tsx](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/src/contexts/auth-context.tsx) diretamente às Server Actions do banco de dados na nuvem.
+  - **Eliminação Total de Dados Fictícios de Usuários**: Removido o mock "Marcos Vinícius" de [auth-context.tsx](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/src/contexts/auth-context.tsx). O usuário inicial `Gabri` agora possui exatamente o UUID real persistido no Neon (`0f68e741-bb44-4b5f-913f-428943ea1f9a`) e a unidade `a532c4d0-cee9-4989-bac0-1afa6c558a5f`.
+  - **Correção no Fluxo de Cadastro e Login**: Corrigida a função `login` (que gerava usuários mock locais ao não encontrar o e-mail) para autenticar somente usuários reais do PostgreSQL. A função `register` e o painel de cadastro ([cadastro/page.tsx](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/src/app/(auth)/cadastro/page.tsx)) agora salvam estritamente no banco de dados via `createUserAction`.
+  - Teste de integração de ponta a ponta executado com sucesso: criação de usuário com hash de senha via `createUserAction`, leitura via `getUsersAction` e verificação no Neon.
+- **Limpeza de Colunas Obsoletas no Banco**:
+  - Removidas as colunas `latitude` e `longitude` (Double Precision) das tabelas `fornos` e `unidades` diretamente no Neon via `ALTER TABLE ... DROP COLUMN`.
+  - Atualizados [prisma/schema.prisma](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/prisma/schema.prisma), [prisma/initial_migration.sql](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/prisma/initial_migration.sql), [src/types/furnace.ts](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/src/types/furnace.ts), [src/actions/furnaces.ts](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/src/actions/furnaces.ts) e [src/actions/unit.ts](file:///c:/Users/ARS_USER_B09L6_10/CarvoTrack/src/actions/unit.ts).
+  - Tipagem estrita de Enums do Prisma via `$Enums` e checagem de tipos `npx tsc --noEmit` zerado (0 erros).
 
 ---
 
 ## 🔍 Próximos Passos & Verificações
 - Ao iniciar qualquer nova tarefa, ler `AGENT_INSTRUCTIONS.md` obrigatoriamente.
-- Integrar os formulários e listagens (ex: cadastro de fornos em `fornos/novo`, listagem de fornos, lotes e ciclos) com o banco de dados via Server Actions ou Route Handlers usando `prisma`.
+- Para inserir usuários via SQL no console Neon, atentar para o nome da tabela no plural (`usuarios`) e suas colunas reais (`id`, `unidade_id`, `nome`, `email`, `papel`, etc.).
 - Ao concluir qualquer alteração, atualizar e reescrever `AGENT_INSTRUCTIONS.md`.

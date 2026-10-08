@@ -1,0 +1,106 @@
+CREATE TABLE usuario (
+    id_usu INT GENERATED ALWAYS AS IDENTITY,
+    nome VARCHAR(100) NOT NULL,
+    senha VARCHAR(255) NOT NULL,
+    cargo VARCHAR(50) NOT NULL,
+    CONSTRAINT pk_usuario PRIMARY KEY (id_usu)
+);
+
+CREATE TABLE tipo_forno (
+    id_tipo INT GENERATED ALWAYS AS IDENTITY,
+    descricao VARCHAR(100) NOT NULL,
+    CONSTRAINT pk_tipo_forno PRIMARY KEY (id_tipo)
+);
+CREATE TABLE estoque (
+    id_estoque INT GENERATED ALWAYS AS IDENTITY,
+    capac_estoque NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    CONSTRAINT pk_estoque PRIMARY KEY (id_estoque),
+    CONSTRAINT chk_capacidade_estoque CHECK (capac_estoque >= 0)
+);
+
+
+CREATE TABLE transporte (
+    id_transporte INT GENERATED ALWAYS AS IDENTITY,
+    destino VARCHAR(200) NOT NULL,
+    placa_carro VARCHAR(10) NOT NULL,
+    status_entrega VARCHAR(30) NOT NULL,
+    ultima_atualizacao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    distancia NUMERIC(8, 2) NOT NULL, -- Em km
+    tempo_duracao INTERVAL NOT NULL,
+    data_agendamento TIMESTAMP NOT NULL,
+    CONSTRAINT pk_transporte PRIMARY KEY (id_transporte),
+    CONSTRAINT chk_distancia CHECK (distancia >= 0)
+);
+
+CREATE TABLE relatorio (
+    id_relatorio INT GENERATED ALWAYS AS IDENTITY,
+    rendimento NUMERIC(5, 2) NOT NULL, -- Porcentagem de rendimento
+    descricao TEXT,
+    CONSTRAINT pk_relatorio PRIMARY KEY (id_relatorio)
+);
+
+CREATE TABLE forno (
+    id_forno INT GENERATED ALWAYS AS IDENTITY,
+    temp_max NUMERIC(6, 2) NOT NULL, -- Temperatura máxima permitida °C
+    capacidade_max NUMERIC(10, 2) NOT NULL, -- Capacidade em kg
+    id_tipo_fk INT NOT NULL,
+    CONSTRAINT pk_forno PRIMARY KEY (id_forno),
+    CONSTRAINT fk_forno_tipo FOREIGN KEY (id_tipo_fk) REFERENCES tipo_forno (id_tipo)
+);
+
+CREATE TABLE pedido (
+    id_pedido INT GENERATED ALWAYS AS IDENTITY,
+    data_pedido TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_envio TIMESTAMP,
+    data_entrega TIMESTAMP,
+    status_pedido VARCHAR(30) NOT NULL,
+    id_transp_fk INT NOT NULL,
+    id_sist_fk INT, 
+    CONSTRAINT pk_pedido PRIMARY KEY (id_pedido),
+    CONSTRAINT fk_pedido_transporte FOREIGN KEY (id_transp_fk) REFERENCES transporte (id_transporte)
+    CONSTRAINT fk_pedido_sistema FOREIGN KEY (id_sist_fk) REFERENCES sistema_de_monitoramento (id_sistema)
+);
+
+
+CREATE TABLE sensor_temp (
+    id_sensor INT GENERATED ALWAYS AS IDENTITY,
+    localizacao VARCHAR(100) NOT NULL,
+    temp_max NUMERIC(6, 2) NOT NULL,
+    id_forno_fk INT NOT NULL,
+    CONSTRAINT pk_sensor_temp PRIMARY KEY (id_sensor),
+    CONSTRAINT fk_sensor_temp_forno FOREIGN KEY (id_forno_fk) REFERENCES forno (id_forno) ON DELETE CASCADE
+);
+
+CREATE TABLE sensor_umidade (
+    id_sensor_umidade INT GENERATED ALWAYS AS IDENTITY,
+    umidade_max NUMERIC(5, 2) NOT NULL,
+    id_forno_fk INT NOT NULL,
+    CONSTRAINT pk_sensor_umidade PRIMARY KEY (id_sensor_umidade),
+    CONSTRAINT fk_sensor_umidade_forno FOREIGN KEY (id_forno_fk) REFERENCES forno (id_forno) ON DELETE CASCADE
+);
+
+CREATE TABLE lote_madeira (
+    id_lote INT GENERATED ALWAYS AS IDENTITY,
+    peso NUMERIC(10, 2) NOT NULL,
+    tipo_madeira VARCHAR(50) NOT NULL,
+    id_forno_fk INT,
+    id_estoque_fk INT,
+    id_pedido_fk INT,
+    CONSTRAINT pk_lote_madeira PRIMARY KEY (id_lote),
+    CONSTRAINT fk_lote_forno FOREIGN KEY (id_forno_fk) REFERENCES forno (id_forno),
+    CONSTRAINT fk_lote_estoque FOREIGN KEY (id_estoque_fk) REFERENCES estoque (id_estoque),
+    CONSTRAINT fk_lote_pedido FOREIGN KEY (id_pedido_fk) REFERENCES pedido (id_pedido),
+    CONSTRAINT chk_peso_positivo CHECK (peso > 0)
+);
+
+CREATE TABLE sistema_de_monitoramento (
+    id_sistema INT GENERATED ALWAYS AS IDENTITY,
+    id_relatorio_fk INT NOT NULL,
+    id_forno_fk INT NOT NULL,
+    id_usu_fk INT NOT NULL,
+    data_hora_evento TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_sistema_monitoramento PRIMARY KEY (id_sistema),
+    CONSTRAINT fk_sist_relatorio FOREIGN KEY (id_relatorio_fk) REFERENCES relatorio (id_relatorio),
+    CONSTRAINT fk_sist_forno FOREIGN KEY (id_forno_fk) REFERENCES forno (id_forno),
+    CONSTRAINT fk_sist_usuario FOREIGN KEY (id_usu_fk) REFERENCES usuario (id_usu)
+);
