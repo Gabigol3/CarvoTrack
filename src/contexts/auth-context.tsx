@@ -5,42 +5,29 @@ import type { User, AuthState, UserRole } from "@/types/user";
 import { showToast } from "@/lib/toast";
 import {
   getUsersAction,
+  authenticateUserAction,
   createUserAction,
   updateUserAction,
   deleteUserAction,
+  logoutAction,
 } from "@/actions/users";
 
-export const INITIAL_SYSTEM_USERS: User[] = [
-  {
-    id: "0f68e741-bb44-4b5f-913f-428943ea1f9a",
-    name: "Gabri",
-    email: "gabri@carvotrack.com",
-    role: "admin",
-    unitId: "a532c4d0-cee9-4989-bac0-1afa6c558a5f",
-    unitName: "Unidade Matriz",
-    avatarInitials: "GB",
-    phone: "(38) 99841-2030",
-    age: 32,
-    gender: "Masculino",
-    workShift: "Administrativo Integral (08h às 18h)",
-    description:
-      "Líder de operações industriais e arquiteto de sistemas na CarvoTrack. Especialista em automação de baterias de fornos, telemetria térmica em tempo real, sustentabilidade e governança de dados operacionais.",
-    skills: ["Automação Industrial", "Governança de Dados", "Segurança NR-13", "Arquitetura de Sistemas"],
-    certifications: ["Engenharia de Automação", "Gestão Industrial Lean", "Auditoria Ambiental ISO 14001"],
-    admissionDate: "15/01/2023",
-    status: "active",
-    createdAt: "2026-10-07T23:27:44.945Z",
-    lastAccessAt: "Agora mesmo",
-  },
-];
+export const INITIAL_SYSTEM_USERS: User[] = [];
 
 const STORAGE_KEY_AUTH = "carvotrack_auth";
 const STORAGE_KEY_USERS = "carvotrack_users_list_v1";
 
 interface AuthContextType extends AuthState {
   users: User[];
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, password: string, role: UserRole) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password?: string) => Promise<boolean>;
+  register: (
+    name: string,
+    email: string,
+    password: string,
+    role: UserRole,
+    unitId?: string,
+    unitName?: string
+  ) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   switchUser: (userId: string) => void;
   addUser: (userData: Omit<User, "id" | "createdAt"> & { password?: string }) => Promise<{ success: boolean; user?: User; error?: string }>;
@@ -54,7 +41,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>(INITIAL_SYSTEM_USERS);
+  const [users, setUsers] = useState<User[]>([]);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -130,21 +117,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    async (email: string, _password: string): Promise<boolean> => {
-      void _password;
+    async (email: string, password?: string): Promise<boolean> => {
       const cleanEmail = email.trim().toLowerCase();
 
-      // Primeiro verifica na lista já carregada
-      let target = users.find((u) => u.email.toLowerCase() === cleanEmail);
-      if (!target) {
-        // Tenta consultar diretamente no PostgreSQL
-        const dbUsers = await getUsersAction();
-        target = dbUsers.find((u) => u.email.toLowerCase() === cleanEmail);
-        if (target) {
-          saveUsersList(dbUsers);
-        }
+      // 1. Tenta autenticação direta no PostgreSQL Neon
+      const authRes = await authenticateUserAction(cleanEmail, password);
+      if (authRes.success && authRes.user) {
+        setUser(authRes.user);
+        setIsAuthenticated(true);
+        localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(authRes.user));
+        setUsers((prev) => {
+          const exists = prev.some((u) => u.id === authRes.user!.id);
+          const next = exists
+            ? prev.map((u) => (u.id === authRes.user!.id ? authRes.user! : u))
+            : [...prev, authRes.user!];
+          try {
+            localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+        return true;
       }
 
+      // 2. Fallback para lista em memória/local
+      const target = users.find((u) => u.email.toLowerCase() === cleanEmail);
       if (target) {
         setUser(target);
         setIsAuthenticated(true);
@@ -154,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return false;
     },
-    [users, saveUsersList]
+    [users]
   );
 
   const register = useCallback(
@@ -162,7 +158,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       name: string,
       email: string,
       password: string,
-      role: UserRole
+      role: UserRole,
+      unitId?: string,
+      unitName?: string
     ): Promise<{ success: boolean; error?: string }> => {
       const cleanEmail = email.trim().toLowerCase();
       const initials =
@@ -176,8 +174,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         name: name.trim(),
         email: cleanEmail,
         role,
-        unitId: "",
-        unitName: "Unidade Matriz",
+        unitId: unitId || "",
+        unitName: unitName || "Unidade Matriz",
         avatarInitials: initials,
         phone: "(38) 99999-0000",
         age: 28,
@@ -203,10 +201,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [users, saveUsersList]
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     localStorage.removeItem(STORAGE_KEY_AUTH);
     setUser(null);
     setIsAuthenticated(false);
+    try {
+      await logoutAction();
+    } catch (e) {
+      console.error("Erro ao invalidar cookie de sessão:", e);
+    }
   }, []);
 
   const addUser = useCallback(

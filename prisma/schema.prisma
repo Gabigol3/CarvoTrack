@@ -82,6 +82,8 @@ model Unidade {
   codigo       String    @unique
   cidade       String?
   estado       String?
+  latitude     Float?
+  longitude    Float?
   ativo        Boolean   @default(true)
   criadoEm     DateTime  @default(now()) @map("criado_em")
   atualizadoEm DateTime  @updatedAt @map("atualizado_em")
@@ -141,6 +143,8 @@ model Forno {
   nome                    String
   codigo                  String      @unique
   localizacao             String?
+  latitude                Float?
+  longitude               Float?
   capacidadeKg            Decimal     @default(0) @map("capacidade_kg") @db.Decimal(10, 2)
   modelo                  String?
   tipo                    String?

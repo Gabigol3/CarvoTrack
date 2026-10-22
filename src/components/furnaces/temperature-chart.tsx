@@ -1,10 +1,25 @@
 "use client";
 
-import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from "recharts";
+import {
+  Area,
+  Line,
+  ComposedChart,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ReferenceLine,
+  Legend,
+} from "recharts";
 import type { TemperatureReading } from "@/types/furnace";
 
+export interface EnhancedTemperatureReading extends TemperatureReading {
+  ideal?: number;
+}
+
 interface TemperatureChartProps {
-  data: TemperatureReading[];
+  data: EnhancedTemperatureReading[];
   targetTemperature?: number;
 }
 
@@ -12,10 +27,10 @@ export function TemperatureChart({ data, targetTemperature }: TemperatureChartPr
   return (
     <div className="h-[220px] lg:h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="colorTemp" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#C86B32" stopOpacity={0.3} />
+              <stop offset="5%" stopColor="#C86B32" stopOpacity={0.35} />
               <stop offset="95%" stopColor="#C86B32" stopOpacity={0} />
             </linearGradient>
           </defs>
@@ -38,11 +53,23 @@ export function TemperatureChart({ data, targetTemperature }: TemperatureChartPr
               backgroundColor: "#1B1915",
               borderColor: "#30251C",
               color: "#E8E3D9",
-              borderRadius: "8px",
+              borderRadius: "12px",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
             }}
-            itemStyle={{ color: "#C86B32", fontWeight: "bold" }}
             cursor={{ stroke: "#30251C", strokeWidth: 1, strokeDasharray: "4 4" }}
-            formatter={(value: unknown) => [`${Number(value)}°C`, "Temperatura"]}
+            formatter={(value: any, name: any) => [
+              `${Number(value)}°C`,
+              name === "ideal" ? "Curva Mestra Ideal" : "Temperatura Real",
+            ]}
+          />
+          <Legend
+            verticalAlign="top"
+            height={32}
+            formatter={(val) => (
+              <span className="text-[11px] font-semibold text-texto-secundario">
+                {val === "ideal" ? "Curva Mestra Ideal" : "Temperatura Real"}
+              </span>
+            )}
           />
           {targetTemperature && (
             <ReferenceLine
@@ -57,18 +84,31 @@ export function TemperatureChart({ data, targetTemperature }: TemperatureChartPr
               }}
             />
           )}
+          {/* Curva Mestra Ideal */}
+          <Line
+            type="monotone"
+            dataKey="ideal"
+            stroke="#38BDF8"
+            strokeWidth={2}
+            strokeDasharray="5 5"
+            dot={false}
+            animationDuration={800}
+            name="ideal"
+          />
+          {/* Temperatura Real */}
           <Area
             type="monotone"
             dataKey="temperature"
             stroke="#C86B32"
             strokeWidth={2.5}
             dot={{ r: 3, fill: "#C86B32", stroke: "#1B1915", strokeWidth: 1.5 }}
-            activeDot={{ r: 5.5, fill: "#D99A45", stroke: "#E8E3D9", strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: "#D99A45", stroke: "#E8E3D9", strokeWidth: 2 }}
             fillOpacity={1}
             fill="url(#colorTemp)"
             animationDuration={1200}
+            name="temperature"
           />
-        </AreaChart>
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

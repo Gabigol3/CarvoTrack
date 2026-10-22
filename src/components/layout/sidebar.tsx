@@ -22,6 +22,7 @@ import {
   Percent,
   Cpu,
   X,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
@@ -64,8 +65,9 @@ const navGroups = [
 ];
 
 const secondaryNav = [
-  { name: "Configurações", href: "/configuracoes", icon: Settings },
+  { name: "Empresas & Plantas", href: "/empresas", icon: Building2 },
   { name: "Usuários e Acessos", href: "/usuarios", icon: Users },
+  { name: "Configurações", href: "/configuracoes", icon: Settings },
   { name: "Ajuda", href: "/ajuda", icon: HelpCircle },
 ];
 

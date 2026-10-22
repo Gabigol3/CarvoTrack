@@ -10,23 +10,40 @@ export async function getSensorsAction(): Promise<Sensor[]> {
       orderBy: { criadoEm: "desc" },
     });
 
-    return list.map((s: any) => ({
-      id: s.id,
-      name: s.nome,
-      code: s.codigo,
-      type: s.tipo ?? "Temperatura",
-      manufacturer: s.fabricante ?? "",
-      model: s.modelo ?? "",
-      serialNumber: s.numeroSerie ?? "",
-      unit: s.unidadeMedida,
-      precision: s.precisao ?? "±1°C",
-      status: (s.status as SensorStatus) ?? "active",
-      notes: s.observacoes ?? "",
-      furnaceId: s.fornoId,
-      lastReading: s.ultimaLeitura ? Number(s.ultimaLeitura) : null,
-      lastCommunication: s.ultimaComunicacao?.toISOString() ?? null,
-      createdAt: s.criadoEm.toISOString(),
-    }));
+    return list.map((s: any) => {
+      let notes = s.observacoes ?? "";
+      let meta: any = {};
+      if (notes.startsWith("{")) {
+        try {
+          const parsed = JSON.parse(notes);
+          notes = parsed.notes ?? "";
+          meta = parsed.meta ?? {};
+        } catch {}
+      }
+
+      return {
+        id: s.id,
+        name: s.nome,
+        code: s.codigo,
+        type: s.tipo ?? "Temperatura",
+        manufacturer: s.fabricante ?? "",
+        model: s.modelo ?? "",
+        serialNumber: s.numeroSerie ?? "",
+        unit: s.unidadeMedida,
+        precision: s.precisao ?? "±1°C",
+        status: (s.status as SensorStatus) ?? "active",
+        notes,
+        furnaceId: s.fornoId,
+        lastReading: s.ultimaLeitura ? Number(s.ultimaLeitura) : null,
+        lastCommunication: s.ultimaComunicacao?.toISOString() ?? null,
+        createdAt: s.criadoEm.toISOString(),
+
+        // Metrologia & Calibração
+        tempOffset: meta.tempOffset !== undefined ? Number(meta.tempOffset) : 0,
+        calibrationDueDate: meta.calibrationDueDate,
+        calibrationCertificate: meta.calibrationCertificate,
+      };
+    });
   } catch (error) {
     console.error("Erro ao buscar sensores no banco:", error);
     return [];
@@ -35,6 +52,13 @@ export async function getSensorsAction(): Promise<Sensor[]> {
 
 export async function createSensorAction(sensor: Sensor): Promise<{ success: boolean; sensor?: Sensor; error?: string }> {
   try {
+    const meta = {
+      tempOffset: sensor.tempOffset ?? 0,
+      calibrationDueDate: sensor.calibrationDueDate,
+      calibrationCertificate: sensor.calibrationCertificate,
+    };
+    const serializedNotes = JSON.stringify({ notes: sensor.notes, meta });
+
     const created = await prisma.sensor.create({
       data: {
         id: sensor.id.startsWith("sensor_") ? undefined : sensor.id,
@@ -48,7 +72,7 @@ export async function createSensorAction(sensor: Sensor): Promise<{ success: boo
         unidadeMedida: sensor.unit || "°C",
         precisao: sensor.precision,
         status: sensor.status,
-        observacoes: sensor.notes,
+        observacoes: serializedNotes,
         ultimaLeitura: sensor.lastReading ?? null,
         ultimaComunicacao: sensor.lastCommunication ? new Date(sensor.lastCommunication) : null,
       },
@@ -59,6 +83,7 @@ export async function createSensorAction(sensor: Sensor): Promise<{ success: boo
       sensor: {
         ...sensor,
         id: created.id,
+        tempOffset: meta.tempOffset,
       },
     };
   } catch (error) {
@@ -72,6 +97,36 @@ export async function createSensorAction(sensor: Sensor): Promise<{ success: boo
 
 export async function updateSensorAction(id: string, patch: Partial<Sensor>): Promise<{ success: boolean; error?: string }> {
   try {
+    let serializedNotes: string | undefined = undefined;
+    if (
+      patch.notes !== undefined ||
+      patch.tempOffset !== undefined ||
+      patch.calibrationDueDate !== undefined ||
+      patch.calibrationCertificate !== undefined
+    ) {
+      const current = await prisma.sensor.findUnique({ where: { id } });
+      let existingNotes = current?.observacoes ?? "";
+      let existingMeta: any = {};
+      if (existingNotes.startsWith("{")) {
+        try {
+          const parsed = JSON.parse(existingNotes);
+          existingNotes = parsed.notes ?? "";
+          existingMeta = parsed.meta ?? {};
+        } catch {}
+      }
+
+      const mergedMeta = {
+        ...existingMeta,
+        ...(patch.tempOffset !== undefined && { tempOffset: patch.tempOffset }),
+        ...(patch.calibrationDueDate !== undefined && { calibrationDueDate: patch.calibrationDueDate }),
+        ...(patch.calibrationCertificate !== undefined && { calibrationCertificate: patch.calibrationCertificate }),
+      };
+      serializedNotes = JSON.stringify({
+        notes: patch.notes !== undefined ? patch.notes : existingNotes,
+        meta: mergedMeta,
+      });
+    }
+
     await prisma.sensor.update({
       where: { id },
       data: {
@@ -85,7 +140,7 @@ export async function updateSensorAction(id: string, patch: Partial<Sensor>): Pr
         unidadeMedida: patch.unit,
         precisao: patch.precision,
         status: patch.status,
-        observacoes: patch.notes,
+        observacoes: serializedNotes,
         ultimaLeitura: patch.lastReading !== undefined ? patch.lastReading : undefined,
         ultimaComunicacao: patch.lastCommunication ? new Date(patch.lastCommunication) : undefined,
       },
@@ -98,10 +153,27 @@ export async function updateSensorAction(id: string, patch: Partial<Sensor>): Pr
   }
 }
 
+export async function calibrateSensorAction(
+  id: string,
+  calibration: { offset: number; certificate: string; dueDate: string }
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    return await updateSensorAction(id, {
+      tempOffset: calibration.offset,
+      calibrationCertificate: calibration.certificate,
+      calibrationDueDate: calibration.dueDate,
+      status: "active",
+    });
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Erro ao calibrar sensor" };
+  }
+}
+
 export async function deleteSensorAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
-    await prisma.sensor.delete({
+    await prisma.sensor.update({
       where: { id },
+      data: { deletadoEm: new Date() },
     });
     return { success: true };
   } catch (error) {
@@ -109,3 +181,43 @@ export async function deleteSensorAction(id: string): Promise<{ success: boolean
     return { success: false, error: error instanceof Error ? error.message : "Erro ao excluir" };
   }
 }
+
+export async function checkSensorHeartbeatsAction(): Promise<{
+  checked: number;
+  offlineCount: number;
+}> {
+  try {
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+
+    const offlineSensors = await prisma.sensor.findMany({
+      where: {
+        deletadoEm: null,
+        status: "active",
+        OR: [
+          { ultimaComunicacao: { lt: fiveMinutesAgo } },
+          { ultimaComunicacao: null },
+        ],
+      },
+    });
+
+    for (const sensor of offlineSensors) {
+      await prisma.sensor.update({
+        where: { id: sensor.id },
+        data: { status: "inactive" },
+      });
+
+      if (sensor.fornoId) {
+        await prisma.forno.update({
+          where: { id: sensor.fornoId },
+          data: { sensorOnline: false },
+        });
+      }
+    }
+
+    return { checked: offlineSensors.length, offlineCount: offlineSensors.length };
+  } catch (error) {
+    console.error("Erro ao verificar heartbeats de sensores:", error);
+    return { checked: 0, offlineCount: 0 };
+  }
+}
+

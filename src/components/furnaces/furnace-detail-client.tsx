@@ -26,6 +26,9 @@ import {
   Layers,
   ChevronRight,
   Sparkles,
+  Wrench,
+  ShieldCheck,
+  ShieldAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProgressBar } from "@/components/shared/progress-bar";
@@ -35,6 +38,9 @@ import { showToast } from "@/lib/toast";
 
 import { Furnace, FURNACE_STATUS_LABELS, FURNACE_STATUS_COLORS, FurnaceEvent, TemperatureReading } from "@/types/furnace";
 import { TemperatureChart } from "@/components/furnaces/temperature-chart";
+import { FurnaceValveControls } from "@/components/furnaces/furnace-valve-controls";
+import { FurnaceSafetyChecklist } from "@/components/furnaces/furnace-safety-checklist";
+import { FurnaceMaintenanceModal } from "@/components/furnaces/furnace-maintenance-modal";
 import { motion, AnimatePresence } from "framer-motion";
 
 export const CARBONIZATION_STAGES = [
@@ -104,6 +110,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
   const [isStartModalOpen, setIsStartModalOpen] = useState(false);
   const [isTempModalOpen, setIsTempModalOpen] = useState(false);
   const [isProgressModalOpen, setIsProgressModalOpen] = useState(false);
+  const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
 
   // Form states
   const [selectedLotId, setSelectedLotId] = useState("");
@@ -406,35 +413,40 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
 
   // ── Curva Térmica e Eventos ──
 
-  const tempHistory: TemperatureReading[] = useMemo(() => {
+  const tempHistory: (TemperatureReading & { ideal?: number })[] = useMemo(() => {
     const pct = furnace.progressPercentage;
     const currTemp = furnace.currentTemperature ?? 150;
 
     const basePoints = [
-      { time: "0h", temperature: 28 },
-      { time: "12h", temperature: 150 },
-      { time: "24h", temperature: 240 },
-      { time: "36h", temperature: 360 },
-      { time: "48h", temperature: 460 },
-      { time: "60h", temperature: 480 },
-      { time: "72h", temperature: 440 },
-      { time: "84h", temperature: 280 },
-      { time: "96h", temperature: 140 },
-      { time: "108h", temperature: 75 },
-      { time: "120h", temperature: 36 },
+      { time: "0h", temperature: 28, ideal: 30 },
+      { time: "12h", temperature: 150, ideal: 140 },
+      { time: "24h", temperature: 240, ideal: 230 },
+      { time: "36h", temperature: 360, ideal: 350 },
+      { time: "48h", temperature: 460, ideal: 450 },
+      { time: "60h", temperature: 480, ideal: 460 },
+      { time: "72h", temperature: 440, ideal: 420 },
+      { time: "84h", temperature: 280, ideal: 260 },
+      { time: "96h", temperature: 140, ideal: 130 },
+      { time: "108h", temperature: 75, ideal: 70 },
+      { time: "120h", temperature: 36, ideal: 35 },
     ];
 
     if (furnace.status === "available" || pct === 0) {
       return [
-        { time: "-4h", temperature: 28 },
-        { time: "-2h", temperature: 27 },
-        { time: "Agora", temperature: currTemp },
+        { time: "-4h", temperature: 28, ideal: 28 },
+        { time: "-2h", temperature: 27, ideal: 28 },
+        { time: "Agora", temperature: currTemp, ideal: 30 },
       ];
     }
 
     const count = Math.max(2, Math.min(basePoints.length, Math.ceil((pct / 100) * basePoints.length)));
     const sliced = basePoints.slice(0, count);
-    sliced[sliced.length - 1] = { ...sliced[sliced.length - 1], time: "Agora", temperature: currTemp };
+    sliced[sliced.length - 1] = {
+      ...sliced[sliced.length - 1],
+      time: "Agora",
+      temperature: currTemp,
+      ideal: basePoints[count - 1]?.ideal ?? 450,
+    };
     return sliced;
   }, [furnace.progressPercentage, furnace.currentTemperature, furnace.status]);
 
@@ -527,7 +539,14 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
           <ArrowLeft className="w-4 h-4" />
           Voltar para Fornos
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={() => setIsMaintenanceModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-texto transition-all cursor-pointer"
+          >
+            <Wrench className="w-3.5 h-3.5 text-ambar" />
+            Apontar Manutenção
+          </button>
           <button
             onClick={() => setIsTempModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-texto transition-all cursor-pointer"
@@ -544,6 +563,38 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
           </button>
         </div>
       </div>
+
+      {/* Alerta Crítico de Fuga Térmica */}
+      {(furnace.currentTemperature ?? 0) >= 550 && (
+        <div className="p-4 rounded-2xl bg-red-600/15 border border-red-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-red-600 flex items-center justify-center text-white shrink-0">
+              <ShieldAlert className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-red-400">
+                ALERTA CRÍTICO: Risco Iminente de Fuga Térmica ({furnace.currentTemperature}°C)
+              </h3>
+              <p className="text-xs text-texto-secundario">
+                A temperatura ultrapassou 550°C. Há risco de autocombustão do carvão ou explosão por gases de pirólise.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              updateFurnace(furnace.id, {
+                status: "cooling",
+                currentStage: "Abafamento de Emergência / Contenção Térmica",
+                targetTemperature: 50,
+              });
+              showToast("Protocolo de abafamento acionado com sucesso!", "warning");
+            }}
+            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          >
+            Executar Abafamento Imediato
+          </button>
+        </div>
+      )}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -841,6 +892,26 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
         </div>
       </div>
 
+      {/* ── CONTROLES DE DAMPERS E CHECKLIST DE SEGURANÇA OPERACIONAL ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <FurnaceValveControls
+          furnaceId={furnace.id}
+          furnaceName={furnace.name}
+          currentTemp={furnace.currentTemperature ?? 28}
+          onSmotherTriggered={() => {
+            updateFurnace(furnace.id, {
+              status: "cooling",
+              currentStage: "Abafamento de Emergência / Contenção Térmica",
+              targetTemperature: 50,
+            });
+          }}
+        />
+        <FurnaceSafetyChecklist
+          furnaceId={furnace.id}
+          furnaceName={furnace.name}
+        />
+      </div>
+
       {/* Sensors section */}
       <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -919,7 +990,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4"
+              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-4"
             >
               <h3 className="text-lg font-bold text-texto">Iniciar Carbonização no Forno {furnace.name}</h3>
               <p className="text-xs text-texto-secundario">
@@ -999,7 +1070,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4"
+              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-4"
             >
               <h3 className="text-lg font-bold text-texto">Ajuste de Temperatura e Setpoint</h3>
               <p className="text-xs text-texto-secundario">
@@ -1060,7 +1131,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4"
+              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-4"
             >
               <h3 className="text-lg font-bold text-texto">Ajuste de Progresso da Batelada</h3>
               <p className="text-xs text-texto-secundario">
@@ -1116,6 +1187,17 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
           </div>
         )}
       </AnimatePresence>
+
+      {/* ── MODAL APONTAMENTO DE MANUTENÇÃO PREVENTIVA ── */}
+      <FurnaceMaintenanceModal
+        isOpen={isMaintenanceModalOpen}
+        onClose={() => setIsMaintenanceModalOpen(false)}
+        furnaceId={furnace.id}
+        furnaceName={furnace.name}
+        onSuccess={() => {
+          showToast(`Histórico de manutenção atualizado para o forno ${furnace.name}.`, "info");
+        }}
+      />
     </div>
   );
 }

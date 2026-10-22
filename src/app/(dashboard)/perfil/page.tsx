@@ -33,6 +33,8 @@ import { ROLE_DETAILS } from "@/lib/permissions";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { Lock, KeyRound, Loader2 } from "lucide-react";
+import { changePasswordAction } from "@/actions/users";
 
 const ROLE_ICONS: Record<UserRole, React.ElementType> = {
   admin: ShieldAlert,
@@ -58,6 +60,15 @@ export default function PerfilPage() {
   const { user, updateUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Modal Alterar Senha
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
 
   // Form State
   const [formData, setFormData] = useState<{
@@ -163,6 +174,39 @@ export default function PerfilPage() {
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordForm.currentPassword) {
+      showToast("Informe a senha atual.", "warning");
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      showToast("A nova senha deve ter no mínimo 6 caracteres.", "warning");
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      showToast("A confirmação da nova senha não confere.", "warning");
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      const res = await changePasswordAction(
+        passwordForm.currentPassword,
+        passwordForm.newPassword
+      );
+      if (res.success) {
+        showToast("Senha alterada com sucesso!", "success");
+        setIsPasswordModalOpen(false);
+        setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      } else {
+        showToast(res.error || "Erro ao alterar senha.", "error");
+      }
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
   const roleMeta = ROLE_DETAILS[user?.role || "operador"];
   const RoleIcon = ROLE_ICONS[user?.role || "operador"] || UserIcon;
 
@@ -186,6 +230,14 @@ export default function PerfilPage() {
             <ArrowRightLeft className="w-3.5 h-3.5" />
             Gestão de Usuários
           </Link>
+          <button
+            type="button"
+            onClick={() => setIsPasswordModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-bold text-texto transition-all cursor-pointer"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-ambar" />
+            Alterar Senha
+          </button>
           {!isEditing ? (
             <button
               onClick={handleStartEdit}
@@ -652,6 +704,108 @@ export default function PerfilPage() {
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Modal Alterar Senha */}
+      <AnimatePresence>
+        {isPasswordModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-madeira/40 pb-3">
+                <h3 className="text-lg font-bold text-texto flex items-center gap-2">
+                  <KeyRound className="w-5 h-5 text-ambar" />
+                  Alterar Senha de Acesso
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsPasswordModalOpen(false)}
+                  className="p-1 text-texto-secundario hover:text-texto rounded-lg cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleChangePassword} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
+                    Senha Atual *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={passwordForm.currentPassword}
+                    onChange={(e) =>
+                      setPasswordForm({ ...passwordForm, currentPassword: e.target.value })
+                    }
+                    placeholder="••••••••"
+                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
+                    Nova Senha (mín. 6 dígitos) *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={passwordForm.newPassword}
+                    onChange={(e) =>
+                      setPasswordForm({ ...passwordForm, newPassword: e.target.value })
+                    }
+                    placeholder="••••••••"
+                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
+                    Confirmar Nova Senha *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={passwordForm.confirmPassword}
+                    onChange={(e) =>
+                      setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
+                    }
+                    placeholder="••••••••"
+                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-madeira/30">
+                  <button
+                    type="button"
+                    onClick={() => setIsPasswordModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold text-texto-secundario hover:text-texto bg-superficie-elevada cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isChangingPassword}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-brasa text-carvao-profundo hover:bg-brasa/90 shadow-md cursor-pointer disabled:opacity-50"
+                  >
+                    {isChangingPassword ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
+                    Salvar Nova Senha
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

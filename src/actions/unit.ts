@@ -48,3 +48,36 @@ export async function getOrCreateDefaultUnit() {
     };
   }
 }
+
+export interface UnitDTO {
+  id: string;
+  name: string;
+  code: string;
+  city: string;
+  state: string;
+  companyName: string;
+}
+
+export async function getUnitsAction(): Promise<UnitDTO[]> {
+  try {
+    await getOrCreateDefaultUnit();
+    const list = await prisma.unidade.findMany({
+      where: { deletadoEm: null, ativo: true },
+      include: { empresa: true },
+      orderBy: { nome: "asc" },
+    });
+
+    return list.map((u) => ({
+      id: u.id,
+      name: u.nome,
+      code: u.codigo,
+      city: u.cidade ?? "",
+      state: u.estado ?? "",
+      companyName: u.empresa?.nome ?? "CarvoTrack Bioenergia",
+    }));
+  } catch (error) {
+    console.error("Erro ao buscar unidades:", error);
+    return [];
+  }
+}
+

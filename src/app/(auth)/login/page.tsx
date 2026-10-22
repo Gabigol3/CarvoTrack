@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { motion } from "framer-motion";
 import { showToast } from "@/lib/toast";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -36,12 +37,14 @@ export default function LoginPage() {
       const success = await login(email, password);
       if (success) {
         showToast("Login realizado com sucesso!", "success");
-        router.push("/visao-geral");
+        const redirectParam = searchParams.get("redirect");
+        const destination = redirectParam && redirectParam.startsWith("/") ? redirectParam : "/visao-geral";
+        router.push(destination);
       } else {
-        setError("Credenciais inválidas. Verifique e tente novamente.");
+        setError("Credenciais inválidas. Verifique seu e-mail e senha.");
       }
     } catch {
-      setError("Erro ao conectar. Tente novamente em instantes.");
+      setError("Erro ao conectar com o servidor. Tente novamente.");
     } finally {
       setIsLoading(false);
     }
@@ -88,7 +91,7 @@ export default function LoginPage() {
             </label>
             <button
               type="button"
-              onClick={() => showToast("Link de recuperação enviado para o e-mail informado.", "info")}
+              onClick={() => showToast("Link de recuperação enviado para o e-mail cadastrado.", "info")}
               className="text-xs text-brasa hover:text-ambar transition-colors cursor-pointer"
               tabIndex={-1}
             >
@@ -151,5 +154,19 @@ export default function LoginPage() {
         </Link>
       </p>
     </motion.div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center items-center py-12">
+          <Loader2 className="w-8 h-8 text-brasa animate-spin" />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

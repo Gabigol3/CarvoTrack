@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { $Enums } from "@prisma/client";
 import type { Furnace, FurnaceOperationalStatus } from "@/types/furnace";
 import { getOrCreateDefaultUnit } from "./unit";
+import { getSession } from "@/lib/session";
 
 type StatusForno = $Enums.StatusForno;
 
@@ -159,8 +160,14 @@ export async function updateFurnaceAction(id: string, patch: Partial<Furnace>): 
 
 export async function deleteFurnaceAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
-    await prisma.forno.delete({
+    const session = await getSession();
+    if (session && !["admin", "gestor", "engenheiro"].includes(session.role)) {
+      return { success: false, error: "Permissão insuficiente para desativar ou excluir fornos industriais." };
+    }
+
+    await prisma.forno.update({
       where: { id },
+      data: { deletadoEm: new Date() },
     });
     return { success: true };
   } catch (error) {
@@ -168,3 +175,142 @@ export async function deleteFurnaceAction(id: string): Promise<{ success: boolea
     return { success: false, error: error instanceof Error ? error.message : "Erro ao excluir" };
   }
 }
+
+export async function emergencySmotherFurnaceAction(
+  furnaceId: string,
+  reason: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const session = await getSession();
+    const operator = session?.name || "Operador Industrial";
+
+    await prisma.forno.update({
+      where: { id: furnaceId },
+      data: {
+        status: "RESFRIAMENTO",
+        etapaAtual: "Abafamento de Emergência / Contenção Térmica",
+        temperaturaAlvo: 50,
+      },
+    });
+
+    try {
+      await (prisma as any).eventoForno.create({
+        data: {
+          fornoId: furnaceId,
+          titulo: "Protocolo de Abafamento de Emergência Acionado",
+          descricao: `Motivo: ${reason}. Acionado por ${operator}. Entradas de ar e chaminés bloqueadas para conter fuga térmica.`,
+          tipo: "alerta",
+        },
+      });
+    } catch (e) {
+      console.warn("Evento de abafamento não gravado:", e);
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("Erro ao abafar forno:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Erro ao acionar protocolo de abafamento.",
+    };
+  }
+}
+
+export async function recordFurnaceMaintenanceAction(
+  furnaceId: string,
+  data: { tipo: string; descricao: string; tecnico: string }
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await (prisma as any).eventoForno.create({
+      data: {
+        fornoId: furnaceId,
+        titulo: `Manutenção: ${data.tipo}`,
+        descricao: `${data.descricao} (Responsável Técnico: ${data.tecnico})`,
+        tipo: "info",
+      },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error("Erro ao registrar manutenção do forno:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Erro ao registrar manutenção.",
+    };
+  }
+}
+
+export async function getFurnaceEventsAction(furnaceId: string) {
+  try {
+    const events = await (prisma as any).eventoForno.findMany({
+      where: { fornoId: furnaceId },
+      orderBy: { dataHora: "desc" },
+      take: 20,
+    });
+    return events.map((ev: any) => ({
+      id: ev.id,
+      title: ev.titulo,
+      description: ev.descricao ?? "",
+      type: ev.tipo ?? "info",
+      createdAt: ev.dataHora.toISOString(),
+    }));
+  } catch (error) {
+    console.error("Erro ao buscar eventos do forno:", error);
+    return [];
+  }
+}
+
+export async function createFurnaceEventAction(
+  furnaceId: string,
+  event: { titulo: string; descricao?: string; tipo?: string }
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await (prisma as any).eventoForno.create({
+      data: {
+        fornoId: furnaceId,
+        titulo: event.titulo,
+        descricao: event.descricao,
+        tipo: event.tipo || "info",
+      },
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Erro ao criar evento do forno:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Erro ao registrar evento.",
+    };
+  }
+}
+
+export async function acknowledgeAlarmAction(
+  furnaceId: string,
+  alarmTitle: string,
+  justification?: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const session = await getSession();
+    const operator = session?.name || "Operador SCADA";
+
+    await (prisma as any).eventoForno.create({
+      data: {
+        fornoId: furnaceId,
+        titulo: `Alarme Reconhecido (ACK): ${alarmTitle}`,
+        descricao: `Operador responsável: ${operator}. ${
+          justification ? `Tratativa informada: ${justification}` : "Reconhecimento registrado sem anomalia crítica."
+        }`,
+        tipo: "sucesso",
+      },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error("Erro ao registrar ACK de alarme:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Erro ao registrar ACK.",
+    };
+  }
+}
+
+

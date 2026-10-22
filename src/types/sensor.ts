@@ -30,4 +30,10 @@ export interface Sensor {
   lastReading: number | null;
   lastCommunication: string | null;
   createdAt: string;
+
+  // Calibração Metrológica & Telemetria (Plano 09)
+  tempOffset?: number;             // Offset de calibração metrológica em °C
+  calibrationDueDate?: string;     // Data de validade da calibração RBC
+  calibrationCertificate?: string; // Número do laudo / certificado RBC
 }
+

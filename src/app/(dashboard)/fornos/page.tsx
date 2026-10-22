@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import type { Furnace } from "@/types/furnace";
 import { showToast } from "@/lib/toast";
+import { ServerPagination } from "@/components/shared/pagination";
 
 export default function FornosPage() {
   const { furnaces, lots, updateFurnace, updateLot, addHistory } = useData();
@@ -34,6 +35,14 @@ export default function FornosPage() {
       return matchesSearch && matchesTab;
     });
   }, [furnaces, search, activeTab]);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(6);
+
+  const paginatedFurnaces = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, currentPage, pageSize]);
 
   const availableLots = useMemo(() => lots.filter((l) => l.status === "available"), [lots]);
 
@@ -263,9 +272,10 @@ export default function FornosPage() {
       </div>
 
       {/* Grid */}
-      {filtered.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filtered.map((furnace, i) => (
+      {paginatedFurnaces.length > 0 ? (
+        <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {paginatedFurnaces.map((furnace, i) => (
             <div key={furnace.id} className="relative group flex flex-col justify-between">
               <FurnaceCard furnace={furnace} index={i} />
               
@@ -336,6 +346,21 @@ export default function FornosPage() {
             </div>
           ))}
         </div>
+
+        {/* Paginação do Grid de Fornos */}
+        <ServerPagination
+          currentPage={currentPage}
+          totalPages={Math.ceil(filtered.length / pageSize) || 1}
+          totalItems={filtered.length}
+          pageSize={pageSize}
+          onPageChange={(p) => setCurrentPage(p)}
+          onPageSizeChange={(ps) => {
+            setPageSize(ps);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[6, 12, 24]}
+        />
+      </div>
       ) : (
         <EmptyState
           title="Nenhum forno encontrado"

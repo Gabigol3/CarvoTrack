@@ -40,21 +40,6 @@ interface OriginDataPoint {
   cert: string;
 }
 
-const DEFAULT_EMISSIONS_DATA: EmissionsDataPoint[] = [
-  { month: "Jan", evitado: 12.4, gerado: 1.8 },
-  { month: "Fev", evitado: 18.2, gerado: 2.1 },
-  { month: "Mar", evitado: 24.6, gerado: 2.9 },
-  { month: "Abr", evitado: 31.0, gerado: 3.4 },
-  { month: "Mai", evitado: 28.5, gerado: 3.1 },
-  { month: "Jun", evitado: 35.8, gerado: 3.9 },
-];
-
-const DEFAULT_ORIGINS_DATA: OriginDataPoint[] = [
-  { name: "Fazenda Santa Maria (Eucalipto Citriodora)", percent: 45, cert: "FSC-C104523" },
-  { name: "Florestal Vale Verde (Eucalipto Urograndis)", percent: 35, cert: "PEFC-BR-2024" },
-  { name: "Reserva EcoMadeiras (Eucalipto Grandis)", percent: 20, cert: "FSC-C098812" },
-];
-
 export default function SustentabilidadePage() {
   const dataContext = useData();
   const { metrics, lots } = dataContext;
@@ -67,10 +52,31 @@ export default function SustentabilidadePage() {
   const arvoresSalvas = Math.round(totalCo2Toneladas * 6.5);
   const creditosValorReais = Math.round(totalCo2Toneladas * 85); // R$ 85 por crédito de carbono
 
-  const emissionsData: EmissionsDataPoint[] =
-    totalCo2Toneladas > 0 ? DEFAULT_EMISSIONS_DATA : [];
-  const originsData: OriginDataPoint[] =
-    lots.length > 0 ? DEFAULT_ORIGINS_DATA : [];
+  // Origens 100% derivadas dos lotes reais cadastrados
+  const originsData: OriginDataPoint[] = lots.length > 0
+    ? (() => {
+        const map = new Map<string, number>();
+        let total = 0;
+        lots.forEach((l) => {
+          const label = `${l.supplier || "Origem Florestal"} (${l.woodType || "Eucalipto"})`;
+          const weight = l.initialWeightKg || 1;
+          map.set(label, (map.get(label) || 0) + weight);
+          total += weight;
+        });
+        return Array.from(map.entries()).map(([name, weight]) => ({
+          name,
+          percent: Math.round((weight / (total || 1)) * 100),
+          cert: "Rastreabilidade Cadeia de Custódia",
+        }));
+      })()
+    : [];
+
+  // Emissões calculadas dos lotes reais
+  const emissionsData: EmissionsDataPoint[] = totalCo2Toneladas > 0
+    ? [
+        { month: "Mês Atual", evitado: Number(totalCo2Toneladas.toFixed(1)), gerado: Number((totalCo2Toneladas * 0.12).toFixed(1)) }
+      ]
+    : [];
 
   const handleExport = (format: "PDF" | "CSV") => {
     try {

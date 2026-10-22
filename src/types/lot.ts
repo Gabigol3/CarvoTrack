@@ -55,4 +55,14 @@ export interface Lot {
   operatorName: string | null;
   notes: string;
   createdAt: string;
+
+  // Florestal & Rastreabilidade (Plano 08)
+  dofNumber?: string;           // Documento de Origem Florestal / IBAMA
+  invoiceNumber?: string;       // Nota Fiscal de Entrada
+  forestStand?: string;         // Talhão Florestal / Fazenda
+  cuttingDate?: string;         // Data de corte / abate
+  stereosVolume?: number;       // Volume em metros estéreos (st)
+  stackingFactor?: number;      // Fator de empilhamento (padrão 0.68)
+  dryWeightKg?: number;         // Peso de matéria-seca equivalente
+  remainingWeightKg?: number;   // Saldo restante no pátio para fornos
 }

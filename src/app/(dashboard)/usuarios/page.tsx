@@ -38,6 +38,9 @@ import {
   canManageUsers,
 } from "@/lib/permissions";
 import { showToast } from "@/lib/toast";
+import { ServerPagination } from "@/components/shared/pagination";
+import { toggleUserStatusAction } from "@/actions/users";
+import { UserX } from "lucide-react";
 
 const ROLE_ICONS: Record<UserRole, React.ElementType> = {
   admin: ShieldAlert,
@@ -49,7 +52,15 @@ const ROLE_ICONS: Record<UserRole, React.ElementType> = {
 };
 
 export default function UsuariosPage() {
-  const { user: currentUser, users, switchUser, addUser, updateUser, deleteUser } = useAuth();
+  const {
+    user: currentUser,
+    users,
+    switchUser,
+    addUser,
+    updateUser,
+    deleteUser,
+    refreshUsersFromDb,
+  } = useAuth();
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -76,6 +87,14 @@ export default function UsuariosPage() {
     const matchesRole = roleFilter === "all" || u.role === roleFilter;
     return matchesSearch && matchesRole;
   });
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const paginatedUsers = filteredUsers.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   // KPIs
   const operatorsCount = users.filter((u) => u.role === "operador").length;
@@ -159,6 +178,22 @@ export default function UsuariosPage() {
       if (success) {
         showToast(`Usuário "${name}" removido do sistema.`, "success");
       }
+    }
+  };
+
+  const handleToggleStatus = async (userId: string, currentStatus: "active" | "inactive", name: string) => {
+    const nextStatus = currentStatus === "active" ? "inactive" : "active";
+    const res = await toggleUserStatusAction(userId, nextStatus);
+    if (res.success) {
+      showToast(
+        nextStatus === "active"
+          ? `Acesso do colaborador "${name}" reativado com sucesso.`
+          : `Acesso do colaborador "${name}" suspenso.`,
+        nextStatus === "active" ? "success" : "warning"
+      );
+      await refreshUsersFromDb();
+    } else {
+      showToast(res.error || "Erro ao atualizar status do usuário.", "error");
     }
   };
 
@@ -352,7 +387,7 @@ export default function UsuariosPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-madeira/20">
-              {filteredUsers.map((u) => {
+              {paginatedUsers.map((u) => {
                 const isCurrent = currentUser?.id === u.id;
                 const roleMeta = ROLE_DETAILS[u.role] || ROLE_DETAILS.operador;
                 const RoleIcon = ROLE_ICONS[u.role] || Users;
@@ -472,6 +507,21 @@ export default function UsuariosPage() {
 
                         <button
                           type="button"
+                          onClick={() => handleToggleStatus(u.id, u.status, u.name)}
+                          disabled={isCurrent}
+                          className={cn(
+                            "p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed",
+                            u.status === "active"
+                              ? "hover:bg-amber-500/10 text-texto-secundario hover:text-amber-400"
+                              : "hover:bg-verde-ambiental/10 text-amber-400 hover:text-verde-ambiental"
+                          )}
+                          title={u.status === "active" ? "Suspender acesso do colaborador" : "Reativar acesso do colaborador"}
+                        >
+                          {u.status === "active" ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => handleDeleteUser(u.id, u.name)}
                           disabled={isCurrent || (u.role === "admin" && users.filter((x) => x.role === "admin").length <= 1)}
                           className="p-1.5 hover:bg-red-500/10 rounded-lg text-texto-secundario hover:text-red-400 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
@@ -486,6 +536,22 @@ export default function UsuariosPage() {
               })}
             </tbody>
           </table>
+        </div>
+
+        {/* Paginação da Tabela de Usuários */}
+        <div className="mt-4">
+          <ServerPagination
+            currentPage={currentPage}
+            totalPages={Math.ceil(filteredUsers.length / pageSize) || 1}
+            totalItems={filteredUsers.length}
+            pageSize={pageSize}
+            onPageChange={(p) => setCurrentPage(p)}
+            onPageSizeChange={(ps) => {
+              setPageSize(ps);
+              setCurrentPage(1);
+            }}
+            pageSizeOptions={[5, 10, 20, 50]}
+          />
         </div>
       </div>
 
@@ -689,7 +755,7 @@ export default function UsuariosPage() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4"
+              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-madeira/40 pb-3">
                 <h3 className="text-base font-bold text-texto flex items-center gap-2">
