@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, TrendingUp, BarChart4 } from "lucide-react";
 import { showToast } from "@/lib/toast";
+import { STORAGE_KEYS, notifySettingsUpdated } from "@/lib/system-settings";
 
-const STORAGE_KEY = "carvotrack_production_kpis_v1";
+const STORAGE_KEY = STORAGE_KEYS.TARGETS;
 
 interface ProductionConfig {
   dailyTargetKg: number;
@@ -43,6 +44,7 @@ export function ProducaoTab() {
     e.preventDefault();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
+      notifySettingsUpdated();
       showToast("Parâmetros de produção e metas salvos com sucesso!", "success");
     } catch {
       showToast("Erro ao salvar parâmetros.", "error");

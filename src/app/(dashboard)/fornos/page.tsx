@@ -2,26 +2,71 @@
 
 import { useState, useMemo } from "react";
 import { useData } from "@/contexts/data-context";
+import { useAuth } from "@/contexts/auth-context";
+import { canManageFurnaces } from "@/lib/permissions";
+import { updateFurnaceAction, deleteFurnaceAction } from "@/actions/furnaces";
 import { FurnaceCard } from "@/components/furnaces/furnace-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
-import { Search, Plus, Play, Info, History, StopCircle, FastForward, CheckCircle2, RotateCcw } from "lucide-react";
+import {
+  Search,
+  Plus,
+  Play,
+  Info,
+  StopCircle,
+  FastForward,
+  CheckCircle2,
+  RotateCcw,
+  Edit2,
+  Trash2,
+  X,
+  AlertTriangle,
+  Flame,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import type { Furnace } from "@/types/furnace";
 import { showToast } from "@/lib/toast";
 import { ServerPagination } from "@/components/shared/pagination";
+import { ModernSelect } from "@/components/shared/modern-select";
+import type { Furnace } from "@/types/furnace";
+
+const FURNACE_MODELS = [
+  "Tradicional Superfície",
+  "Rabo de Quente",
+  "Cilíndrico Metálico",
+  "Forno Retangular",
+];
+
+const FURNACE_TYPES = ["Alvenaria", "Metálico", "Híbrido"];
 
 export default function FornosPage() {
-  const { furnaces, lots, updateFurnace, updateLot, addHistory } = useData();
+  const { user } = useAuth();
+  const canManage = canManageFurnaces(user?.role);
+  const { furnaces, lots, updateFurnace, deleteFurnace, updateLot, addHistory } = useData();
+
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"available" | "producing" | "finished" | "maintenance">("available");
 
-  // Modal State
+  // Modal Iniciar Carbonização
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedFurnace, setSelectedFurnace] = useState<Furnace | null>(null);
   const [selectedLotId, setSelectedLotId] = useState("");
+
+  // Modal Alterar / Editar Forno
+  const [editingFurnace, setEditingFurnace] = useState<Furnace | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    capacityKg: 45000,
+    model: "Tradicional Superfície",
+    type: "Alvenaria",
+    location: "Unidade Matriz",
+  });
+  const [isSavingFurnace, setIsSavingFurnace] = useState(false);
+
+  // Modal Excluir Forno
+  const [deletingFurnace, setDeletingFurnace] = useState<Furnace | null>(null);
+  const [isDeletingFurnace, setIsDeletingFurnace] = useState(false);
 
   const filtered = useMemo(() => {
     return furnaces.filter((f) => {
@@ -65,7 +110,7 @@ export default function FornosPage() {
       targetTemperature: 450,
       operationStartedAt: now,
       estimatedCompletionAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
-      operatorName: "Operador de Turno",
+      operatorName: user?.name || "Operador de Turno",
     });
 
     // Atualiza Lote
@@ -82,53 +127,6 @@ export default function FornosPage() {
     setIsModalOpen(false);
     setSelectedFurnace(null);
     setSelectedLotId("");
-  };
-
-  const handleAdvanceStage = (furnace: Furnace) => {
-    const lot = lots.find((l) => l.id === furnace.currentLotId);
-    let nextStage = "Secagem e Desidratação";
-    let nextStatus: Furnace["status"] = "drying";
-    let nextPct = 40;
-    let nextTemp = 240;
-
-    if (furnace.progressPercentage < 25) {
-      nextStage = "Secagem e Desidratação";
-      nextStatus = "drying";
-      nextPct = 40;
-      nextTemp = 240;
-    } else if (furnace.progressPercentage < 55) {
-      nextStage = "Carbonização e Pirólise Ativa";
-      nextStatus = "carbonization";
-      nextPct = 70;
-      nextTemp = 465;
-    } else if (furnace.progressPercentage < 85) {
-      nextStage = "Resfriamento e Vedação";
-      nextStatus = "cooling";
-      nextPct = 90;
-      nextTemp = 140;
-    } else {
-      nextStage = "Concluído / Pronto para Descarga";
-      nextStatus = "finished";
-      nextPct = 100;
-      nextTemp = 38;
-    }
-
-    updateFurnace(furnace.id, {
-      status: nextStatus,
-      currentStage: nextStage,
-      progressPercentage: nextPct,
-      currentTemperature: nextTemp,
-    });
-
-    if (lot) {
-      updateLot(lot.id, {
-        progressPercentage: nextPct,
-        status: nextPct === 100 ? "completed" : "carbonization",
-        completedAt: nextPct === 100 ? new Date().toISOString() : undefined,
-      });
-    }
-
-    showToast(`Forno ${furnace.name}: avançado para ${nextStage} (${nextPct}%).`, "success");
   };
 
   const handleStopFurnace = (furnace: Furnace) => {
@@ -175,7 +173,7 @@ export default function FornosPage() {
         startedAt: furnace.operationStartedAt || now,
         completedAt: now,
         totalTimeHours: 72,
-        operatorName: furnace.operatorName || "Operador",
+        operatorName: furnace.operatorName || user?.name || "Operador",
         notes: "Batelada descarregada com sucesso.",
         result: "success",
         createdAt: now,
@@ -201,6 +199,82 @@ export default function FornosPage() {
     setIsModalOpen(true);
   };
 
+  // Abrir Modal de Edição de Forno
+  const handleOpenEditFurnace = (furnace: Furnace) => {
+    setEditingFurnace(furnace);
+    setEditForm({
+      name: furnace.name,
+      capacityKg: furnace.capacityKg,
+      model: furnace.model || "Tradicional Superfície",
+      type: furnace.type || "Alvenaria",
+      location: furnace.location || "Unidade Matriz",
+    });
+  };
+
+  // Salvar Alteração de Forno
+  const handleSaveEditFurnace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingFurnace) return;
+    if (!editForm.name.trim()) {
+      showToast("O nome do forno é obrigatório.", "warning");
+      return;
+    }
+
+    try {
+      setIsSavingFurnace(true);
+      const res = await updateFurnaceAction(editingFurnace.id, {
+        name: editForm.name.trim(),
+        capacityKg: Number(editForm.capacityKg),
+        model: editForm.model,
+        type: editForm.type,
+        location: editForm.location.trim(),
+      });
+
+      if (res.success) {
+        updateFurnace(editingFurnace.id, {
+          name: editForm.name.trim(),
+          capacityKg: Number(editForm.capacityKg),
+          model: editForm.model,
+          type: editForm.type,
+          location: editForm.location.trim(),
+        });
+        showToast(`Forno ${editForm.name} atualizado com sucesso!`, "success");
+        setEditingFurnace(null);
+      } else {
+        showToast(res.error || "Erro ao atualizar forno.", "error");
+      }
+    } catch {
+      showToast("Falha de comunicação ao atualizar forno.", "error");
+    } finally {
+      setIsSavingFurnace(false);
+    }
+  };
+
+  // Abrir Modal de Exclusão de Forno
+  const handleOpenDeleteFurnace = (furnace: Furnace) => {
+    setDeletingFurnace(furnace);
+  };
+
+  // Confirmar Exclusão de Forno
+  const handleConfirmDeleteFurnace = async () => {
+    if (!deletingFurnace) return;
+    try {
+      setIsDeletingFurnace(true);
+      const res = await deleteFurnaceAction(deletingFurnace.id);
+      if (res.success) {
+        deleteFurnace(deletingFurnace.id);
+        showToast(`Forno ${deletingFurnace.name} excluído com sucesso!`, "success");
+        setDeletingFurnace(null);
+      } else {
+        showToast(res.error || "Erro ao excluir forno.", "error");
+      }
+    } catch {
+      showToast("Falha de comunicação ao excluir forno.", "error");
+    } finally {
+      setIsDeletingFurnace(false);
+    }
+  };
+
   const tabs = [
     { id: "available", label: "Livres", count: furnaces.filter((f) => f.status === "available").length },
     { id: "producing", label: "Produzindo", count: furnaces.filter((f) => ["producing", "drying", "carbonization", "cooling", "loading"].includes(f.status)).length },
@@ -218,15 +292,17 @@ export default function FornosPage() {
       <div className="flex items-start justify-between gap-4">
         <PageHeader
           title="Fornos"
-          description={`${furnaces.length} fornos cadastrados — Gerenciamento por status`}
+          description={`${furnaces.length} fornos cadastrados — Gerenciamento por status e especificações`}
         />
-        <Link
-          href="/fornos/novo"
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-white text-sm font-semibold hover:bg-brasa/90 transition-all shadow-lg shadow-brasa/20 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Novo Forno
-        </Link>
+        {canManage && (
+          <Link
+            href="/fornos/novo"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-sm font-bold hover:bg-brasa/90 transition-all shadow-lg shadow-brasa/20 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            Novo Forno
+          </Link>
+        )}
       </div>
 
       {/* Tabs */}
@@ -276,91 +352,96 @@ export default function FornosPage() {
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {paginatedFurnaces.map((furnace, i) => (
-            <div key={furnace.id} className="relative group flex flex-col justify-between">
-              <FurnaceCard furnace={furnace} index={i} />
-              
-              {/* Overlay Actions based on Tab */}
-              {activeTab === "available" && (
-                <div className="mt-3">
-                  <button
-                    onClick={() => openModal(furnace)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all cursor-pointer"
-                  >
-                    <Play className="w-4 h-4 fill-current" />
-                    Iniciar Carbonização
-                  </button>
-                </div>
-              )}
-              
-              {activeTab === "producing" && (
-                <div className="mt-3 flex flex-col gap-2">
-                  <div className="flex gap-2">
-                    <button 
-                      onClick={() => handleAdvanceStage(furnace)}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold shadow-md hover:bg-brasa/90 transition-all cursor-pointer"
-                      title="Avançar etapa do ciclo de carbonização"
+              <div key={furnace.id} className="relative group flex flex-col justify-between">
+                <FurnaceCard
+                  furnace={furnace}
+                  index={i}
+                  onEdit={canManage ? handleOpenEditFurnace : undefined}
+                  onDelete={canManage ? handleOpenDeleteFurnace : undefined}
+                />
+                
+                {/* Overlay Actions based on Tab */}
+                {activeTab === "available" && (
+                  <div className="mt-3">
+                    <button
+                      onClick={() => openModal(furnace)}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all cursor-pointer"
                     >
-                      <FastForward className="w-3.5 h-3.5" />
-                      Avançar Etapa ({furnace.progressPercentage}%)
-                    </button>
-                    <button 
-                      onClick={() => handleStopFurnace(furnace)}
-                      className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-amber-400 hover:bg-amber-500/10 text-xs font-bold transition-all cursor-pointer"
-                      title="Pausar forno"
-                    >
-                      <StopCircle className="w-3.5 h-3.5" />
+                      <Play className="w-4 h-4 fill-current" />
+                      Iniciar Carbonização
                     </button>
                   </div>
-                </div>
-              )}
-              
-              {activeTab === "finished" && (
-                <div className="mt-3 flex gap-2">
-                  <button 
-                    onClick={() => handleUnloadFinished(furnace)}
-                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-verde-ambiental text-white text-xs font-bold shadow-md hover:bg-verde-ambiental/90 transition-all cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Descarregar Carvão
-                  </button>
-                  <Link href={`/fornos/${furnace.id}`} className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-texto text-xs font-bold hover:bg-superficie-elevada transition-all">
-                    Detalhes
-                  </Link>
-                </div>
-              )}
+                )}
+                
+                {activeTab === "producing" && (
+                  <div className="mt-3 flex flex-col gap-2">
+                    <div className="flex gap-2">
+                      <Link 
+                        href="/monitoramento"
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold shadow-md hover:bg-brasa/90 transition-all cursor-pointer"
+                        title="Supervisionar telemetria e ciclo no Monitoramento CORE"
+                      >
+                        <FastForward className="w-3.5 h-3.5" />
+                        Supervisionar no Monitoramento ({furnace.progressPercentage}%)
+                      </Link>
+                      <button 
+                        onClick={() => handleStopFurnace(furnace)}
+                        className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-amber-400 hover:bg-amber-500/10 text-xs font-bold transition-all cursor-pointer"
+                        title="Interrupção / Colocar em Manutenção"
+                      >
+                        <StopCircle className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+                
+                {activeTab === "finished" && (
+                  <div className="mt-3 flex gap-2">
+                    <button 
+                      onClick={() => handleUnloadFinished(furnace)}
+                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-verde-ambiental text-white text-xs font-bold shadow-md hover:bg-verde-ambiental/90 transition-all cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Descarregar Carvão
+                    </button>
+                    <Link href={`/fornos/${furnace.id}`} className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-texto text-xs font-bold hover:bg-superficie-elevada transition-all">
+                      Detalhes
+                    </Link>
+                  </div>
+                )}
 
-              {activeTab === "maintenance" && (
-                <div className="mt-3 flex gap-2">
-                  <button 
-                    onClick={() => handleReleaseMaintenance(furnace)}
-                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-blue-500 text-white text-xs font-bold shadow-md hover:bg-blue-600 transition-all cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Liberar Forno
-                  </button>
-                  <Link href={`/fornos/${furnace.id}`} className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-texto text-xs font-bold hover:bg-superficie-elevada transition-all">
-                    Detalhes
-                  </Link>
-                </div>
-              )}
-            </div>
-          ))}
+                {activeTab === "maintenance" && (
+                  <div className="mt-3 flex gap-2">
+                    <button 
+                      onClick={() => handleReleaseMaintenance(furnace)}
+                      className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-blue-500 text-white text-xs font-bold shadow-md hover:bg-blue-600 transition-all cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Liberar Forno
+                    </button>
+                    <Link href={`/fornos/${furnace.id}`} className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-texto text-xs font-bold hover:bg-superficie-elevada transition-all">
+                      Detalhes
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Paginação do Grid de Fornos */}
+          <ServerPagination
+            currentPage={currentPage}
+            totalPages={Math.ceil(filtered.length / pageSize) || 1}
+            totalItems={filtered.length}
+            pageSize={pageSize}
+            onPageChange={(p) => setCurrentPage(p)}
+            onPageSizeChange={(ps) => {
+              setPageSize(ps);
+              setCurrentPage(1);
+            }}
+            pageSizeOptions={[6, 12, 24]}
+          />
         </div>
-
-        {/* Paginação do Grid de Fornos */}
-        <ServerPagination
-          currentPage={currentPage}
-          totalPages={Math.ceil(filtered.length / pageSize) || 1}
-          totalItems={filtered.length}
-          pageSize={pageSize}
-          onPageChange={(p) => setCurrentPage(p)}
-          onPageSizeChange={(ps) => {
-            setPageSize(ps);
-            setCurrentPage(1);
-          }}
-          pageSizeOptions={[6, 12, 24]}
-        />
-      </div>
       ) : (
         <EmptyState
           title="Nenhum forno encontrado"
@@ -370,7 +451,7 @@ export default function FornosPage() {
         />
       )}
 
-      {/* Modal Iniciar Carbonização */}
+      {/* ── MODAL INICIAR CARBONIZAÇÃO ── */}
       <AnimatePresence>
         {isModalOpen && selectedFurnace && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -395,21 +476,19 @@ export default function FornosPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-2 block">
-                  Lote de Madeira
-                </label>
-                <select
+                <ModernSelect
+                  label="Lote de Madeira Disponível"
                   value={selectedLotId}
-                  onChange={(e) => setSelectedLotId(e.target.value)}
-                  className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-4 py-3 text-sm text-texto focus:outline-none focus:border-brasa transition-colors"
-                >
-                  <option value="">— Selecione um lote —</option>
-                  {availableLots.map((lot) => (
-                    <option key={lot.id} value={lot.id}>
-                      {lot.code} ({lot.woodType}) - {lot.volumeM3}m³ / {(lot.initialWeightKg / 1000).toFixed(1)}t
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setSelectedLotId(val)}
+                  placeholder="Selecione um lote apto para abastecer..."
+                  options={availableLots.map((lot) => ({
+                    value: lot.id,
+                    label: `${lot.code} (${lot.woodType})`,
+                    sublabel: `${lot.volumeM3}m³ • ${(lot.initialWeightKg / 1000).toFixed(1)} toneladas`,
+                    badge: `${lot.woodType.split(" ")[0]}`,
+                  }))}
+                  searchable={availableLots.length > 3}
+                />
                 {availableLots.length === 0 && (
                   <p className="text-xs text-red-400 mt-2 flex items-center gap-1">
                     <Info className="w-3.5 h-3.5" />
@@ -420,18 +499,181 @@ export default function FornosPage() {
 
               <div className="flex gap-3 pt-4">
                 <button
+                  type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 flex items-center justify-center px-4 py-3 rounded-xl bg-superficie-elevada border border-madeira/50 text-sm font-semibold text-texto-secundario hover:text-texto transition-all"
+                  className="flex-1 flex items-center justify-center px-4 py-3 rounded-xl bg-superficie-elevada border border-madeira/50 text-sm font-semibold text-texto-secundario hover:text-texto transition-all cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
+                  type="button"
                   onClick={handleStartProcess}
                   disabled={!selectedLotId}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-bold shadow-lg shadow-brasa/20 hover:bg-brasa/90 disabled:opacity-50 transition-all"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-bold shadow-lg shadow-brasa/20 hover:bg-brasa/90 disabled:opacity-50 transition-all cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   Iniciar
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── MODAL ALTERAR / EDITAR FORNO ── */}
+      <AnimatePresence>
+        {editingFurnace && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="relative w-full max-w-lg bg-superficie rounded-3xl border border-madeira/60 p-6 sm:p-7 shadow-2xl flex flex-col gap-5"
+            >
+              <div className="flex items-center justify-between border-b border-madeira/40 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <Flame className="w-5 h-5 text-brasa" />
+                  <h3 className="text-base font-bold text-texto">
+                    Alterar Forno {editingFurnace.code}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingFurnace(null)}
+                  className="p-1.5 hover:bg-superficie-elevada rounded-lg text-texto-secundario hover:text-texto transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveEditFurnace} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-xs font-bold text-texto-secundario">Nome de Identificação</label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.name}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                      placeholder="Ex: Forno Bateria A - 01"
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Modelo do Forno</label>
+                    <ModernSelect
+                      size="sm"
+                      value={editForm.model}
+                      onChange={(val) => setEditForm((prev) => ({ ...prev, model: val }))}
+                      options={FURNACE_MODELS.map((m) => ({ value: m, label: m }))}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Tipo Estrutural</label>
+                    <ModernSelect
+                      size="sm"
+                      value={editForm.type}
+                      onChange={(val) => setEditForm((prev) => ({ ...prev, type: val }))}
+                      options={FURNACE_TYPES.map((t) => ({ value: t, label: t }))}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Capacidade Nominal (kg)</label>
+                    <input
+                      type="number"
+                      required
+                      min={1000}
+                      step={500}
+                      value={editForm.capacityKg}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, capacityKg: Number(e.target.value) }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Localização / Bateria</label>
+                    <input
+                      type="text"
+                      value={editForm.location}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, location: e.target.value }))}
+                      placeholder="Ex: Bateria Sul 01"
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-madeira/30">
+                  <button
+                    type="button"
+                    onClick={() => setEditingFurnace(null)}
+                    className="px-4 py-2.5 rounded-xl border border-madeira/50 text-xs font-semibold text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-colors cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingFurnace}
+                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold shadow-md hover:bg-brasa/90 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    {isSavingFurnace ? "Salvando..." : "Salvar Alterações"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── MODAL EXCLUIR FORNO ── */}
+      <AnimatePresence>
+        {deletingFurnace && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="relative w-full max-w-md bg-superficie rounded-3xl border border-red-500/40 p-6 shadow-2xl flex flex-col gap-4"
+            >
+              <div className="flex items-center gap-3 text-red-400">
+                <div className="p-2.5 bg-red-500/10 border border-red-500/20 rounded-2xl">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-texto">Excluir Forno Industrial</h3>
+                  <p className="text-xs text-texto-secundario">Esta operação removerá o forno da planta ativa.</p>
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-superficie-elevada border border-madeira/40 rounded-xl text-xs space-y-1">
+                <p className="text-texto font-bold">{deletingFurnace.name}</p>
+                <p className="text-texto-secundario font-mono text-[11px]">{deletingFurnace.code} • {(deletingFurnace.capacityKg / 1000).toFixed(1)}t</p>
+                <p className="text-texto-secundario text-[11px]">{deletingFurnace.location || "Unidade Matriz"}</p>
+              </div>
+
+              <p className="text-xs text-red-400">
+                Tem certeza de que deseja prosseguir? O registro do forno será desativado no banco de dados.
+              </p>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setDeletingFurnace(null)}
+                  className="px-4 py-2 rounded-xl border border-madeira/50 text-xs font-semibold text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteFurnace}
+                  disabled={isDeletingFurnace}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-all cursor-pointer shadow-md disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {isDeletingFurnace ? "Excluindo..." : "Confirmar Exclusão"}
                 </button>
               </div>
             </motion.div>

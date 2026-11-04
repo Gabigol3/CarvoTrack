@@ -76,8 +76,8 @@ export async function createCompanyAction(data: {
 }): Promise<{ success: boolean; company?: CompanyDTO; error?: string }> {
   try {
     const session = await getSession();
-    if (session && session.role !== "admin") {
-      return { success: false, error: "Apenas Administradores podem cadastrar empresas." };
+    if (!session || session.role?.toLowerCase() !== "admin") {
+      return { success: false, error: "Acesso Negado: Apenas Administradores (ADMIN) podem cadastrar empresas." };
     }
 
     if (!data.name.trim()) {
@@ -122,7 +122,7 @@ export async function updateCompanyAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
-    if (session && !["admin", "gestor"].includes(session.role)) {
+    if (session && !["admin", "gestor"].includes(session.role?.toLowerCase())) {
       return { success: false, error: "Permissão insuficiente para alterar dados da empresa." };
     }
 
@@ -148,8 +148,8 @@ export async function updateCompanyAction(
 export async function deleteCompanyAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
-    if (session && session.role !== "admin") {
-      return { success: false, error: "Apenas Administradores podem excluir empresas." };
+    if (!session || session.role?.toLowerCase() !== "admin") {
+      return { success: false, error: "Acesso Negado: Apenas Administradores (ADMIN) podem excluir empresas." };
     }
 
     await prisma.empresa.update({
@@ -217,7 +217,7 @@ export async function createUnitAction(data: {
 }): Promise<{ success: boolean; unit?: UnitDetailDTO; error?: string }> {
   try {
     const session = await getSession();
-    if (session && !["admin", "gestor"].includes(session.role)) {
+    if (session && !["admin", "gestor"].includes(session.role?.toLowerCase())) {
       return { success: false, error: "Permissão insuficiente para cadastrar unidades fabris." };
     }
 
@@ -283,7 +283,7 @@ export async function updateUnitAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
-    if (session && !["admin", "gestor"].includes(session.role)) {
+    if (session && !["admin", "gestor"].includes(session.role?.toLowerCase())) {
       return { success: false, error: "Permissão insuficiente para alterar unidades fabris." };
     }
 
@@ -313,7 +313,7 @@ export async function updateUnitAction(
 export async function deleteUnitAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
-    if (session && session.role !== "admin") {
+    if (session && session.role?.toLowerCase() !== "admin") {
       return { success: false, error: "Apenas Administradores podem desativar unidades fabris." };
     }
 

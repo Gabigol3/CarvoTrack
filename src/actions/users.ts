@@ -63,6 +63,56 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { createSessionCookie, destroySession, getSession } from "@/lib/session";
 
+export async function switchSessionUserAction(
+  userId: string
+): Promise<{ success: boolean; user?: User; error?: string }> {
+  try {
+    const dbUser = await prisma.usuario.findUnique({
+      where: { id: userId },
+      include: { unidade: true },
+    });
+
+    if (!dbUser || dbUser.deletadoEm) {
+      return { success: false, error: "Usuário não encontrado." };
+    }
+
+    const userRole = PRISMA_TO_ROLE[dbUser.papel as PapelUsuario] ?? "operador";
+
+    await createSessionCookie({
+      userId: dbUser.id,
+      email: dbUser.email,
+      name: dbUser.nome,
+      role: userRole,
+      unitId: dbUser.unidadeId,
+      unitName: dbUser.unidade?.nome ?? "Unidade Matriz",
+    });
+
+    const user: User = {
+      id: dbUser.id,
+      name: dbUser.nome,
+      email: dbUser.email,
+      role: userRole,
+      unitId: dbUser.unidadeId,
+      unitName: dbUser.unidade?.nome ?? "Unidade Matriz",
+      avatarInitials: dbUser.iniciaisAvatar ?? dbUser.nome.slice(0, 2).toUpperCase(),
+      avatarUrl: dbUser.avatarUrl ?? undefined,
+      phone: dbUser.telefone ?? undefined,
+      age: dbUser.idade ?? undefined,
+      gender: dbUser.genero as any,
+      workShift: dbUser.escalaTrabalho ?? undefined,
+      description: dbUser.descricao ?? undefined,
+      status: (dbUser.status as "active" | "inactive") ?? "active",
+      lastAccessAt: "Agora mesmo",
+      createdAt: new Date(dbUser.criadoEm).toISOString(),
+    };
+
+    return { success: true, user };
+  } catch (error) {
+    console.error("Erro ao alternar sessão de usuário:", error);
+    return { success: false, error: "Falha ao definir sessão." };
+  }
+}
+
 export async function logoutAction(): Promise<{ success: boolean }> {
   try {
     await destroySession();
@@ -182,6 +232,14 @@ export async function createUserAction(
   userData: Omit<User, "id" | "createdAt"> & { password?: string }
 ): Promise<{ success: boolean; user?: User; error?: string }> {
   try {
+    const session = await getSession();
+    if (session && session.role?.toLowerCase() !== "admin") {
+      return {
+        success: false,
+        error: "Permissão insuficiente. Apenas Administradores podem cadastrar novos usuários no sistema.",
+      };
+    }
+
     const cleanEmail = userData.email.trim().toLowerCase();
     if (!cleanEmail) {
       return { success: false, error: "O e-mail é obrigatório." };
@@ -315,7 +373,7 @@ export async function updateUserAction(
 export async function deleteUserAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
-    if (session && session.role !== "admin") {
+    if (session && session.role?.toLowerCase() !== "admin") {
       return { success: false, error: "Permissão insuficiente. Apenas Administradores podem excluir usuários." };
     }
 
@@ -339,7 +397,7 @@ export async function toggleUserStatusAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
-    if (session && session.role !== "admin") {
+    if (session && session.role?.toLowerCase() !== "admin") {
       return { success: false, error: "Apenas Administradores podem suspender ou reativar colaboradores." };
     }
 

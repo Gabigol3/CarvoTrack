@@ -10,6 +10,7 @@ import { useData } from "@/contexts/data-context";
 import { ProductionRecord, ProductionStatus } from "@/types/production";
 import { ClipboardList, Plus, CheckCircle2, AlertTriangle, X, ShieldAlert, ArrowUpDown } from "lucide-react";
 import { recordShiftHandoverAction, getShiftHandoversAction, ShiftHandover } from "@/actions/production";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 const mapLotStatusToProductionStatus = (status: string): ProductionStatus => {
   if (status === "completed") return "completed";
@@ -182,18 +183,17 @@ export default function ProducaoPage() {
         </div>
         
         {/* Seletor de Ordenação */}
-        <div className="flex items-center gap-2 bg-superficie border border-madeira/50 rounded-xl px-3 py-2 text-xs">
-          <ArrowUpDown className="h-3.5 w-3.5 text-texto-secundario" />
-          <span className="text-texto-secundario">Ordenar:</span>
-          <select
+        <div className="w-56 shrink-0">
+          <ModernSelect
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
-            className="bg-transparent text-texto font-medium focus:outline-none cursor-pointer"
-          >
-            <option value="date" className="bg-superficie text-texto">Data (Padrão)</option>
-            <option value="yield" className="bg-superficie text-texto">Maior Rendimento (%)</option>
-            <option value="volume" className="bg-superficie text-texto">Maior Volume (kg)</option>
-          </select>
+            onChange={(val) => setSortBy(val as "date" | "yield" | "volume")}
+            size="sm"
+            options={[
+              { value: "date", label: "Data (Padrão)" },
+              { value: "yield", label: "Maior Rendimento (%)" },
+              { value: "volume", label: "Maior Volume (kg)" },
+            ]}
+          />
         </div>
       </div>
 
@@ -257,17 +257,18 @@ export default function ProducaoPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-xs text-texto-secundario block mb-1">Turno Operacional</label>
-                  <select
+                  <ModernSelect
+                    label="Turno Operacional"
+                    size="sm"
                     value={shiftForm.shift}
-                    onChange={(e) => setShiftForm({ ...shiftForm, shift: e.target.value })}
-                    className="w-full bg-superficie border border-madeira/60 rounded-lg px-3 py-2 text-xs text-texto focus:border-brasa focus:outline-none"
-                  >
-                    <option value="Turno A (07h às 19h)">Turno A (07h às 19h)</option>
-                    <option value="Turno B (19h às 07h)">Turno B (19h às 07h)</option>
-                    <option value="Turno C (12x36)">Turno C (12x36)</option>
-                    <option value="Plantão de Final de Semana">Plantão de FDS</option>
-                  </select>
+                    onChange={(val) => setShiftForm({ ...shiftForm, shift: val })}
+                    options={[
+                      { value: "Turno A (07h às 19h)", label: "Turno A (07h às 19h)" },
+                      { value: "Turno B (19h às 07h)", label: "Turno B (19h às 07h)" },
+                      { value: "Turno C (12x36)", label: "Turno C (12x36)" },
+                      { value: "Plantão de Final de Semana", label: "Plantão de Final de Semana" },
+                    ]}
+                  />
                 </div>
 
                 <div>

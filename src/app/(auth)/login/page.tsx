@@ -37,8 +37,21 @@ function LoginForm() {
       const success = await login(email, password);
       if (success) {
         showToast("Login realizado com sucesso!", "success");
+        let defaultHome = "/visao-geral";
+        try {
+          const storedAuth = localStorage.getItem("carvotrack_auth");
+          if (storedAuth) {
+            const parsed = JSON.parse(storedAuth);
+            if (parsed.role === "logistica") {
+              defaultHome = "/encomendas";
+            }
+          }
+        } catch {
+          // ignore
+        }
+
         const redirectParam = searchParams.get("redirect");
-        const destination = redirectParam && redirectParam.startsWith("/") ? redirectParam : "/visao-geral";
+        const destination = redirectParam && redirectParam.startsWith("/") ? redirectParam : defaultHome;
         router.push(destination);
       } else {
         setError("Credenciais inválidas. Verifique seu e-mail e senha.");
@@ -146,8 +159,41 @@ function LoginForm() {
         </button>
       </form>
 
+      {/* Atalhos de Acesso Rápido */}
+      <div className="mt-6 pt-5 border-t border-madeira/40 flex flex-col gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-texto-secundario text-center">
+          Acesso Rápido para Demonstração
+        </span>
+        <div className="grid grid-cols-2 gap-2 mt-1">
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => {
+              setEmail("pedrosilveira@carvotrack.com");
+              setPassword("123456");
+            }}
+            className="flex flex-col items-start p-2 rounded-lg bg-superficie hover:bg-superficie-elevada border border-madeira/50 hover:border-brasa/50 transition-all text-left cursor-pointer"
+          >
+            <span className="text-xs font-semibold text-brasa">👑 Administrador</span>
+            <span className="text-[10px] text-texto-secundario truncate w-full">pedrosilveira@carvotrack.com</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => {
+              setEmail("vinicius@carvotrack.com");
+              setPassword("123456");
+            }}
+            className="flex flex-col items-start p-2 rounded-lg bg-superficie hover:bg-superficie-elevada border border-madeira/50 hover:border-brasa/50 transition-all text-left cursor-pointer"
+          >
+            <span className="text-xs font-semibold text-emerald-400">🚚 Logística</span>
+            <span className="text-[10px] text-texto-secundario truncate w-full">vinicius@carvotrack.com</span>
+          </button>
+        </div>
+      </div>
+
       {/* Register link */}
-      <p className="text-center text-sm text-texto-secundario mt-8">
+      <p className="text-center text-sm text-texto-secundario mt-6">
         Não possui conta?{" "}
         <Link href="/cadastro" className="text-brasa hover:text-ambar font-semibold transition-colors">
           Criar conta

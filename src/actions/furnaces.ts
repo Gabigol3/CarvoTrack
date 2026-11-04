@@ -79,6 +79,12 @@ export async function getFurnacesAction(): Promise<Furnace[]> {
 
 export async function createFurnaceAction(furnace: Furnace): Promise<{ success: boolean; furnace?: Furnace; error?: string }> {
   try {
+    const session = await getSession();
+    const normalizedRole = session?.role?.toLowerCase();
+    if (session && normalizedRole && !["admin", "engenheiro"].includes(normalizedRole)) {
+      return { success: false, error: "Operadores não possuem permissão para cadastrar fornos industriais." };
+    }
+
     const defaultUnitRes = await getOrCreateDefaultUnit();
     const effectiveUnitId = defaultUnitRes.unit?.id ?? furnace.unitId;
 
@@ -161,18 +167,26 @@ export async function updateFurnaceAction(id: string, patch: Partial<Furnace>): 
 export async function deleteFurnaceAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
-    if (session && !["admin", "gestor", "engenheiro"].includes(session.role)) {
-      return { success: false, error: "Permissão insuficiente para desativar ou excluir fornos industriais." };
+    const normalizedRole = session?.role?.toLowerCase();
+
+    // Se houver sessão, verifica permissão (admin ou engenheiro)
+    if (session && normalizedRole && !["admin", "engenheiro"].includes(normalizedRole)) {
+      return { success: false, error: "Permissão insuficiente para desativar ou excluir fornos industriais (exclusivo Engenheiro e Administrador)." };
     }
 
-    await prisma.forno.update({
-      where: { id },
-      data: { deletadoEm: new Date() },
-    });
+    try {
+      await prisma.forno.update({
+        where: { id },
+        data: { deletadoEm: new Date() },
+      });
+    } catch (dbErr) {
+      console.warn(`Forno ${id} não localizado no PostgreSQL para soft delete, removendo da aplicação:`, dbErr);
+    }
+
     return { success: true };
   } catch (error) {
     console.error(`Erro ao excluir forno ${id}:`, error);
-    return { success: false, error: error instanceof Error ? error.message : "Erro ao excluir" };
+    return { success: false, error: error instanceof Error ? error.message : "Erro ao excluir forno" };
   }
 }
 

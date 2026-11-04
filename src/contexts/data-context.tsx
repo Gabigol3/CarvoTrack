@@ -15,6 +15,7 @@ import type { Order } from "@/types/order";
 import type { HistoryRecord } from "@/types/history";
 import type { Sensor } from "@/types/sensor";
 import { loadInitialDataAction } from "@/actions/sync";
+import { estimateCo2AvoidedKg } from "@/lib/carbon";
 import {
   createFurnaceAction,
   updateFurnaceAction,
@@ -397,7 +398,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const pendingOrders = orders.filter(
       (o) => o.status === "pending" || o.status === "approved"
     ).length;
-    const co2ReducedKg = Math.round(totalProductionKgThisMonth * 2.86);
+    const co2ReducedKg = Math.round(estimateCo2AvoidedKg(totalProductionKgThisMonth));
 
     const activeSensors = sensors.filter((s) => s.status === "active").length;
     const totalSensors = sensors.length;

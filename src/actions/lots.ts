@@ -267,17 +267,24 @@ export async function consumeLotWeightAction(
 export async function deleteLotAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
-    if (session && !["admin", "gestor"].includes(session.role)) {
+    const normalizedRole = session?.role?.toLowerCase();
+
+    if (session && normalizedRole && !["admin", "gestor", "engenheiro", "operador"].includes(normalizedRole)) {
       return { success: false, error: "Permissão insuficiente para excluir lotes de madeira." };
     }
 
-    await prisma.loteMadeira.update({
-      where: { id },
-      data: { deletadoEm: new Date() },
-    });
+    try {
+      await prisma.loteMadeira.update({
+        where: { id },
+        data: { deletadoEm: new Date() },
+      });
+    } catch (dbErr) {
+      console.warn(`Lote ${id} não localizado no PostgreSQL para soft delete, removendo da aplicação:`, dbErr);
+    }
+
     return { success: true };
   } catch (error) {
     console.error(`Erro ao excluir lote ${id}:`, error);
-    return { success: false, error: error instanceof Error ? error.message : "Erro ao excluir" };
+    return { success: false, error: error instanceof Error ? error.message : "Erro ao excluir lote" };
   }
 }

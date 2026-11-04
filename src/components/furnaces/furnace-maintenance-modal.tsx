@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Wrench, X, CheckCircle2, RefreshCw } from "lucide-react";
 import { recordFurnaceMaintenanceAction } from "@/actions/furnaces";
 import { showToast } from "@/lib/toast";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 interface FurnaceMaintenanceModalProps {
   isOpen: boolean;
@@ -88,20 +89,12 @@ export function FurnaceMaintenanceModal({
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold text-texto-secundario mb-1">
-              Tipo de Manutenção / Serviço *
-            </label>
-            <select
+            <ModernSelect
+              label="Tipo de Manutenção / Serviço *"
               value={type}
-              onChange={(e) => setType(e.target.value)}
-              className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-xs text-texto focus:border-brasa focus:outline-none"
-            >
-              {MAINTENANCE_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setType(val)}
+              options={MAINTENANCE_TYPES.map((t) => ({ value: t, label: t }))}
+            />
           </div>
 
           <div>

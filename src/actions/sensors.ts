@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import type { Sensor, SensorStatus } from "@/types/sensor";
+import { getSession } from "@/lib/session";
 
 export async function getSensorsAction(): Promise<Sensor[]> {
   try {
@@ -52,6 +53,11 @@ export async function getSensorsAction(): Promise<Sensor[]> {
 
 export async function createSensorAction(sensor: Sensor): Promise<{ success: boolean; sensor?: Sensor; error?: string }> {
   try {
+    const session = await getSession();
+    const role = session?.role?.toLowerCase();
+    if (session && role && !["admin", "engenheiro"].includes(role)) {
+      return { success: false, error: "Apenas Engenheiros e Administradores podem cadastrar novos sensores." };
+    }
     const meta = {
       tempOffset: sensor.tempOffset ?? 0,
       calibrationDueDate: sensor.calibrationDueDate,
@@ -171,6 +177,11 @@ export async function calibrateSensorAction(
 
 export async function deleteSensorAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
+    const session = await getSession();
+    const role = session?.role?.toLowerCase();
+    if (session && role && !["admin", "engenheiro"].includes(role)) {
+      return { success: false, error: "Apenas Engenheiros e Administradores podem excluir sensores." };
+    }
     await prisma.sensor.update({
       where: { id },
       data: { deletadoEm: new Date() },

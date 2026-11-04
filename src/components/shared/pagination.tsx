@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 interface PaginationProps {
   currentPage: number;
@@ -62,19 +63,16 @@ export function ServerPagination({
         </span>
 
         {onPageSizeChange && (
-          <div className="flex items-center gap-1.5 pl-2 border-l border-madeira/30">
-            <span className="hidden sm:inline">Exibir:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="bg-superficie-elevada border border-madeira/40 rounded-lg px-2 py-1 text-xs text-texto focus:border-brasa focus:outline-none cursor-pointer"
-            >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt} / pág
-                </option>
-              ))}
-            </select>
+          <div className="flex items-center gap-1.5 pl-2 border-l border-madeira/30 w-36">
+            <ModernSelect
+              size="sm"
+              value={String(pageSize)}
+              onChange={(val) => onPageSizeChange(Number(val))}
+              options={pageSizeOptions.map((opt) => ({
+                value: String(opt),
+                label: `${opt} / pág`,
+              }))}
+            />
           </div>
         )}
       </div>

@@ -11,6 +11,7 @@ import { ArrowLeft, Save, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { showToast } from "@/lib/toast";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 export default function NovoPedidoPage() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function NovoPedidoPage() {
     return {
       clientName: "",
       clientContact: "",
-      productType: CHARCOAL_TYPES[0],
+      productType: CHARCOAL_TYPES[0] as (typeof CHARCOAL_TYPES)[number],
       weightKg: "",
       unitPrice: "",
       deliveryDeadline: futureDate.toISOString().split("T")[0],
@@ -156,14 +157,16 @@ export default function NovoPedidoPage() {
           <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">Produto e Volume</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Tipo de Produto</label>
-              <select value={form.productType} onChange={set("productType")} className={inputClass}>
-                {CHARCOAL_TYPES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <ModernSelect
+                label="Tipo de Produto"
+                value={form.productType}
+                onChange={(val) => setForm((prev) => ({ ...prev, productType: val }))}
+                options={CHARCOAL_TYPES.map((c) => ({
+                  value: c,
+                  label: c,
+                  badge: c.includes("Granel") ? "Silo" : "Ensacado",
+                }))}
+              />
             </div>
             <div>
               <label className={labelClass}>Volume (kg)</label>

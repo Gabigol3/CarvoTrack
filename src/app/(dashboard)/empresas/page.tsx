@@ -33,8 +33,14 @@ import {
   type UnitDetailDTO,
 } from "@/actions/companies";
 import { ServerPagination } from "@/components/shared/pagination";
+import { useAuth } from "@/contexts/auth-context";
+import { canManageCompanies } from "@/lib/permissions";
+import { ShieldCheck, Lock } from "lucide-react";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 export default function EmpresasPage() {
+  const { user } = useAuth();
+  const isAdmin = canManageCompanies(user?.role);
   const [activeTab, setActiveTab] = useState<"unidades" | "empresas">("unidades");
   const [companies, setCompanies] = useState<CompanyDTO[]>([]);
   const [units, setUnits] = useState<UnitDetailDTO[]>([]);
@@ -108,6 +114,10 @@ export default function EmpresasPage() {
 
   const handleCreateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) {
+      showToast("Acesso Negado: Apenas Administradores (ADMIN) podem cadastrar novas empresas.", "error");
+      return;
+    }
     if (!companyForm.name.trim()) {
       showToast("Informe o nome da empresa.", "warning");
       return;
@@ -135,6 +145,10 @@ export default function EmpresasPage() {
   };
 
   const handleDeleteCompany = async (id: string, name: string) => {
+    if (!isAdmin) {
+      showToast("Acesso Negado: Apenas Administradores podem excluir empresas.", "error");
+      return;
+    }
     if (confirm(`Deseja realmente desativar a empresa "${name}"?`)) {
       const res = await deleteCompanyAction(id);
       if (res.success) {
@@ -148,6 +162,10 @@ export default function EmpresasPage() {
 
   const handleCreateUnit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) {
+      showToast("Acesso Negado: Apenas Administradores (ADMIN) podem cadastrar unidades industriais.", "error");
+      return;
+    }
     if (!unitForm.name.trim() || !unitForm.code.trim()) {
       showToast("Preencha o nome e o código da unidade.", "warning");
       return;
@@ -193,6 +211,10 @@ export default function EmpresasPage() {
   };
 
   const handleDeleteUnit = async (id: string, name: string) => {
+    if (!isAdmin) {
+      showToast("Acesso Negado: Apenas Administradores podem excluir unidades industriais.", "error");
+      return;
+    }
     if (confirm(`Deseja realmente desativar a unidade industrial "${name}"?`)) {
       const res = await deleteUnitAction(id);
       if (res.success) {
@@ -218,20 +240,29 @@ export default function EmpresasPage() {
           description="Gestão de matriz empresarial, filiais carbonizadoras e unidades operacionais."
         />
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => setIsCompanyModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-texto transition-all cursor-pointer"
-          >
-            <Building2 className="w-4 h-4 text-ambar" />
-            Nova Empresa
-          </button>
-          <button
-            onClick={() => setIsUnitModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold hover:bg-brasa/90 shadow-md transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Nova Planta / Unidade
-          </button>
+          {isAdmin ? (
+            <>
+              <button
+                onClick={() => setIsCompanyModalOpen(true)}
+                className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-texto transition-all cursor-pointer"
+              >
+                <Building2 className="w-4 h-4 text-ambar" />
+                Nova Empresa
+              </button>
+              <button
+                onClick={() => setIsUnitModalOpen(true)}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold hover:bg-brasa/90 shadow-md transition-all cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Nova Planta / Unidade
+              </button>
+            </>
+          ) : (
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-superficie-elevada/60 border border-madeira/40 text-texto-secundario text-xs font-medium">
+              <Lock className="w-3.5 h-3.5 text-ambar" />
+              <span>Cadastro restrito a Administradores</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -576,20 +607,18 @@ export default function EmpresasPage() {
 
               <form onSubmit={handleCreateUnit} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                    Empresa Controladora *
-                  </label>
-                  <select
+                  <ModernSelect
+                    label="Empresa Controladora *"
                     value={unitForm.companyId}
-                    onChange={(e) => setUnitForm({ ...unitForm, companyId: e.target.value })}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
-                  >
-                    {companies.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.cnpj})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setUnitForm({ ...unitForm, companyId: val })}
+                    searchable
+                    placeholder="Selecione a empresa controladora..."
+                    options={companies.map((c) => ({
+                      value: c.id,
+                      label: c.name,
+                      sublabel: c.cnpj,
+                    }))}
+                  />
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">

@@ -19,7 +19,6 @@ import {
   Users,
   HelpCircle,
   LogOut,
-  Percent,
   Cpu,
   X,
   Building2,
@@ -28,38 +27,40 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { USER_ROLE_LABELS } from "@/types/user";
 import { useSidebar } from "@/contexts/sidebar-context";
+import {
+  canAccessOperations,
+  canAccessLogistics,
+  canAccessManagement,
+  canViewUsers,
+  canManageCompanies,
+  canManageSettings,
+} from "@/lib/permissions";
 
 const navGroups = [
   {
-    title: "Principal",
+    title: "Operação Central",
     items: [
       { name: "Visão Geral", href: "/visao-geral", icon: Home, implemented: true },
-    ]
-  },
-  {
-    title: "Operação",
-    items: [
+      { name: "Monitoramento CORE", href: "/monitoramento", icon: Activity, implemented: true },
       { name: "Fornos", href: "/fornos", icon: Flame, implemented: true },
-      { name: "Lotes", href: "/lotes", icon: Boxes, implemented: true },
+      { name: "Lotes de Madeira", href: "/lotes", icon: Boxes, implemented: true },
       { name: "Sensores IoT", href: "/sensores", icon: Cpu, implemented: true },
-      { name: "Monitoramento", href: "/monitoramento", icon: Activity, implemented: true },
     ]
   },
   {
-    title: "Logística",
+    title: "Logística & Pátio",
     items: [
       { name: "Encomendas", href: "/encomendas", icon: ClipboardList, implemented: true },
-      { name: "Estoques", href: "/estoques", icon: Package, implemented: true },
-      { name: "Transporte", href: "/transporte", icon: Truck, implemented: true },
+      { name: "Estoques & Pátios", href: "/estoques", icon: Package, implemented: true },
+      { name: "Transporte & Balança", href: "/transporte", icon: Truck, implemented: true },
     ]
   },
   {
-    title: "Performance",
+    title: "Gestão & Inteligência",
     items: [
-      { name: "Produção", href: "/producao", icon: BarChart3, implemented: true },
-      { name: "Rendimento", href: "/rendimento", icon: Percent, implemented: true },
-      { name: "Sustentabilidade", href: "/sustentabilidade", icon: Leaf, implemented: true },
-      { name: "Relatórios", href: "/relatorios", icon: FileText, implemented: true },
+      { name: "Produção Industrial", href: "/producao", icon: BarChart3, implemented: true },
+      { name: "Relatórios Oficiais", href: "/relatorios", icon: FileText, implemented: true },
+      { name: "Sustentabilidade ESG", href: "/sustentabilidade", icon: Leaf, implemented: true },
     ]
   }
 ];
@@ -77,6 +78,27 @@ export function Sidebar() {
   const { user, logout } = useAuth();
   const { isMobileOpen, closeMobileSidebar } = useSidebar();
   const [isHovered, setIsHovered] = useState(false);
+
+  const userRole = user?.role || "operador";
+  const homeHref = userRole === "logistica" ? "/encomendas" : "/visao-geral";
+
+  // Filtra grupos de navegação conforme permissões do cargo
+  const visibleNavGroups = navGroups
+    .map((group) => {
+      if (group.title === "Operação Central" && !canAccessOperations(userRole)) return null;
+      if (group.title === "Logística & Pátio" && !canAccessLogistics(userRole)) return null;
+      if (group.title === "Gestão & Inteligência" && !canAccessManagement(userRole)) return null;
+      return group;
+    })
+    .filter(Boolean) as typeof navGroups;
+
+  // Filtra rotas secundárias conforme cargo
+  const visibleSecondaryNav = secondaryNav.filter((item) => {
+    if (item.href === "/empresas") return canManageCompanies(userRole);
+    if (item.href === "/usuarios") return canViewUsers(userRole);
+    if (item.href === "/configuracoes") return canManageSettings(userRole);
+    return true; // Ajuda
+  });
 
   const handleLogout = () => {
     logout();
@@ -99,9 +121,9 @@ export function Sidebar() {
         {/* Header / Logo */}
         <div className="flex h-16 shrink-0 items-center border-b border-madeira/50 px-4 transition-all overflow-hidden">
           <Link 
-            href="/visao-geral" 
+            href={homeHref} 
             className="flex items-center gap-3 w-full"
-            title="Ir para Visão Geral"
+            title="Ir para o Início"
           >
             <Image 
               src="/logo.png" 
@@ -128,7 +150,7 @@ export function Sidebar() {
 
         {/* Nav Links */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-3 custom-scrollbar flex flex-col gap-5">
-          {navGroups.map((group, idx) => (
+          {visibleNavGroups.map((group, idx) => (
             <div key={group.title} className="flex flex-col">
               <span className={cn(
                 "text-[10px] font-bold text-texto-secundario uppercase tracking-wider px-2 whitespace-nowrap overflow-hidden transition-all duration-200",
@@ -181,10 +203,10 @@ export function Sidebar() {
             </div>
           ))}
 
-          <div className="h-px bg-madeira/50 mx-1" />
+          {visibleSecondaryNav.length > 0 && <div className="h-px bg-madeira/50 mx-1" />}
 
           <nav className="flex flex-col gap-1">
-            {secondaryNav.map((item) => {
+            {visibleSecondaryNav.map((item) => {
               const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
               const Icon = item.icon;
 
@@ -246,7 +268,7 @@ export function Sidebar() {
             type="button"
             onClick={handleLogout}
             title="Sair da conta"
-            className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-xs font-medium text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full overflow-hidden"
+            className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-xs font-medium text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full overflow-hidden cursor-pointer"
           >
             <LogOut className="w-4 h-4 shrink-0" />
             <span className={cn(
@@ -276,7 +298,7 @@ export function Sidebar() {
               <button
                 type="button"
                 onClick={closeMobileSidebar}
-                className="p-2 rounded-lg text-texto-secundario hover:text-texto hover:bg-superficie transition-colors"
+                className="p-2 rounded-lg text-texto-secundario hover:text-texto hover:bg-superficie transition-colors cursor-pointer"
                 title="Fechar menu"
               >
                 <X className="w-5 h-5" />
@@ -286,7 +308,7 @@ export function Sidebar() {
             {/* Mobile Header */}
             <div className="flex h-16 shrink-0 items-center border-b border-madeira/50 px-5">
               <Link 
-                href="/visao-geral" 
+                href={homeHref} 
                 onClick={closeMobileSidebar}
                 className="flex items-center gap-3"
               >
@@ -310,7 +332,7 @@ export function Sidebar() {
 
             {/* Mobile Nav Links */}
             <div className="flex-1 overflow-y-auto py-5 px-3 custom-scrollbar flex flex-col gap-6">
-              {navGroups.map((group) => (
+              {visibleNavGroups.map((group) => (
                 <div key={group.title} className="flex flex-col">
                   <span className="text-[10px] font-bold text-texto-secundario uppercase tracking-wider mb-2 px-3">
                     {group.title}
@@ -341,10 +363,10 @@ export function Sidebar() {
                 </div>
               ))}
 
-              <div className="h-px bg-madeira/50 mx-3" />
+              {visibleSecondaryNav.length > 0 && <div className="h-px bg-madeira/50 mx-3" />}
 
               <nav className="flex flex-col gap-1">
-                {secondaryNav.map((item) => {
+                {visibleSecondaryNav.map((item) => {
                   const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
                   const Icon = item.icon;
 
@@ -392,7 +414,7 @@ export function Sidebar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full"
+                className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-texto-secundario hover:text-red-400 hover:bg-red-500/10 transition-colors w-full cursor-pointer"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
                 <span className="whitespace-nowrap">Sair da conta</span>

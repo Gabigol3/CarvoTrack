@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, TreePine, Trash2, Edit2, CheckCircle2, XCircle, X, Save } from "lucide-react";
 import { showToast } from "@/lib/toast";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 export interface WoodSpecies {
   id: string;
@@ -300,17 +301,16 @@ export function MadeiraTab() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                    Status
-                  </label>
-                  <select
+                  <ModernSelect<"ativo" | "inativo">
+                    label="Status"
+                    size="sm"
                     value={form.status}
-                    onChange={(e) => setForm({ ...form, status: e.target.value as "ativo" | "inativo" })}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
-                  >
-                    <option value="ativo">Ativo</option>
-                    <option value="inativo">Inativo</option>
-                  </select>
+                    onChange={(val) => setForm({ ...form, status: val })}
+                    options={[
+                      { value: "ativo", label: "Ativo", badge: "Disponível", badgeColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" },
+                      { value: "inativo", label: "Inativo", badge: "Indisponível", badgeColor: "bg-zinc-500/20 text-zinc-400 border-zinc-500/30" },
+                    ]}
+                  />
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-madeira/30">

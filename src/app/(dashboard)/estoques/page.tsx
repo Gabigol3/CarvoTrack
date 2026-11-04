@@ -34,11 +34,14 @@ import {
   StockMovementDTO,
 } from "@/actions/stocks";
 import { ServerPagination } from "@/components/shared/pagination";
+import { ModernSelect } from "@/components/shared/modern-select";
+import { ViewToggle, type ViewMode } from "@/components/shared/view-toggle";
 
 export default function EstoquesPage() {
   const [products, setProducts] = useState<StockItemDTO[]>([]);
   const [movements, setMovements] = useState<StockMovementDTO[]>([]);
   const [isLoadingDb, setIsLoadingDb] = useState(true);
+  const [siloViewMode, setSiloViewMode] = useState<ViewMode>("table");
 
   // Paginação de Movimentações
   const [movCurrentPage, setMovCurrentPage] = useState(1);
@@ -407,20 +410,22 @@ export default function EstoquesPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {/* Alternador de Visualização Tabela vs Cards */}
+          <ViewToggle mode={siloViewMode} onChange={setSiloViewMode} />
+
           {/* Ordenação */}
-          <div className="flex items-center gap-2 bg-superficie border border-madeira/50 rounded-xl px-3 py-2 text-xs">
-            <ArrowUpDown className="h-3.5 w-3.5 text-texto-secundario" />
-            <span className="text-texto-secundario">Ordenar:</span>
-            <select
+          <div className="w-52 shrink-0">
+            <ModernSelect
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-transparent text-texto font-medium focus:outline-none cursor-pointer"
-            >
-              <option value="volume" className="bg-superficie text-texto">Maior Volume (t)</option>
-              <option value="occupancy" className="bg-superficie text-texto">Maior Ocupação (%)</option>
-              <option value="value" className="bg-superficie text-texto">Maior Valor (R$)</option>
-              <option value="risk" className="bg-superficie text-texto">Prioridade / Risco</option>
-            </select>
+              onChange={(val) => setSortBy(val as "volume" | "occupancy" | "value" | "risk")}
+              size="sm"
+              options={[
+                { value: "volume", label: "Maior Volume (t)" },
+                { value: "occupancy", label: "Maior Ocupação (%)" },
+                { value: "value", label: "Maior Valor (R$)" },
+                { value: "risk", label: "Prioridade / Risco" },
+              ]}
+            />
           </div>
 
           {/* Busca */}
@@ -437,8 +442,101 @@ export default function EstoquesPage() {
         </div>
       </div>
 
-      {/* Products Grid */}
+      {/* Silos View: Tabela Avançada vs Grid de Cards */}
       {filteredAndSortedProducts.length > 0 ? (
+        siloViewMode === "table" ? (
+          /* Visualização em Tabela Avançada de Saldos */
+          <div className="w-full overflow-x-auto rounded-2xl border border-madeira/50 bg-superficie shadow-xl custom-scrollbar">
+            <table className="w-full text-left border-collapse min-w-[850px]">
+              <thead>
+                <tr className="border-b border-madeira/50 bg-superficie-elevada/60 text-[11px] font-bold uppercase tracking-wider text-texto-secundario">
+                  <th className="py-3.5 px-4">Silo / Pátio</th>
+                  <th className="py-3.5 px-4">Categoria</th>
+                  <th className="py-3.5 px-4 text-right">Saldo Atual</th>
+                  <th className="py-3.5 px-4 text-right">Capacidade</th>
+                  <th className="py-3.5 px-4">Ocupação (%)</th>
+                  <th className="py-3.5 px-4 text-center">Temperatura</th>
+                  <th className="py-3.5 px-4 text-right">Umidade</th>
+                  <th className="py-3.5 px-4 text-center">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-madeira/30 text-xs text-texto">
+                {filteredAndSortedProducts.map((product) => {
+                  const occupancy = Math.round((product.currentStockKg / product.maxCapacityKg) * 100);
+                  const isHot = product.temperatureCelsius >= 50;
+                  const isWarm = product.temperatureCelsius >= 40 && product.temperatureCelsius < 50;
+
+                  return (
+                    <tr key={product.id} className="hover:bg-superficie-elevada/40 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-col">
+                          <span className="font-bold text-texto text-sm">{product.name}</span>
+                          <span className="text-[11px] text-texto-secundario">{product.location}</span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="px-2.5 py-1 rounded-lg bg-superficie-elevada border border-madeira/40 text-[11px] font-semibold text-ambar uppercase">
+                          {product.category}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-black text-sm">
+                        {(product.currentStockKg / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1 })}{" "}
+                        <span className="text-texto-secundario text-[10px] font-normal">t</span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-texto-secundario font-semibold">
+                        {(product.maxCapacityKg / 1000).toFixed(0)} t
+                      </td>
+                      <td className="py-3.5 px-4 min-w-[140px]">
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 bg-fundo h-2 rounded-full overflow-hidden">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all",
+                                occupancy > 90 ? "bg-red-500" : occupancy > 75 ? "bg-amber-500" : "bg-brasa"
+                              )}
+                              style={{ width: `${Math.min(100, occupancy)}%` }}
+                            />
+                          </div>
+                          <span className={cn("text-[11px] font-bold shrink-0", occupancy > 90 && "text-red-400")}>
+                            {occupancy}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border",
+                            isHot
+                              ? "bg-red-500/20 text-red-400 border-red-500/40 animate-pulse font-bold"
+                              : isWarm
+                              ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                              : "bg-verde-ambiental/10 text-verde-ambiental border-verde-ambiental/30"
+                          )}
+                        >
+                          <Flame className="w-3 h-3" />
+                          {product.temperatureCelsius}°C
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-semibold text-verde-ambiental">
+                        {product.moisturePercentage}%
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProductDetails(product)}
+                          className="px-2.5 py-1 rounded-lg bg-superficie-elevada border border-madeira/50 hover:border-brasa hover:text-brasa text-[11px] font-semibold transition-all cursor-pointer"
+                        >
+                          Detalhes
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          /* Visualização em Cards (Grade visual) */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredAndSortedProducts.map((product) => {
             const occupancy = Math.round((product.currentStockKg / product.maxCapacityKg) * 100);
@@ -538,6 +636,7 @@ export default function EstoquesPage() {
             );
           })}
         </div>
+        )
       ) : (
         <EmptyState
           title="Nenhum produto em estoque"
@@ -672,20 +771,18 @@ export default function EstoquesPage() {
                   </button>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-texto-secundario">Silo / Produto</label>
-                  <select
-                    value={movStockId}
-                    onChange={(e) => setMovStockId(e.target.value)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
-                  >
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} (Saldo: {(p.currentStockKg / 1000).toFixed(1)}t em {p.location})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <ModernSelect
+                  label="Silo / Produto de Destino/Origem"
+                  value={movStockId || (products[0] ? products[0].id : "")}
+                  onChange={(val) => setMovStockId(val)}
+                  options={products.map((p) => ({
+                    value: p.id,
+                    label: `${p.name} (${p.location})`,
+                    sublabel: `Saldo atual: ${(p.currentStockKg / 1000).toFixed(1)}t`,
+                    badge: p.category.toUpperCase(),
+                  }))}
+                  searchable={products.length > 4}
+                />
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -779,20 +876,18 @@ export default function EstoquesPage() {
               </div>
 
               <form onSubmit={handleInventoryAudit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-texto-secundario">Silo a Aferir</label>
-                  <select
-                    value={invStockId}
-                    onChange={(e) => setInvStockId(e.target.value)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
-                  >
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} — Saldo Sistema: {p.currentStockKg.toLocaleString("pt-BR")} kg ({(p.currentStockKg / 1000).toFixed(1)}t)
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <ModernSelect
+                  label="Silo a Aferir"
+                  value={invStockId || (products[0] ? products[0].id : "")}
+                  onChange={(val) => setInvStockId(val)}
+                  options={products.map((p) => ({
+                    value: p.id,
+                    label: p.name,
+                    sublabel: `Saldo atual: ${p.currentStockKg.toLocaleString("pt-BR")} kg (${(p.currentStockKg / 1000).toFixed(1)}t)`,
+                    badge: p.location,
+                  }))}
+                  searchable={products.length > 4}
+                />
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -818,20 +913,18 @@ export default function EstoquesPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-texto-secundario">Motivo do Ajuste Contábil</label>
-                  <select
-                    value={invReason}
-                    onChange={(e) => setInvReason(e.target.value)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
-                  >
-                    <option value="Perda por Quebra / Desagregação">Perda por Quebra / Desagregação</option>
-                    <option value="Perda por Evaporação de Umidade">Perda por Evaporação de Umidade</option>
-                    <option value="Sobra Operacional por Rendimento">Sobra Operacional por Rendimento</option>
-                    <option value="Ajuste de Arredondamento de Balança">Ajuste de Arredondamento de Balança</option>
-                    <option value="Fechamento Mensal de Inventário">Fechamento Mensal de Inventário</option>
-                  </select>
-                </div>
+                <ModernSelect
+                  label="Motivo do Ajuste Contábil"
+                  value={invReason}
+                  onChange={(val) => setInvReason(val)}
+                  options={[
+                    { value: "Perda por Quebra / Desagregação", label: "Perda por Quebra / Desagregação", badge: "Avaria" },
+                    { value: "Perda por Evaporação de Umidade", label: "Perda por Evaporação de Umidade", badge: "Clima" },
+                    { value: "Sobra Operacional por Rendimento", label: "Sobra Operacional por Rendimento", badge: "Ganho" },
+                    { value: "Ajuste de Arredondamento de Balança", label: "Ajuste de Arredondamento de Balança", badge: "Metrologia" },
+                    { value: "Fechamento Mensal de Inventário", label: "Fechamento Mensal de Inventário", badge: "Auditoria" },
+                  ]}
+                />
 
                 {/* Resumo da Variação Calculada em Tempo Real */}
                 {invCountedKg && selectedInvProd && (
@@ -912,18 +1005,16 @@ export default function EstoquesPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-texto-secundario">Categoria</label>
-                    <select
-                      value={newSiloCategory}
-                      onChange={(e) => setNewSiloCategory(e.target.value as any)}
-                      className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
-                    >
-                      <option value="granel">A Granel (Siderurgia)</option>
-                      <option value="ensacado">Ensacado (Varejo)</option>
-                      <option value="subproduto">Subproduto (Finos / Briquete)</option>
-                    </select>
-                  </div>
+                  <ModernSelect
+                    label="Categoria"
+                    value={newSiloCategory}
+                    onChange={(val) => setNewSiloCategory(val as any)}
+                    options={[
+                      { value: "granel", label: "A Granel (Siderurgia)", badge: "Industrial" },
+                      { value: "ensacado", label: "Ensacado (Varejo)", badge: "Embalado" },
+                      { value: "subproduto", label: "Subproduto (Finos / Briquete)", badge: "Míudo" },
+                    ]}
+                  />
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-texto-secundario">Estoque Inicial (kg)</label>

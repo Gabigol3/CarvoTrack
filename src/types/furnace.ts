@@ -78,3 +78,12 @@ export interface TemperatureReading {
   time: string;
   temperature: number;
 }
+
+/** Situação de vistoria refratária de um forno, derivada de eventos de manutenção e ciclos de produção. */
+export interface FurnaceMaintenanceStatus {
+  furnaceId: string;
+  /** Data da última manutenção registrada; null se nunca houve. */
+  lastMaintenanceAt: string | null;
+  /** Fornadas iniciadas após a última manutenção (ou todas, se nunca houve manutenção). */
+  batchesSinceMaintenance: number;
+}

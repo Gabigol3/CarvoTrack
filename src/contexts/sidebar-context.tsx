@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, useEffect, type ReactNode } from "react";
 
 interface SidebarContextType {
   isCollapsed: boolean;
@@ -9,12 +9,15 @@ interface SidebarContextType {
   isMobileOpen: boolean;
   toggleMobileSidebar: () => void;
   closeMobileSidebar: () => void;
+  isKioskMode: boolean;
+  setKioskMode: (active: boolean) => void;
 }
 
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isKioskMode, setIsKioskMode] = useState(false);
 
   useEffect(() => {
     try {
@@ -58,6 +61,11 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     setIsMobileOpen(false);
   };
 
+  const setKioskMode = useCallback((active: boolean) => {
+    setIsKioskMode(active);
+    if (active) setIsMobileOpen(false);
+  }, []);
+
   return (
     <SidebarContext.Provider
       value={{
@@ -67,6 +75,8 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
         isMobileOpen,
         toggleMobileSidebar,
         closeMobileSidebar,
+        isKioskMode,
+        setKioskMode,
       }}
     >
       {children}

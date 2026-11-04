@@ -1,15 +1,32 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useData } from "@/contexts/data-context";
 import { useSystemSettings } from "@/lib/system-settings";
 import { PageHeader } from "@/components/shared/page-header";
-import { LOT_STATUS_LABELS, LOT_STATUS_COLORS } from "@/types/lot";
+import { updateLotAction, deleteLotAction } from "@/actions/lots";
+import { showToast } from "@/lib/toast";
+import { LOT_STATUS_LABELS, LOT_STATUS_COLORS, type Lot } from "@/types/lot";
 import { cn } from "@/lib/utils";
-import { Boxes, Plus, Search, Weight, Box, TreePine, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import {
+  Boxes,
+  Plus,
+  Search,
+  Weight,
+  Box,
+  TreePine,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Edit2,
+  Trash2,
+  X,
+  AlertTriangle,
+} from "lucide-react";
 import Link from "next/link";
 import { ServerPagination } from "@/components/shared/pagination";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 const STATUS_FILTERS: { value: string; label: string }[] = [
   { value: "all", label: "Todos" },
@@ -20,7 +37,7 @@ const STATUS_FILTERS: { value: string; label: string }[] = [
 ];
 
 export default function LotesPage() {
-  const { lots } = useData();
+  const { lots, updateLot, deleteLot } = useData();
   const { activeWoodTypes } = useSystemSettings();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -31,6 +48,24 @@ export default function LotesPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(9);
+
+  // Modal Alterar / Editar Lote
+  const [editingLot, setEditingLot] = useState<Lot | null>(null);
+  const [editForm, setEditForm] = useState({
+    code: "",
+    woodType: "",
+    supplier: "",
+    woodOrigin: "",
+    volumeM3: 0,
+    initialWeightKg: 0,
+    moisture: 20,
+    notes: "",
+  });
+  const [isSavingLot, setIsSavingLot] = useState(false);
+
+  // Modal Excluir Lote
+  const [deletingLot, setDeletingLot] = useState<Lot | null>(null);
+  const [isDeletingLot, setIsDeletingLot] = useState(false);
 
   const toggleSort = (field: "entryDate" | "peso" | "volume" | "code") => {
     if (sortField === field) {
@@ -95,6 +130,91 @@ export default function LotesPage() {
 
   const activeLots = lots.filter((l) => l.status === "carbonization").length;
 
+  // Abrir Modal de Edição
+  const handleOpenEdit = (lot: Lot) => {
+    setEditingLot(lot);
+    setEditForm({
+      code: lot.code,
+      woodType: lot.woodType,
+      supplier: lot.supplier || "",
+      woodOrigin: lot.woodOrigin || "",
+      volumeM3: lot.volumeM3,
+      initialWeightKg: lot.initialWeightKg,
+      moisture: lot.moisture,
+      notes: lot.notes || "",
+    });
+  };
+
+  // Salvar Alteração de Lote
+  const handleSaveEditLot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingLot) return;
+    if (!editForm.code.trim()) {
+      showToast("O código do lote é obrigatório.", "warning");
+      return;
+    }
+
+    try {
+      setIsSavingLot(true);
+      const res = await updateLotAction(editingLot.id, {
+        code: editForm.code.trim(),
+        woodType: editForm.woodType,
+        supplier: editForm.supplier.trim(),
+        woodOrigin: editForm.woodOrigin.trim(),
+        volumeM3: Number(editForm.volumeM3),
+        initialWeightKg: Number(editForm.initialWeightKg),
+        moisture: Number(editForm.moisture),
+        notes: editForm.notes,
+      });
+
+      if (res.success) {
+        updateLot(editingLot.id, {
+          code: editForm.code.trim(),
+          woodType: editForm.woodType,
+          supplier: editForm.supplier.trim(),
+          woodOrigin: editForm.woodOrigin.trim(),
+          volumeM3: Number(editForm.volumeM3),
+          initialWeightKg: Number(editForm.initialWeightKg),
+          moisture: Number(editForm.moisture),
+          notes: editForm.notes,
+        });
+        showToast(`Lote ${editForm.code} atualizado com sucesso!`, "success");
+        setEditingLot(null);
+      } else {
+        showToast(res.error || "Erro ao atualizar lote.", "error");
+      }
+    } catch {
+      showToast("Falha de comunicação ao atualizar lote.", "error");
+    } finally {
+      setIsSavingLot(false);
+    }
+  };
+
+  // Abrir Modal de Exclusão
+  const handleOpenDelete = (lot: Lot) => {
+    setDeletingLot(lot);
+  };
+
+  // Confirmar Exclusão de Lote
+  const handleConfirmDeleteLot = async () => {
+    if (!deletingLot) return;
+    try {
+      setIsDeletingLot(true);
+      const res = await deleteLotAction(deletingLot.id);
+      if (res.success) {
+        deleteLot(deletingLot.id);
+        showToast(`Lote ${deletingLot.code} removido com sucesso!`, "success");
+        setDeletingLot(null);
+      } else {
+        showToast(res.error || "Erro ao excluir lote.", "error");
+      }
+    } catch {
+      showToast("Falha de comunicação ao excluir lote.", "error");
+    } finally {
+      setIsDeletingLot(false);
+    }
+  };
+
   return (
     <motion.div
       className="flex flex-col gap-8 pb-12"
@@ -151,20 +271,16 @@ export default function LotesPage() {
         </div>
 
         {/* Wood Species Dropdown Filter */}
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-          <TreePine className="w-4 h-4 text-verde-ambiental shrink-0" />
-          <select
+        <div className="w-56 shrink-0 self-start sm:self-auto">
+          <ModernSelect
+            size="sm"
             value={woodFilter}
-            onChange={(e) => setWoodFilter(e.target.value)}
-            className="bg-superficie border border-madeira/50 rounded-xl px-3 py-1.5 text-xs font-semibold text-texto outline-none focus:border-brasa transition-colors cursor-pointer"
-          >
-            <option value="all">Todas as Espécies</option>
-            {activeWoodTypes.map((w) => (
-              <option key={w} value={w}>
-                {w}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setWoodFilter(val)}
+            options={[
+              { value: "all", label: "Todas as Espécies" },
+              ...activeWoodTypes.map((w) => ({ value: w, label: w })),
+            ]}
+          />
         </div>
       </div>
 
@@ -233,36 +349,59 @@ export default function LotesPage() {
                   transition={{ duration: 0.35, delay: i * 0.04 }}
                   className="flex flex-col bg-superficie rounded-2xl border border-madeira/50 p-5 hover:border-madeira-clara hover:bg-superficie-elevada/50 transition-all shadow-sm"
                 >
-                  {/* Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-superficie-elevada border border-madeira/50">
+                  {/* Header com Ações */}
+                  <div className="flex items-start justify-between mb-4 gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-elevada border border-madeira/50">
                         <Boxes className="w-5 h-5 text-ambar" />
                       </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-texto">{lot.code}</h3>
-                        <p className="text-[11px] text-texto-secundario flex items-center gap-1">
-                          <TreePine className="w-3 h-3 text-verde-ambiental" />
-                          {lot.woodType}
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-texto truncate">{lot.code}</h3>
+                        <p className="text-[11px] text-texto-secundario flex items-center gap-1 truncate">
+                          <TreePine className="w-3 h-3 text-verde-ambiental shrink-0" />
+                          <span className="truncate">{lot.woodType}</span>
                         </p>
                       </div>
                     </div>
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold",
-                        statusStyle.bg,
-                        statusStyle.text
-                      )}
-                    >
+
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span
                         className={cn(
-                          "h-1.5 w-1.5 rounded-full",
-                          statusStyle.dot,
-                          lot.status === "carbonization" && "animate-pulse"
+                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold",
+                          statusStyle.bg,
+                          statusStyle.text
                         )}
-                      />
-                      {LOT_STATUS_LABELS[lot.status]}
-                    </span>
+                      >
+                        <span
+                          className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            statusStyle.dot,
+                            lot.status === "carbonization" && "animate-pulse"
+                          )}
+                        />
+                        {LOT_STATUS_LABELS[lot.status]}
+                      </span>
+
+                      {/* Botões de Alterar e Excluir com Ícones */}
+                      <div className="flex items-center gap-1 ml-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(lot)}
+                          className="p-1 rounded-lg bg-superficie-elevada hover:bg-superficie text-texto-secundario hover:text-brasa border border-madeira/40 transition-colors cursor-pointer"
+                          title="Alterar lote de madeira"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDelete(lot)}
+                          className="p-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-colors cursor-pointer"
+                          title="Excluir lote"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Metrics */}
@@ -343,6 +482,202 @@ export default function LotesPage() {
           </p>
         </div>
       )}
+
+      {/* ── MODAL ALTERAR / EDITAR LOTE ── */}
+      <AnimatePresence>
+        {editingLot && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="relative w-full max-w-lg bg-superficie rounded-3xl border border-madeira/60 p-6 sm:p-7 shadow-2xl flex flex-col gap-5 max-h-[90vh] overflow-y-auto custom-scrollbar"
+            >
+              <div className="flex items-center justify-between border-b border-madeira/40 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <Boxes className="w-5 h-5 text-ambar" />
+                  <h3 className="text-base font-bold text-texto">
+                    Alterar Lote {editingLot.code}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingLot(null)}
+                  className="p-1.5 hover:bg-superficie-elevada rounded-lg text-texto-secundario hover:text-texto transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveEditLot} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Código do Lote</label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.code}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, code: e.target.value }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Espécie de Madeira</label>
+                    <ModernSelect
+                      size="sm"
+                      value={editForm.woodType}
+                      onChange={(val) => setEditForm((prev) => ({ ...prev, woodType: val }))}
+                      options={activeWoodTypes.map((w) => ({ value: w, label: w }))}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Fornecedor</label>
+                    <input
+                      type="text"
+                      value={editForm.supplier}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, supplier: e.target.value }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Origem / Fazenda</label>
+                    <input
+                      type="text"
+                      value={editForm.woodOrigin}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, woodOrigin: e.target.value }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Volume (m³)</label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      step={0.1}
+                      value={editForm.volumeM3}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, volumeM3: Number(e.target.value) }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Peso Inicial (kg)</label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      step={100}
+                      value={editForm.initialWeightKg}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, initialWeightKg: Number(e.target.value) }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-xs font-bold text-texto-secundario">Umidade Média da Carga (%)</label>
+                    <input
+                      type="number"
+                      required
+                      min={5}
+                      max={100}
+                      step={0.5}
+                      value={editForm.moisture}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, moisture: Number(e.target.value) }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors"
+                    />
+                  </div>
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-xs font-bold text-texto-secundario">Observações / Notas</label>
+                    <textarea
+                      rows={3}
+                      value={editForm.notes}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, notes: e.target.value }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-madeira/30">
+                  <button
+                    type="button"
+                    onClick={() => setEditingLot(null)}
+                    className="px-4 py-2.5 rounded-xl border border-madeira/50 text-xs font-semibold text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-colors cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingLot}
+                    className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold shadow-md hover:bg-brasa/90 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    {isSavingLot ? "Salvando..." : "Salvar Alterações"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── MODAL EXCLUIR LOTE ── */}
+      <AnimatePresence>
+        {deletingLot && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="relative w-full max-w-md bg-superficie rounded-3xl border border-red-500/40 p-6 shadow-2xl flex flex-col gap-4"
+            >
+              <div className="flex items-center gap-3 text-red-400">
+                <div className="p-2.5 bg-red-500/10 border border-red-500/20 rounded-2xl">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-texto">Excluir Lote de Madeira</h3>
+                  <p className="text-xs text-texto-secundario">Esta operação removerá o lote do pátio e estoque.</p>
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-superficie-elevada border border-madeira/40 rounded-xl text-xs space-y-1">
+                <p className="text-texto font-bold">Código: {deletingLot.code}</p>
+                <p className="text-texto-secundario text-[11px]">{deletingLot.woodType} • {(deletingLot.initialWeightKg / 1000).toFixed(1)}t • {deletingLot.volumeM3}m³</p>
+                <p className="text-texto-secundario text-[11px]">Fornecedor: {deletingLot.supplier || "Não informado"}</p>
+              </div>
+
+              <p className="text-xs text-red-400">
+                Tem certeza de que deseja prosseguir? O registro do lote será removido do sistema.
+              </p>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setDeletingLot(null)}
+                  className="px-4 py-2 rounded-xl border border-madeira/50 text-xs font-semibold text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteLot}
+                  disabled={isDeletingLot}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-all cursor-pointer shadow-md disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {isDeletingLot ? "Excluindo..." : "Confirmar Exclusão"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

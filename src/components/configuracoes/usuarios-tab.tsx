@@ -6,6 +6,7 @@ import { Plus, UserCog, Trash2, Edit2, ShieldAlert, CheckCircle2, XCircle, X, Sa
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/contexts/auth-context";
 import { USER_ROLE_LABELS, type User, type UserRole } from "@/types/user";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 export function UsuariosTab() {
   const { users, addUser, updateUser, deleteUser } = useAuth();
@@ -248,37 +249,33 @@ export function UsuariosTab() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                      Cargo / Perfil
-                    </label>
-                    <select
+                    <ModernSelect<UserRole>
+                      label="Cargo / Perfil"
+                      size="sm"
                       value={form.role}
-                      onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
-                      className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
-                    >
-                      <option value="admin">Administrador</option>
-                      <option value="gestor">Gestor</option>
-                      <option value="engenheiro">Engenheiro</option>
-                      <option value="operador">Operador</option>
-                      <option value="logistica">Logística</option>
-                      <option value="visualizador">Visualizador</option>
-                    </select>
+                      onChange={(val) => setForm({ ...form, role: val })}
+                      options={[
+                        { value: "admin", label: "Administrador", badge: "Acesso Total", badgeColor: "bg-red-500/20 text-red-400 border-red-500/30" },
+                        { value: "gestor", label: "Gestor", badge: "Gerência", badgeColor: "bg-amber-500/20 text-amber-400 border-amber-500/30" },
+                        { value: "engenheiro", label: "Engenheiro", badge: "Técnico", badgeColor: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
+                        { value: "operador", label: "Operador", badge: "Chão de Fábrica", badgeColor: "bg-orange-500/20 text-orange-400 border-orange-500/30" },
+                        { value: "logistica", label: "Logística", badge: "Frotas/Pátio", badgeColor: "bg-purple-500/20 text-purple-400 border-purple-500/30" },
+                        { value: "visualizador", label: "Visualizador", badge: "Leitura", badgeColor: "bg-zinc-500/20 text-zinc-400 border-zinc-500/30" },
+                      ]}
+                    />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                      Status
-                    </label>
-                    <select
+                    <ModernSelect<"active" | "inactive">
+                      label="Status"
+                      size="sm"
                       value={form.status}
-                      onChange={(e) =>
-                        setForm({ ...form, status: e.target.value as "active" | "inactive" })
-                      }
-                      className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
-                    >
-                      <option value="active">Ativo</option>
-                      <option value="inactive">Inativo</option>
-                    </select>
+                      onChange={(val) => setForm({ ...form, status: val })}
+                      options={[
+                        { value: "active", label: "Ativo", badge: "Permitido", badgeColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" },
+                        { value: "inactive", label: "Inativo", badge: "Bloqueado", badgeColor: "bg-zinc-500/20 text-zinc-400 border-zinc-500/30" },
+                      ]}
+                    />
                   </div>
                 </div>
 

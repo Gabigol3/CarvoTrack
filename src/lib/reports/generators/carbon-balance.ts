@@ -3,6 +3,10 @@ import { CSVReportBuilder } from "../csv-builder";
 import { ExcelReportBuilder } from "../excel-builder";
 import type { ReportContextData, ReportPeriod, ReportFormat, GeneratedReportItem } from "../types";
 import {
+  CO2_AVOIDED_KG_PER_KG_CHARCOAL,
+  CO2_PROCESS_EMISSION_KG_PER_KG_CHARCOAL,
+} from "../../carbon";
+import {
   getPeriodFilterDate,
   getPeriodLabel,
   formatKgToTons,
@@ -29,8 +33,8 @@ export async function generateCarbonBalanceReport(
   const totalVolumeM3 = filteredLots.reduce((acc, l) => acc + (l.volumeM3 || 0), 0);
   const totalResiduesKg = totalCharcoalKg > 0 ? Math.round(totalCharcoalKg * 0.07) : 0;
 
-  const co2AvoidedTonsCalculated = (totalCharcoalKg * 1.4) / 1000;
-  const processEmissionsTons = (totalCharcoalKg * 0.18) / 1000;
+  const co2AvoidedTonsCalculated = (totalCharcoalKg * CO2_AVOIDED_KG_PER_KG_CHARCOAL) / 1000;
+  const processEmissionsTons = (totalCharcoalKg * CO2_PROCESS_EMISSION_KG_PER_KG_CHARCOAL) / 1000;
   const netCarbonBalanceTons = co2AvoidedTonsCalculated - processEmissionsTons;
   const conversionEfficiency = totalWoodKg > 0 && totalCharcoalKg > 0 ? (totalCharcoalKg / totalWoodKg) * 100 : 0;
 

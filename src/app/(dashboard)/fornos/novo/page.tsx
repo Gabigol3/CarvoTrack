@@ -4,13 +4,16 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useData } from "@/contexts/data-context";
+import { useAuth } from "@/contexts/auth-context";
+import { canManageFurnaces } from "@/lib/permissions";
 import { useSystemSettings } from "@/lib/system-settings";
 import { PageHeader } from "@/components/shared/page-header";
 import type { Furnace } from "@/types/furnace";
-import { ArrowLeft, Save, Flame, Settings } from "lucide-react";
+import { ArrowLeft, Save, Flame, Settings, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { showToast } from "@/lib/toast";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 const UNIT_OPTIONS = [
   { id: "unit_001", name: "Unidade Matriz" },
@@ -29,10 +32,18 @@ const FURNACE_TYPES = ["Alvenaria", "Metálico", "Híbrido"];
 
 export default function NovoFornoPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const { furnaces, addFurnace } = useData();
   const { furnaceConfig } = useSystemSettings();
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (user && !canManageFurnaces(user.role)) {
+      showToast("Operadores não possuem permissão para cadastrar novos fornos.", "warning");
+      router.replace("/fornos");
+    }
+  }, [user, router]);
 
   const [form, setForm] = useState({
     name: "",
@@ -48,8 +59,8 @@ export default function NovoFornoPage() {
     }
   }, [furnaceConfig.defaultCapacityKg, form.capacityKg]);
 
-  const set = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  const setField = (field: string, val: string) => {
+    setForm((prev) => ({ ...prev, [field]: val }));
     setErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
@@ -106,7 +117,7 @@ export default function NovoFornoPage() {
 
     const ok = await addFurnace(newFurnace);
     if (ok) {
-      showToast(`Forno ${newFurnace.name} (${newFurnace.code}) cadastrado e salvo no banco de dados!`, "success");
+      showToast(`Forno ${newFurnace.name} (${newFurnace.code}) cadastrado e salvo com sucesso!`, "success");
     } else {
       showToast(`Forno ${newFurnace.name} salvo.`, "success");
     }
@@ -114,34 +125,34 @@ export default function NovoFornoPage() {
   };
 
   const inputClass =
-    "w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-3 text-sm text-texto placeholder:text-texto-secundario focus:outline-none focus:border-brasa transition-colors";
+    "w-full bg-superficie border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto placeholder:text-texto-secundario focus:outline-none focus:border-brasa transition-colors";
   const labelClass =
-    "text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-1.5 block";
+    "text-xs font-semibold text-texto-secundario mb-1.5 block";
 
   return (
     <motion.div
-      className="flex flex-col gap-8 pb-12 max-w-2xl"
+      className="flex flex-col gap-6 pb-12 max-w-2xl"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.3 }}
     >
       <div className="flex items-center gap-3">
         <Link
           href="/fornos"
-          className="flex items-center gap-1.5 text-sm text-texto-secundario hover:text-texto transition-colors"
+          className="flex items-center gap-1.5 text-xs text-texto-secundario hover:text-texto transition-colors font-semibold"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Fornos
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Voltar para Fornos
         </Link>
       </div>
 
       <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brasa/10 border border-brasa/20">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brasa/10 border border-brasa/20 shrink-0">
           <Flame className="w-6 h-6 text-brasa" />
         </div>
         <PageHeader
-          title="Novo Forno"
-          description="Cadastre um novo forno na unidade industrial seguindo os parâmetros da gerência."
+          title="Novo Forno Industrial"
+          description="Cadastre um novo ativo térmico na bateria seguindo as especificações da planta."
         />
       </div>
 
@@ -157,33 +168,36 @@ export default function NovoFornoPage() {
               <input
                 type="text"
                 value={form.name}
-                onChange={set("name")}
+                onChange={(e) => setField("name", e.target.value)}
                 placeholder="Ex: Forno 09"
                 className={cn(inputClass, errors.name && "border-red-500/50")}
               />
               {errors.name && <p className="text-xs text-red-400 mt-1">{errors.name}</p>}
             </div>
             <div>
-              <label className={labelClass}>Código (automático)</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-semibold text-texto-secundario">Código do Ativo</label>
+                <span className="text-[10px] text-brasa font-bold bg-brasa/10 px-1.5 py-0.2 rounded">
+                  Gerado Automaticamente
+                </span>
+              </div>
               <input
                 type="text"
                 value={nextCode}
                 readOnly
-                className={cn(inputClass, "opacity-60 cursor-not-allowed")}
+                className={cn(inputClass, "opacity-70 cursor-not-allowed font-mono font-bold")}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Unidade Industrial *</label>
-              <select value={form.unitId} onChange={set("unitId")} className={inputClass}>
-                {UNIT_OPTIONS.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
+              <ModernSelect
+                label="Unidade Industrial *"
+                value={form.unitId}
+                onChange={(val) => setField("unitId", val)}
+                options={UNIT_OPTIONS.map((u) => ({ value: u.id, label: u.name }))}
+              />
             </div>
             <div>
               <label className={labelClass}>Capacidade em Carga (kg) *</label>
@@ -192,14 +206,14 @@ export default function NovoFornoPage() {
                 min="1000"
                 step="500"
                 value={form.capacityKg}
-                onChange={set("capacityKg")}
+                onChange={(e) => setField("capacityKg", e.target.value)}
                 placeholder="Ex: 45000"
                 className={cn(inputClass, errors.capacityKg && "border-red-500/50")}
               />
               {errors.capacityKg && <p className="text-xs text-red-400 mt-1">{errors.capacityKg}</p>}
               <p className="text-[10px] text-texto-secundario mt-1 flex items-center gap-1">
                 <Settings className="w-3 h-3 text-brasa" />
-                Padrão sugerido nas configurações: {furnaceConfig.defaultCapacityKg.toLocaleString("pt-BR")} kg
+                Padrão das configurações: {furnaceConfig.defaultCapacityKg.toLocaleString("pt-BR")} kg
               </p>
             </div>
           </div>
@@ -207,51 +221,39 @@ export default function NovoFornoPage() {
 
         <div className="bg-superficie rounded-2xl border border-madeira/50 p-6 flex flex-col gap-5">
           <h2 className="text-sm font-bold text-texto border-b border-madeira/30 pb-3">
-            Especificações Técnicas
+            Especificações Construtivas
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className={labelClass}>Modelo Construtivo</label>
-              <select value={form.model} onChange={set("model")} className={inputClass}>
-                {FURNACE_MODELS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass}>Tipo de Material</label>
-              <select value={form.type} onChange={set("type")} className={inputClass}>
-                {FURNACE_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <ModernSelect
+              label="Modelo Construtivo"
+              value={form.model}
+              onChange={(val) => setField("model", val)}
+              options={FURNACE_MODELS.map((m) => ({ value: m, label: m }))}
+            />
+            <ModernSelect
+              label="Tipo de Isolamento / Estrutura"
+              value={form.type}
+              onChange={(val) => setField("type", val)}
+              options={FURNACE_TYPES.map((t) => ({ value: t, label: t }))}
+            />
           </div>
         </div>
 
         <div className="flex gap-3">
           <Link
             href="/fornos"
-            className="flex-1 flex items-center justify-center px-4 py-3 rounded-xl bg-superficie border border-madeira/50 text-sm font-semibold text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-all"
+            className="flex-1 flex items-center justify-center px-4 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-xs font-semibold text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-all"
           >
             Cancelar
           </Link>
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-carvao-profundo text-sm font-bold hover:bg-brasa/90 disabled:opacity-50 transition-all shadow-lg shadow-brasa/20 cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold shadow-md hover:bg-brasa/90 disabled:opacity-50 transition-all cursor-pointer"
           >
-            {saving ? (
-              <span className="h-4 w-4 rounded-full border-2 border-carvao-profundo border-t-transparent animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            {saving ? "Cadastrando..." : "Cadastrar Forno"}
+            <Save className="w-4 h-4" />
+            {saving ? "Salvando..." : "Cadastrar Forno"}
           </button>
         </div>
       </form>

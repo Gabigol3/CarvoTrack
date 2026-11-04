@@ -47,6 +47,7 @@ import {
   ScheduledReportDTO,
 } from "@/actions/reports";
 import { cn } from "@/lib/utils";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 const ICONS_MAP: Record<ReportId, React.ElementType> = {
   "rep-1": BarChart2,
@@ -333,21 +334,23 @@ export default function RelatoriosPage() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-texto-secundario whitespace-nowrap">
-              Período de Análise:
+              Período:
             </span>
-            <select
-              value={period}
-              onChange={(e) => setPeriod(e.target.value as any)}
-              className="bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-1.5 text-xs font-semibold text-texto outline-none focus:border-brasa transition-colors cursor-pointer"
-            >
-              <option value="today">Hoje</option>
-              <option value="week">Últimos 7 Dias</option>
-              <option value="month">Este Mês</option>
-              <option value="quarter">Último Trimestre</option>
-              <option value="year">Ano de 2026</option>
-              <option value="all">Todos os Registros</option>
-              <option value="custom">📅 Período Personalizado</option>
-            </select>
+            <div className="min-w-[200px]">
+              <ModernSelect
+                value={period}
+                onChange={(val) => setPeriod(val as any)}
+                options={[
+                  { value: "today", label: "Hoje", badge: "24h" },
+                  { value: "week", label: "Últimos 7 Dias", badge: "7d" },
+                  { value: "month", label: "Este Mês", badge: "Atual" },
+                  { value: "quarter", label: "Último Trimestre", badge: "3m" },
+                  { value: "year", label: "Ano de 2026", badge: "Ano" },
+                  { value: "all", label: "Todos os Registros", badge: "Total" },
+                  { value: "custom", label: "Período Personalizado", badge: "Datas" },
+                ]}
+              />
+            </div>
           </div>
 
           {/* Date Range Picker Flexível (Plano 14 - Item 2.3) */}
@@ -660,44 +663,38 @@ export default function RelatoriosPage() {
               </div>
 
               <form onSubmit={handleSaveSchedule} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-texto-secundario">Modelo de Relatório</label>
-                  <select
-                    value={scheduleTemplateId}
-                    onChange={(e) => setScheduleTemplateId(e.target.value as ReportId)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
-                  >
-                    {REPORT_TEMPLATES.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <ModernSelect
+                  label="Modelo de Relatório"
+                  value={scheduleTemplateId}
+                  onChange={(val) => setScheduleTemplateId(val as ReportId)}
+                  options={REPORT_TEMPLATES.map((t) => ({
+                    value: t.id,
+                    label: t.title,
+                    sublabel: t.description,
+                    badge: t.id.toUpperCase(),
+                  }))}
+                />
 
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-texto-secundario">Frequência</label>
-                    <select
-                      value={scheduleFrequency}
-                      onChange={(e) => setScheduleFrequency(e.target.value as any)}
-                      className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
-                    >
-                      <option value="weekly">Semanal (Segunda-feira 07h)</option>
-                      <option value="monthly">Mensal (Todo dia 1º 07h)</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-texto-secundario">Formato</label>
-                    <select
-                      value={scheduleFormat}
-                      onChange={(e) => setScheduleFormat(e.target.value as any)}
-                      className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
-                    >
-                      <option value="pdf">PDF Diagramado Oficial</option>
-                      <option value="xlsx">Planilha Excel (XLSX)</option>
-                    </select>
-                  </div>
+                  <ModernSelect
+                    label="Frequência"
+                    value={scheduleFrequency}
+                    onChange={(val) => setScheduleFrequency(val as any)}
+                    options={[
+                      { value: "weekly", label: "Semanal", sublabel: "Segundas 07h", badge: "7d" },
+                      { value: "monthly", label: "Mensal", sublabel: "Todo dia 1º 07h", badge: "30d" },
+                    ]}
+                  />
+
+                  <ModernSelect
+                    label="Formato"
+                    value={scheduleFormat}
+                    onChange={(val) => setScheduleFormat(val as any)}
+                    options={[
+                      { value: "pdf", label: "PDF Diagramado", badge: "Oficial" },
+                      { value: "xlsx", label: "Planilha Excel", badge: "XLSX" },
+                    ]}
+                  />
                 </div>
 
                 <div className="space-y-1.5">

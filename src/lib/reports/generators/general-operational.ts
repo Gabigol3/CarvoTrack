@@ -11,6 +11,7 @@ import {
   formatDate,
 } from "../utils";
 import { ORDER_STATUS_LABELS } from "@/types/order";
+import { CO2_AVOIDED_KG_PER_KG_CHARCOAL } from "@/lib/carbon";
 
 export async function generateGeneralOperationalReport(
   context: ReportContextData,
@@ -74,7 +75,7 @@ export async function generateGeneralOperationalReport(
   const totalTransportedTons = (totalWoodKg + totalCharcoalKg) / 1000;
 
   // 6. Sustentabilidade
-  const co2AvoidedTons = (totalCharcoalKg * 1.4) / 1000;
+  const co2AvoidedTons = (totalCharcoalKg * CO2_AVOIDED_KG_PER_KG_CHARCOAL) / 1000;
 
   // 7. Alertas
   const unavailableFurnaces = furnaces.filter((f) => f.status === "maintenance" || f.status === "disabled").length;

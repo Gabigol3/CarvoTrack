@@ -22,6 +22,7 @@ import {
   ChevronLeft,
   Menu,
   X,
+  Boxes,
   type LucideIcon,
 } from "lucide-react";
 

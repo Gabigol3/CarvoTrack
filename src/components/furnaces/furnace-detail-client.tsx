@@ -2,6 +2,10 @@
 
 import { use, useState, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/auth-context";
+import { canManageFurnaces } from "@/lib/permissions";
+import { deleteFurnaceAction } from "@/actions/furnaces";
 import {
   ArrowLeft,
   Flame,
@@ -10,7 +14,7 @@ import {
   User,
   Wifi,
   WifiOff,
-  Box,
+  Boxes,
   Cpu,
   Plus,
   Trash2,
@@ -25,88 +29,62 @@ import {
   Activity,
   Layers,
   ChevronRight,
-  Sparkles,
   Wrench,
   ShieldCheck,
   ShieldAlert,
+  Calendar,
+  Scale,
+  Droplets,
+  ExternalLink,
+  Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { Timeline } from "@/components/shared/timeline";
 import { useData } from "@/contexts/data-context";
 import { showToast } from "@/lib/toast";
+import { ModernSelect } from "@/components/shared/modern-select";
 
-import { Furnace, FURNACE_STATUS_LABELS, FURNACE_STATUS_COLORS, FurnaceEvent, TemperatureReading } from "@/types/furnace";
+import {
+  Furnace,
+  FURNACE_STATUS_LABELS,
+  FURNACE_STATUS_COLORS,
+  TemperatureReading,
+} from "@/types/furnace";
 import { TemperatureChart } from "@/components/furnaces/temperature-chart";
 import { FurnaceValveControls } from "@/components/furnaces/furnace-valve-controls";
 import { FurnaceSafetyChecklist } from "@/components/furnaces/furnace-safety-checklist";
 import { FurnaceMaintenanceModal } from "@/components/furnaces/furnace-maintenance-modal";
 import { motion, AnimatePresence } from "framer-motion";
+import { calculateNextPyrolysisStage } from "@/domain/pyrolysis";
 
-export const CARBONIZATION_STAGES = [
-  {
-    index: 1,
-    key: "loading",
-    name: "Carregamento e Ignição",
-    progress: 15,
-    temp: 150,
-    targetTemp: 450,
-    desc: "Enchimento com madeira seca e queima inicial nos tizões.",
-    color: "text-amber-500",
-    bg: "bg-amber-500/10",
-  },
-  {
-    index: 2,
-    key: "drying",
-    name: "Secagem e Desidratação",
-    progress: 40,
-    temp: 240,
-    targetTemp: 450,
-    desc: "Evaporação da umidade higroscópica da madeira (fumaça branca densa).",
-    color: "text-orange-500",
-    bg: "bg-orange-500/10",
-  },
-  {
-    index: 3,
-    key: "carbonization",
-    name: "Carbonização e Pirólise Ativa",
-    progress: 70,
-    temp: 470,
-    targetTemp: 450,
-    desc: "Reação exotérmica de decomposição térmica (fumaça azulada).",
-    color: "text-brasa",
-    bg: "bg-brasa/10",
-  },
-  {
-    index: 4,
-    key: "cooling",
-    name: "Resfriamento e Vedação",
-    progress: 90,
-    temp: 140,
-    targetTemp: 60,
-    desc: "Forno totalmente selado com barro, câmara isolada sem oxigênio.",
-    color: "text-blue-400",
-    bg: "bg-blue-500/10",
-  },
-  {
-    index: 5,
-    key: "finished",
-    name: "Concluído / Pronto para Descarga",
-    progress: 100,
-    temp: 36,
-    targetTemp: 35,
-    desc: "Temperatura segura (< 50°C), pronto para abertura e pesagem.",
-    color: "text-verde-ambiental",
-    bg: "bg-verde-ambiental/10",
-  },
-];
+type ActiveTab = "overview" | "telemetry" | "maintenance";
 
 export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { furnaces, lots, sensors, updateFurnace, updateLot, updateSensor, addHistory, isHydrated } = useData();
+  const {
+    furnaces,
+    lots,
+    sensors,
+    updateFurnace,
+    deleteFurnace,
+    updateLot,
+    updateSensor,
+    addHistory,
+    isHydrated,
+  } = useData();
+
+  const router = useRouter();
+  const { user } = useAuth();
+  const canDelete = canManageFurnaces(user?.role);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const furnace = furnaces.find((f) => f.id === id);
 
-  const [selectedSensorId, setSelectedSensorId] = useState("");
+  // Tab ativa
+  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+
+  // Modais
   const [isStartModalOpen, setIsStartModalOpen] = useState(false);
   const [isTempModalOpen, setIsTempModalOpen] = useState(false);
   const [isProgressModalOpen, setIsProgressModalOpen] = useState(false);
@@ -114,36 +92,62 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
 
   // Form states
   const [selectedLotId, setSelectedLotId] = useState("");
-  const [operatorInput, setOperatorInput] = useState("Carlos Mendes (Operador)");
-  const [tempInput, setTempInput] = useState(furnace?.currentTemperature ? String(furnace.currentTemperature) : "450");
-  const [targetTempInput, setTargetTempInput] = useState(furnace?.targetTemperature ? String(furnace.targetTemperature) : "450");
-  const [progressSlider, setProgressSlider] = useState(furnace?.progressPercentage ?? 0);
+  const [selectedSensorId, setSelectedSensorId] = useState("");
+  const [tempInput, setTempInput] = useState(
+    furnace?.currentTemperature ? String(furnace.currentTemperature) : "450"
+  );
+  const [targetTempInput, setTargetTempInput] = useState(
+    furnace?.targetTemperature ? String(furnace.targetTemperature) : "450"
+  );
 
-  const availableLots = useMemo(() => lots.filter((l) => l.status === "available"), [lots]);
-  const linkedSensors = sensors.filter((s) => furnace?.sensorIds?.includes(s.id));
-  const availableSensors = sensors.filter((s) => !s.furnaceId);
+  // Lote vinculado ao forno
+  const lot = useMemo(() => {
+    if (!furnace?.currentLotId) return null;
+    return lots.find((l) => l.id === furnace.currentLotId) ?? null;
+  }, [furnace?.currentLotId, lots]);
+
+  // Lotes disponíveis para iniciar nova batelada
+  const availableLots = useMemo(
+    () => lots.filter((l) => l.status === "available"),
+    [lots]
+  );
+
+  // Sensores vinculados e disponíveis
+  const linkedSensors = useMemo(() => {
+    if (!furnace?.sensorIds) return [];
+    return sensors.filter((s) => furnace.sensorIds?.includes(s.id));
+  }, [furnace?.sensorIds, sensors]);
+
+  const availableSensors = useMemo(() => {
+    return sensors.filter(
+      (s) => !furnace?.sensorIds?.includes(s.id) && (!s.furnaceId || s.furnaceId === furnace?.id)
+    );
+  }, [sensors, furnace?.sensorIds, furnace?.id]);
 
   if (!isHydrated) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="h-8 w-8 rounded-full border-2 border-madeira border-t-brasa animate-spin" />
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-brasa border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-texto-secundario">Carregando dados do forno...</p>
+        </div>
       </div>
     );
   }
 
   if (!furnace) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-center p-8 bg-superficie rounded-2xl border border-madeira/50">
-        <div className="p-3.5 rounded-full bg-madeira/30 text-madeira-clara mb-3">
+      <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+        <div className="w-16 h-16 rounded-3xl bg-superficie border border-madeira/50 flex items-center justify-center text-texto-secundario">
           <Flame className="w-8 h-8" />
         </div>
-        <h2 className="text-lg font-bold text-texto">Forno não encontrado</h2>
-        <p className="text-xs text-texto-secundario mt-1 mb-5 max-w-sm">
-          O forno de identificador <code className="text-brasa font-mono bg-superficie-elevada px-1.5 py-0.5 rounded">{id}</code> não foi localizado no sistema ou foi excluído.
+        <h2 className="text-xl font-bold text-texto">Forno não encontrado</h2>
+        <p className="text-sm text-texto-secundario max-w-md">
+          O forno solicitado não foi localizado na planta industrial ativa.
         </p>
         <Link
           href="/fornos"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs hover:bg-brasa/90 transition-all shadow-md"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-sm font-bold shadow-md hover:bg-brasa/90 transition-all"
         >
           <ArrowLeft className="w-4 h-4" />
           Voltar para Lista de Fornos
@@ -153,35 +157,32 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
   }
 
   const statusStyle = FURNACE_STATUS_COLORS[furnace.status];
+  const isOperating = ["producing", "drying", "carbonization", "cooling", "loading"].includes(
+    furnace.status
+  );
 
-  // ── Handlers Operacionais ──
-
+  // Ações Operacionais
   const handleStartBatch = () => {
-    if (!selectedLotId) {
-      showToast("Selecione um lote de madeira disponível.", "warning");
-      return;
-    }
-
-    const lot = lots.find((l) => l.id === selectedLotId);
-    if (!lot) return;
+    if (!selectedLotId) return;
+    const selectedLot = lots.find((l) => l.id === selectedLotId);
+    if (!selectedLot) return;
 
     const now = new Date().toISOString();
 
     updateFurnace(furnace.id, {
       status: "producing",
-      currentBatchCode: lot.code,
-      currentLotId: lot.id,
+      currentBatchCode: selectedLot.code,
+      currentLotId: selectedLot.id,
       currentStage: "Carregamento e Ignição",
       progressPercentage: 15,
       currentTemperature: 150,
-      targetTemperature: Number(targetTempInput) || 450,
+      targetTemperature: 450,
       operationStartedAt: now,
       estimatedCompletionAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
-      operatorName: operatorInput || "Operador de Turno",
-      sensorOnline: linkedSensors.length > 0 ? true : furnace.sensorOnline,
+      operatorName: "Operador de Turno",
     });
 
-    updateLot(lot.id, {
+    updateLot(selectedLot.id, {
       status: "carbonization",
       furnaceId: furnace.id,
       furnaceName: furnace.name,
@@ -189,38 +190,18 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
       progressPercentage: 15,
     });
 
-    showToast(`Batelada iniciada com sucesso com o lote ${lot.code}!`, "success");
+    showToast(`Batelada iniciada no forno ${furnace.name} com lote ${selectedLot.code}!`, "success");
     setIsStartModalOpen(false);
+    setSelectedLotId("");
   };
 
   const handleAdvanceStage = () => {
-    const lot = lots.find((l) => l.id === furnace.currentLotId);
-    let nextStage = "Secagem e Desidratação";
-    let nextStatus: Furnace["status"] = "drying";
-    let nextPct = 40;
-    let nextTemp = 240;
-
-    if (furnace.progressPercentage < 25) {
-      nextStage = "Secagem e Desidratação";
-      nextStatus = "drying";
-      nextPct = 40;
-      nextTemp = 240;
-    } else if (furnace.progressPercentage < 55) {
-      nextStage = "Carbonização e Pirólise Ativa";
-      nextStatus = "carbonization";
-      nextPct = 70;
-      nextTemp = 470;
-    } else if (furnace.progressPercentage < 85) {
-      nextStage = "Resfriamento e Vedação";
-      nextStatus = "cooling";
-      nextPct = 90;
-      nextTemp = 140;
-    } else {
-      nextStage = "Concluído / Pronto para Descarga";
-      nextStatus = "finished";
-      nextPct = 100;
-      nextTemp = 36;
-    }
+    const {
+      nextStage,
+      nextStatus,
+      nextProgressPercentage: nextPct,
+      nextTargetTemperature: nextTemp,
+    } = calculateNextPyrolysisStage(furnace.progressPercentage);
 
     updateFurnace(furnace.id, {
       status: nextStatus,
@@ -237,86 +218,23 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
       });
     }
 
-    showToast(`Forno avançado para ${nextStage} (${nextPct}% concluído).`, "success");
-  };
-
-  const handleSetProgress = (newPct: number) => {
-    const lot = lots.find((l) => l.id === furnace.currentLotId);
-    let stage = furnace.currentStage;
-    let status = furnace.status;
-    let temp = furnace.currentTemperature ?? 150;
-
-    if (newPct < 25) {
-      stage = "Carregamento e Ignição";
-      status = "producing";
-      temp = 150;
-    } else if (newPct < 50) {
-      stage = "Secagem e Desidratação";
-      status = "drying";
-      temp = 240;
-    } else if (newPct < 85) {
-      stage = "Carbonização e Pirólise Ativa";
-      status = "carbonization";
-      temp = 470;
-    } else if (newPct < 100) {
-      stage = "Resfriamento e Vedação";
-      status = "cooling";
-      temp = 120;
-    } else {
-      stage = "Concluído / Pronto para Descarga";
-      status = "finished";
-      temp = 36;
-    }
-
-    updateFurnace(furnace.id, {
-      progressPercentage: newPct,
-      currentStage: stage,
-      status,
-      currentTemperature: temp,
-    });
-
-    if (lot) {
-      updateLot(lot.id, {
-        progressPercentage: newPct,
-        status: newPct === 100 ? "completed" : "carbonization",
-        completedAt: newPct === 100 ? new Date().toISOString() : undefined,
-      });
-    }
-
-    showToast(`Progresso atualizado para ${newPct}%.`, "info");
-    setIsProgressModalOpen(false);
-  };
-
-  const handleSaveTemperature = (e: React.FormEvent) => {
-    e.preventDefault();
-    const curr = Number(tempInput);
-    const target = Number(targetTempInput);
-
-    updateFurnace(furnace.id, {
-      currentTemperature: isNaN(curr) ? furnace.currentTemperature : curr,
-      targetTemperature: isNaN(target) ? furnace.targetTemperature : target,
-      lastSensorUpdate: new Date().toISOString(),
-    });
-
-    showToast(`Parâmetros térmicos atualizados: Atual ${curr}°C | Meta ${target}°C.`, "success");
-    setIsTempModalOpen(false);
+    showToast(`Etapa avançada para: ${nextStage} (${nextPct}%)`, "success");
   };
 
   const handleFinishBatch = () => {
-    if (!confirm(`Finalizar a carbonização do forno ${furnace.name}?`)) return;
+    if (!confirm(`Deseja concluir a carbonização do forno ${furnace.name}?`)) return;
 
-    const lot = lots.find((l) => l.id === furnace.currentLotId);
     const now = new Date().toISOString();
 
     updateFurnace(furnace.id, {
       status: "finished",
-      currentStage: "Concluído / Pronto para Descarga",
+      currentStage: "Concluído / Resfriado para Descarga",
       progressPercentage: 100,
       currentTemperature: 36,
     });
 
     if (lot) {
-      const yieldPct = 33.5;
+      const yieldPct = 33.2;
       const finalWeight = lot.initialWeightKg * (yieldPct / 100);
 
       updateLot(lot.id, {
@@ -337,29 +255,16 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
         completedAt: now,
         totalTimeHours: 72,
         operatorName: furnace.operatorName || "Operador",
-        notes: "Processo concluído com sucesso e rendimento otimizado.",
+        notes: "Ciclo concluído com sucesso.",
         result: "success",
         createdAt: now,
       });
     }
 
-    showToast(`Batelada do forno ${furnace.name} finalizada com sucesso!`, "success");
+    showToast(`Batelada do forno ${furnace.name} concluída com sucesso!`, "success");
   };
 
   const handleUnloadAndRelease = () => {
-    const lot = lots.find((l) => l.id === furnace.currentLotId);
-    const now = new Date().toISOString();
-
-    if (lot && lot.status !== "completed") {
-      updateLot(lot.id, {
-        status: "completed",
-        progressPercentage: 100,
-        completedAt: now,
-        finalWeightKg: lot.initialWeightKg * 0.33,
-        yieldPercentage: 33.0,
-      });
-    }
-
     updateFurnace(furnace.id, {
       status: "available",
       currentStage: null,
@@ -375,14 +280,35 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
     showToast(`Forno ${furnace.name} descarregado e liberado para nova produção!`, "success");
   };
 
+  const handleDeleteFurnace = async () => {
+    if (!furnace) return;
+    if (!confirm(`Atenção: Deseja realmente excluir permanentemente o forno ${furnace.name} (${furnace.code})? Esta ação é irreversível.`)) return;
+
+    try {
+      setIsDeleting(true);
+      const res = await deleteFurnaceAction(furnace.id);
+      if (res.success) {
+        deleteFurnace(furnace.id);
+        showToast(`Forno ${furnace.name} excluído com sucesso.`, "success");
+        router.push("/fornos");
+      } else {
+        showToast(res.error || "Não foi possível excluir o forno.", "error");
+      }
+    } catch {
+      showToast("Erro ao processar exclusão do forno.", "error");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const handleToggleMaintenance = () => {
     if (furnace.status === "maintenance") {
       updateFurnace(furnace.id, { status: "available" });
       showToast(`Forno ${furnace.name} liberado de manutenção.`, "success");
     } else {
-      if (confirm(`Pausar operação do forno ${furnace.name} e colocá-lo em manutenção?`)) {
+      if (confirm(`Pausar operação do forno ${furnace.name} e colocá-lo em manutenção preventiva?`)) {
         updateFurnace(furnace.id, { status: "maintenance" });
-        showToast(`Forno ${furnace.name} em manutenção.`, "warning");
+        showToast(`Forno ${furnace.name} colocado em manutenção.`, "warning");
       }
     }
   };
@@ -411,8 +337,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
     showToast("Sensor desvinculado.", "info");
   };
 
-  // ── Curva Térmica e Eventos ──
-
+  // Histórico Térmico
   const tempHistory: (TemperatureReading & { ideal?: number })[] = useMemo(() => {
     const pct = furnace.progressPercentage;
     const currTemp = furnace.currentTemperature ?? 150;
@@ -450,6 +375,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
     return sliced;
   }, [furnace.progressPercentage, furnace.currentTemperature, furnace.status]);
 
+  // Linha do Tempo da Operação
   const timelineEvents = useMemo(() => {
     const events: { id: string; title: string; description: string; time: string; status: "completed" | "active" | "pending" }[] = [];
     const started = furnace.operationStartedAt
@@ -460,7 +386,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
       events.push({
         id: "ev-0",
         title: "Forno Disponível",
-        description: "Aguardando carregamento de novo lote de madeira.",
+        description: "Aguardando carregamento de novo lote de madeira no pátio.",
         time: "Pronto",
         status: "completed",
       });
@@ -470,7 +396,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
     events.push({
       id: "ev-1",
       title: "Início do Ciclo e Ignição",
-      description: `Lote ${furnace.currentBatchCode || "LOT-01"} abastecido. Queima iniciada.`,
+      description: `Lote ${furnace.currentBatchCode || "LOT-01"} abastecido. Ignição inicial realizada.`,
       time: started,
       status: "completed",
     });
@@ -479,7 +405,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
       events.push({
         id: "ev-2",
         title: "Fase de Secagem Concluída",
-        description: "Umidade superficial e livre expelida com sucesso.",
+        description: "Evaporação de água livre concluída (fumaça branca límpida).",
         time: "+18h",
         status: "completed",
       });
@@ -488,36 +414,36 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
     if (furnace.progressPercentage >= 65) {
       events.push({
         id: "ev-3",
-        title: "Pico Exotérmico de Pirólise",
-        description: "Temperatura estabilizada acima de 450°C. Fumaça translúcida/azul.",
-        time: "+48h",
+        title: "Reação Exotérmica de Pirólise",
+        description: "Autossustentação térmica atingida (450°C a 500°C).",
+        time: "+42h",
         status: "completed",
       });
     }
 
-    if (furnace.progressPercentage >= 85) {
+    if (furnace.progressPercentage >= 90) {
       events.push({
         id: "ev-4",
-        title: "Vedações Seladas (Resfriamento)",
-        description: "Tatu e entradas de ar vedadas com barro para extinção do fogo.",
-        time: "+72h",
-        status: furnace.progressPercentage >= 100 ? "completed" : "active",
+        title: "Resfriamento e Vedação Estanque",
+        description: "Dampers fechados com barro vedado para evitar reignição.",
+        time: "+68h",
+        status: "completed",
       });
     }
 
-    if (furnace.progressPercentage >= 100) {
+    if (furnace.status === "finished") {
       events.push({
         id: "ev-5",
-        title: "Batelada Pronta para Descarga",
-        description: "Temperatura interna normalizada. Carvão pronto para expedição.",
-        time: "Concluído",
+        title: "Batelada Concluída",
+        description: "Câmara fria (< 40°C), pronta para descarga e pesagem.",
+        time: "Finalizado",
         status: "completed",
       });
     } else {
       events.push({
-        id: "ev-next",
+        id: "ev-current",
         title: `Etapa Atual: ${furnace.currentStage || "Em Operação"}`,
-        description: `Progresso atual em ${furnace.progressPercentage}% com meta de ${furnace.targetTemperature || 450}°C.`,
+        description: `Progresso térmico em ${furnace.progressPercentage}% com meta de ${furnace.targetTemperature || 450}°C.`,
         time: "Em curso",
         status: "active",
       });
@@ -526,92 +452,51 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
     return events;
   }, [furnace]);
 
-  const isOperating = ["producing", "drying", "carbonization", "cooling", "loading"].includes(furnace.status);
-
   return (
-    <div className="flex flex-col gap-8 pb-12">
-      {/* Back nav */}
-      <div className="flex items-center justify-between">
-        <Link
-          href="/fornos"
-          className="inline-flex items-center gap-1.5 text-sm text-texto-secundario hover:text-texto transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Voltar para Fornos
-        </Link>
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => setIsMaintenanceModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-texto transition-all cursor-pointer"
+    <div className="flex flex-col gap-6 pb-12">
+      {/* ── BREADCRUMB & VOLTAR ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-madeira/40 pb-3">
+        <div className="flex items-center gap-2 text-xs text-texto-secundario">
+          <Link
+            href="/fornos"
+            className="flex items-center gap-1.5 hover:text-texto transition-colors font-semibold"
           >
-            <Wrench className="w-3.5 h-3.5 text-ambar" />
-            Apontar Manutenção
-          </button>
-          <button
-            onClick={() => setIsTempModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-texto transition-all cursor-pointer"
-          >
-            <Settings2 className="w-3.5 h-3.5 text-ambar" />
-            Ajustar Setpoint
-          </button>
-          <button
-            onClick={() => setIsProgressModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-texto transition-all cursor-pointer"
-          >
-            <Sliders className="w-3.5 h-3.5 text-brasa" />
-            Ajuste de Progresso ({furnace.progressPercentage}%)
-          </button>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Fornos
+          </Link>
+          <span>/</span>
+          <span className="text-texto font-bold">{furnace.code}</span>
         </div>
+
+        {/* Link para Monitoramento CORE */}
+        <Link
+          href="/monitoramento"
+          className="inline-flex items-center gap-1.5 text-xs text-brasa hover:text-brasa/80 font-bold transition-colors"
+          title="Supervisão completa de telemetria no Monitoramento CORE"
+        >
+          <Activity className="w-3.5 h-3.5" />
+          Supervisionar no Monitoramento CORE
+          <ExternalLink className="w-3 h-3" />
+        </Link>
       </div>
 
-      {/* Alerta Crítico de Fuga Térmica */}
-      {(furnace.currentTemperature ?? 0) >= 550 && (
-        <div className="p-4 rounded-2xl bg-red-600/15 border border-red-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-red-600 flex items-center justify-center text-white shrink-0">
-              <ShieldAlert className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-red-400">
-                ALERTA CRÍTICO: Risco Iminente de Fuga Térmica ({furnace.currentTemperature}°C)
-              </h3>
-              <p className="text-xs text-texto-secundario">
-                A temperatura ultrapassou 550°C. Há risco de autocombustão do carvão ou explosão por gases de pirólise.
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => {
-              updateFurnace(furnace.id, {
-                status: "cooling",
-                currentStage: "Abafamento de Emergência / Contenção Térmica",
-                targetTemperature: 50,
-              });
-              showToast("Protocolo de abafamento acionado com sucesso!", "warning");
-            }}
-            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer whitespace-nowrap self-start sm:self-auto"
-          >
-            Executar Abafamento Imediato
-          </button>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+      {/* ── HEADER PRINCIPAL DO FORNO (LIMPO & ELEGANTE) ── */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-superficie rounded-2xl border border-madeira/60 p-5 lg:p-6 shadow-sm">
         <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-superficie-elevada border border-madeira/50">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-superficie-elevada border border-madeira/50">
             <Flame className="w-7 h-7 text-brasa" />
           </div>
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl lg:text-3xl font-bold text-texto tracking-tight">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-2xl font-bold text-texto tracking-tight">
                 {furnace.name}
               </h1>
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border",
                   statusStyle.bg,
-                  statusStyle.text
+                  statusStyle.text,
+                  "border-current/20"
                 )}
               >
                 <span
@@ -623,438 +508,565 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
                 />
                 {FURNACE_STATUS_LABELS[furnace.status]}
               </span>
+
+              {furnace.sensorOnline ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-verde-ambiental/10 border border-verde-ambiental/20 text-verde-ambiental text-[11px] font-semibold">
+                  <Wifi className="w-3 h-3" /> Telemetria Online
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-superficie-elevada border border-madeira/40 text-texto-secundario text-[11px] font-semibold">
+                  <WifiOff className="w-3 h-3" /> Sem Sensor Online
+                </span>
+              )}
             </div>
-            <p className="text-sm text-texto-secundario mt-0.5">
-              {furnace.code} • {furnace.location} • Modelo {furnace.model || "Alvenaria"}
+
+            <p className="text-xs text-texto-secundario mt-1">
+              Código: <strong className="text-texto">{furnace.code}</strong> • Localização:{" "}
+              <strong className="text-texto">{furnace.location || "Unidade Matriz"}</strong> • Modelo:{" "}
+              <strong className="text-texto">{furnace.model}</strong> ({furnace.type})
             </p>
           </div>
         </div>
 
-        {/* Sensor status badge */}
-        <div
+        {/* Ações Rápidas Contextuais */}
+        <div className="flex items-center gap-2 flex-wrap pt-2 lg:pt-0 border-t lg:border-t-0 border-madeira/30">
+          {furnace.status === "available" && (
+            <button
+              onClick={() => setIsStartModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-verde-ambiental text-white font-bold text-xs shadow-md hover:bg-verde-ambiental/90 transition-all cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              Iniciar Carbonização
+            </button>
+          )}
+
+          {isOperating && (
+            <>
+              <button
+                onClick={handleAdvanceStage}
+                className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs shadow-md hover:bg-brasa/90 transition-all cursor-pointer"
+              >
+                <FastForward className="w-3.5 h-3.5" />
+                Avançar Etapa ({furnace.progressPercentage}%)
+              </button>
+              <button
+                onClick={handleFinishBatch}
+                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-verde-ambiental transition-all cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Finalizar Ciclo
+              </button>
+            </>
+          )}
+
+          {furnace.status === "finished" && (
+            <button
+              onClick={handleUnloadAndRelease}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-verde-ambiental text-white font-bold text-xs shadow-md hover:bg-verde-ambiental/90 transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              Descarregar e Liberar Forno
+            </button>
+          )}
+
+          <button
+            onClick={handleToggleMaintenance}
+            className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-semibold text-amber-400 transition-all cursor-pointer"
+            title="Pausar forno para manutenção preventiva"
+          >
+            <StopCircle className="w-3.5 h-3.5" />
+            {furnace.status === "maintenance" ? "Liberar Forno" : "Manutenção"}
+          </button>
+
+          {canDelete && (
+            <button
+              onClick={handleDeleteFurnace}
+              disabled={isDeleting}
+              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 text-xs font-semibold text-red-400 transition-all cursor-pointer disabled:opacity-50"
+              title="Excluir forno permanentemente (Privilégio Administrativo)"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {isDeleting ? "Excluindo..." : "Excluir Forno"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ── 4 CARDS PRINCIPAIS: RESUMO DO FORNO E LOTE ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Temperatura */}
+        <div className="flex flex-col p-4 rounded-2xl bg-superficie border border-madeira/50">
+          <span className="text-[10px] uppercase font-bold text-texto-secundario tracking-wider flex items-center justify-between">
+            Temperatura Atual
+            <Thermometer className="w-3.5 h-3.5 text-brasa" />
+          </span>
+          <div className="flex items-baseline gap-1 mt-2">
+            <span className="text-2xl font-black text-texto">
+              {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "—"}
+            </span>
+            {furnace.targetTemperature && (
+              <span className="text-xs text-texto-secundario">/ Alvo {furnace.targetTemperature}°C</span>
+            )}
+          </div>
+          <span className="text-[11px] text-texto-secundario mt-1">
+            {furnace.status === "cooling" ? "Em resfriamento controlado" : "Faixa operacional nominal"}
+          </span>
+        </div>
+
+        {/* Card 2: Lote Vinculado */}
+        <div className="flex flex-col p-4 rounded-2xl bg-superficie border border-madeira/50">
+          <span className="text-[10px] uppercase font-bold text-texto-secundario tracking-wider flex items-center justify-between">
+            Lote em Processamento
+            <Boxes className="w-3.5 h-3.5 text-amber-400" />
+          </span>
+          <div className="mt-2 truncate">
+            <strong className="text-xl font-black text-texto truncate block">
+              {furnace.currentBatchCode || "Nenhum Lote"}
+            </strong>
+          </div>
+          <span className="text-[11px] text-texto-secundario mt-1 truncate">
+            {lot ? `${lot.woodType} • ${lot.volumeM3}m³` : "Forno livre para abastecimento"}
+          </span>
+        </div>
+
+        {/* Card 3: Progresso do Ciclo */}
+        <div className="flex flex-col p-4 rounded-2xl bg-superficie border border-madeira/50">
+          <span className="text-[10px] uppercase font-bold text-texto-secundario tracking-wider flex items-center justify-between">
+            Progresso do Ciclo
+            <Clock className="w-3.5 h-3.5 text-verde-ambiental" />
+          </span>
+          <div className="flex items-baseline gap-1 mt-2">
+            <span className="text-2xl font-black text-texto">{furnace.progressPercentage}%</span>
+            <span className="text-xs text-texto-secundario">concluído</span>
+          </div>
+          <div className="mt-1.5">
+            <ProgressBar value={furnace.progressPercentage} />
+          </div>
+        </div>
+
+        {/* Card 4: Capacidade do Ativo */}
+        <div className="flex flex-col p-4 rounded-2xl bg-superficie border border-madeira/50">
+          <span className="text-[10px] uppercase font-bold text-texto-secundario tracking-wider flex items-center justify-between">
+            Capacidade Nominal
+            <Scale className="w-3.5 h-3.5 text-sky-400" />
+          </span>
+          <div className="flex items-baseline gap-1 mt-2">
+            <span className="text-2xl font-black text-texto">
+              {(furnace.capacityKg / 1000).toFixed(1)}
+            </span>
+            <span className="text-xs text-texto-secundario">toneladas / carga</span>
+          </div>
+          <span className="text-[11px] text-texto-secundario mt-1">
+            {furnace.totalBatches || 0} bateladas realizadas no total
+          </span>
+        </div>
+      </div>
+
+      {/* ── NAVEGAÇÃO POR ABAS (TABS) ── */}
+      <div className="flex items-center gap-2 border-b border-madeira/40 pb-2">
+        <button
+          onClick={() => setActiveTab("overview")}
           className={cn(
-            "flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold self-start",
-            furnace.sensorOnline
-              ? "bg-verde-ambiental/10 border-verde-ambiental/20 text-verde-ambiental"
-              : "bg-red-500/10 border-red-500/20 text-red-400"
+            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer",
+            activeTab === "overview"
+              ? "bg-superficie-elevada border border-madeira text-brasa shadow-sm"
+              : "text-texto-secundario hover:text-texto hover:bg-superficie"
           )}
         >
-          {furnace.sensorOnline ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-          {furnace.sensorOnline ? "Telemetria Online" : "Sem Sensor Conectado"}
-        </div>
+          <Info className="w-3.5 h-3.5" />
+          Visão Geral & Lote
+        </button>
+
+        <button
+          onClick={() => setActiveTab("telemetry")}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer",
+            activeTab === "telemetry"
+              ? "bg-superficie-elevada border border-madeira text-brasa shadow-sm"
+              : "text-texto-secundario hover:text-texto hover:bg-superficie"
+          )}
+        >
+          <Activity className="w-3.5 h-3.5" />
+          Curva Térmica & Sensores
+        </button>
+
+        <button
+          onClick={() => setActiveTab("maintenance")}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer",
+            activeTab === "maintenance"
+              ? "bg-superficie-elevada border border-madeira text-brasa shadow-sm"
+              : "text-texto-secundario hover:text-texto hover:bg-superficie"
+          )}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          Segurança & Manutenção (NR-12)
+        </button>
       </div>
 
-      {/* ── PAINEL DE CONTROLE DE OPERAÇÃO (CENTRAL DE COMANDO) ── */}
-      <div className="bg-superficie rounded-3xl border border-madeira/70 p-6 lg:p-7 shadow-xl flex flex-col gap-6 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-madeira/40 pb-4">
-          <div>
-            <h2 className="text-lg font-bold text-texto flex items-center gap-2">
-              <Activity className="w-5 h-5 text-brasa" />
-              Central de Comando Operacional
-            </h2>
-            <p className="text-xs text-texto-secundario mt-0.5">
-              Gerencie a curva de queima, transição de etapas e monitoramento do ciclo.
-            </p>
-          </div>
+      {/* ── CONTEÚDO DAS ABAS ── */}
+      {activeTab === "overview" && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="space-y-6"
+        >
+          {/* Grid de 2 colunas: Ficha do Forno vs Ficha do Lote */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Coluna 1: Especificações do Forno */}
+            <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-madeira/30 pb-3">
+                <h3 className="text-sm font-bold text-texto flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-brasa" />
+                  Ficha Técnica do Ativo
+                </h3>
+                <span className="text-[11px] text-texto-secundario">ID: {furnace.id}</span>
+              </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            {furnace.status === "available" && (
-              <button
-                onClick={() => setIsStartModalOpen(true)}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-verde-ambiental text-white font-bold text-xs shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all cursor-pointer"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                Iniciar Batelada
-              </button>
-            )}
-
-            {isOperating && (
-              <>
-                <button
-                  onClick={handleAdvanceStage}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo font-bold text-xs shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all cursor-pointer"
-                >
-                  <FastForward className="w-4 h-4" />
-                  Avançar Etapa ({furnace.progressPercentage}%)
-                </button>
-
-                <button
-                  onClick={handleFinishBatch}
-                  className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-verde-ambiental/15 border border-verde-ambiental/30 text-verde-ambiental font-bold text-xs hover:bg-verde-ambiental/25 transition-all cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  Finalizar Ciclo
-                </button>
-
-                <button
-                  onClick={handleToggleMaintenance}
-                  className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-superficie-elevada border border-madeira/50 text-texto-secundario hover:text-ambar font-semibold text-xs transition-all cursor-pointer"
-                  title="Pausar forno para manutenção"
-                >
-                  <StopCircle className="w-4 h-4" />
-                  Pausar
-                </button>
-              </>
-            )}
-
-            {furnace.status === "finished" && (
-              <button
-                onClick={handleUnloadAndRelease}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-verde-ambiental text-white font-bold text-xs shadow-lg hover:bg-verde-ambiental/90 transition-all cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                Descarregar Carvão e Liberar Forno
-              </button>
-            )}
-
-            {furnace.status === "maintenance" && (
-              <button
-                onClick={handleToggleMaintenance}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-500 text-white font-bold text-xs shadow-lg hover:bg-blue-600 transition-all cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Liberar de Manutenção
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* ── Stepper das 4 Fases Industriais ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {CARBONIZATION_STAGES.map((st) => {
-            const isCurrent =
-              (st.key === "loading" && furnace.progressPercentage <= 20 && isOperating) ||
-              (st.key === "drying" && furnace.progressPercentage > 20 && furnace.progressPercentage <= 45) ||
-              (st.key === "carbonization" && furnace.progressPercentage > 45 && furnace.progressPercentage <= 80) ||
-              (st.key === "cooling" && furnace.progressPercentage > 80 && furnace.progressPercentage < 100) ||
-              (st.key === "finished" && furnace.progressPercentage === 100);
-
-            const isPassed = furnace.progressPercentage >= st.progress;
-
-            return (
-              <div
-                key={st.key}
-                className={cn(
-                  "p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-2",
-                  isCurrent
-                    ? "bg-superficie-elevada border-brasa shadow-md shadow-brasa/10"
-                    : isPassed
-                    ? "bg-superficie border-verde-ambiental/40 opacity-80"
-                    : "bg-superficie/50 border-madeira/40 opacity-50"
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-texto-secundario">
-                    Etapa {st.index}
-                  </span>
-                  {isPassed && !isCurrent ? (
-                    <span className="text-[10px] font-bold text-verde-ambiental bg-verde-ambiental/10 px-1.5 py-0.5 rounded">
-                      ✓ Feito
-                    </span>
-                  ) : isCurrent ? (
-                    <span className="text-[10px] font-bold text-brasa bg-brasa/15 px-1.5 py-0.5 rounded animate-pulse">
-                      Em Curso
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-texto-secundario">~{st.progress}%</span>
-                  )}
-                </div>
-
+              <div className="grid grid-cols-2 gap-4 text-xs">
                 <div>
-                  <h4 className="text-xs font-bold text-texto line-clamp-1">{st.name}</h4>
-                  <p className="text-[10px] text-texto-secundario mt-0.5 line-clamp-2">{st.desc}</p>
+                  <span className="text-texto-secundario block font-medium">Nome / Identificação</span>
+                  <strong className="text-texto text-sm">{furnace.name}</strong>
                 </div>
-
-                <div className="flex items-center justify-between pt-2 border-t border-madeira/30 text-[11px]">
-                  <span className="text-texto-secundario">Meta:</span>
-                  <span className="font-bold text-texto">{st.temp}°C</span>
+                <div>
+                  <span className="text-texto-secundario block font-medium">Código Operacional</span>
+                  <strong className="text-texto text-sm">{furnace.code}</strong>
+                </div>
+                <div>
+                  <span className="text-texto-secundario block font-medium">Capacidade Nominal</span>
+                  <strong className="text-texto">{(furnace.capacityKg / 1000).toFixed(1)} toneladas</strong>
+                </div>
+                <div>
+                  <span className="text-texto-secundario block font-medium">Modelo Construtivo</span>
+                  <strong className="text-texto">{furnace.model}</strong>
+                </div>
+                <div>
+                  <span className="text-texto-secundario block font-medium">Estrutura / Material</span>
+                  <strong className="text-texto">{furnace.type}</strong>
+                </div>
+                <div>
+                  <span className="text-texto-secundario block font-medium">Unidade Fabril</span>
+                  <strong className="text-texto">{furnace.location || "Unidade Matriz"}</strong>
+                </div>
+                <div>
+                  <span className="text-texto-secundario block font-medium">Bateladas Totais</span>
+                  <strong className="text-texto">{furnace.totalBatches || 0} ciclos concluídos</strong>
+                </div>
+                <div>
+                  <span className="text-texto-secundario block font-medium">Operador Ativo</span>
+                  <strong className="text-texto">{furnace.operatorName || "Equipe de Turno"}</strong>
                 </div>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Barra de Progresso Real */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-texto">
-              Progresso Geral da Batelada:{" "}
-              <strong className="text-brasa">{furnace.progressPercentage}%</strong> (
-              {furnace.currentStage || "Aguardando Início"})
-            </span>
-            <span className="text-xs text-texto-secundario">
-              Temperatura: {furnace.currentTemperature ?? 28}°C / Meta {furnace.targetTemperature ?? 450}°C
-            </span>
-          </div>
-          <ProgressBar value={furnace.progressPercentage} />
-        </div>
-      </div>
-
-      {/* Key metrics row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[
-          {
-            label: "Temperatura Interna",
-            value: furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "—",
-            sub: furnace.targetTemperature ? `Setpoint: ${furnace.targetTemperature}°C` : undefined,
-            icon: <Thermometer className="w-4 h-4 text-brasa" />,
-          },
-          {
-            label: "Progresso do Ciclo",
-            value: `${furnace.progressPercentage}%`,
-            sub: furnace.currentStage ?? "Livre",
-            icon: <Clock className="w-4 h-4 text-ambar" />,
-          },
-          {
-            label: "Operador Responsável",
-            value: furnace.operatorName ?? "Não atribuído",
-            icon: <User className="w-4 h-4 text-texto-secundario" />,
-          },
-          {
-            label: "Lote de Madeira",
-            value: furnace.currentBatchCode ?? "Nenhum lote ativo",
-            icon: <Box className="w-4 h-4 text-texto-secundario" />,
-          },
-        ].map((metric, i) => (
-          <motion.div
-            key={metric.label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: i * 0.05 }}
-            className="flex flex-col gap-2 bg-superficie rounded-2xl border border-madeira/50 p-5 shadow-sm"
-          >
-            <div className="flex items-center gap-2">
-              {metric.icon}
-              <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-semibold">
-                {metric.label}
-              </span>
             </div>
-            <span className="text-xl font-bold text-texto">{metric.value}</span>
-            {metric.sub && <span className="text-xs text-texto-secundario">{metric.sub}</span>}
-          </motion.div>
-        ))}
-      </div>
 
-      {/* Charts and Timeline row */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Temperature chart */}
-        <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-                Curva Térmica da Batelada
-              </h3>
-              <p className="text-xs text-texto-secundario mt-0.5">
-                Evolução real dos termopares acoplados vs meta térmica ({furnace.targetTemperature || 450}°C).
-              </p>
-            </div>
-            <span className="text-sm font-bold text-brasa">
-              {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "28°C"}
-            </span>
-          </div>
-          <TemperatureChart data={tempHistory} targetTemperature={furnace.targetTemperature || 450} />
-        </div>
+            {/* Coluna 2: Informações do Lote de Madeira */}
+            <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-madeira/30 pb-3">
+                <h3 className="text-sm font-bold text-texto flex items-center gap-2">
+                  <Boxes className="w-4 h-4 text-amber-400" />
+                  Lote de Madeira Associado
+                </h3>
+                {lot ? (
+                  <span className="text-[11px] bg-amber-400/10 text-amber-400 font-bold px-2 py-0.5 rounded">
+                    {lot.code}
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-texto-secundario">Sem Lote Ativo</span>
+                )}
+              </div>
 
-        {/* Events timeline */}
-        <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6 shadow-sm flex flex-col justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-4">
-            Linha do Tempo de Eventos
-          </h3>
-          <Timeline events={timelineEvents} />
-        </div>
-      </div>
-
-      {/* Info section */}
-      <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6 shadow-sm">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-4">
-          Ficha Técnica do Forno
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-4 gap-x-8">
-          {[
-            { label: "Código de Identificação", value: furnace.code },
-            { label: "Modelo Construtivo", value: furnace.model || "Alvenaria Tradicional" },
-            { label: "Tipo Estrutural", value: furnace.type || "Alvenaria" },
-            { label: "Unidade Fabril", value: furnace.unitName },
-            { label: "Setor / Bateria", value: furnace.location },
-            { label: "Capacidade Volumétrica", value: `${(furnace.capacityKg / 1000).toLocaleString("pt-BR")} t` },
-            { label: "Total de Bateladas Produzidas", value: (furnace.totalBatches || 0).toString() },
-            { label: "Data de Cadastro", value: new Date(furnace.createdAt).toLocaleDateString("pt-BR") },
-            {
-              label: "Início do Ciclo Atual",
-              value: furnace.operationStartedAt ? new Date(furnace.operationStartedAt).toLocaleString("pt-BR") : "—",
-            },
-          ].map((item) => (
-            <div key={item.label} className="flex flex-col gap-0.5">
-              <span className="text-[11px] text-texto-secundario font-medium">{item.label}</span>
-              <span className="text-sm font-semibold text-texto">{item.value}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── CONTROLES DE DAMPERS E CHECKLIST DE SEGURANÇA OPERACIONAL ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <FurnaceValveControls
-          furnaceId={furnace.id}
-          furnaceName={furnace.name}
-          currentTemp={furnace.currentTemperature ?? 28}
-          onSmotherTriggered={() => {
-            updateFurnace(furnace.id, {
-              status: "cooling",
-              currentStage: "Abafamento de Emergência / Contenção Térmica",
-              targetTemperature: 50,
-            });
-          }}
-        />
-        <FurnaceSafetyChecklist
-          furnaceId={furnace.id}
-          furnaceName={furnace.name}
-        />
-      </div>
-
-      {/* Sensors section */}
-      <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 lg:p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
-              Sensores IoT / Termopares Vinculados
-            </h3>
-            <p className="text-xs text-texto-secundario mt-0.5">
-              Instrumentação de monitoramento de temperatura e pressão na câmara de carbonização.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <select
-              value={selectedSensorId}
-              onChange={(e) => setSelectedSensorId(e.target.value)}
-              className="bg-superficie-elevada border border-madeira/50 rounded-lg px-3 py-1.5 text-xs text-texto focus:border-brasa focus:outline-none"
-            >
-              <option value="">— Selecionar Sensor Disponível —</option>
-              {availableSensors.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code}) - {s.type}
-                </option>
-              ))}
-            </select>
-            <button
-              onClick={handleLinkSensor}
-              disabled={!selectedSensorId}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brasa text-carvao-profundo text-xs font-bold hover:bg-brasa/90 disabled:opacity-50 transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> Vincular
-            </button>
-          </div>
-        </div>
-
-        {linkedSensors.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {linkedSensors.map((sensor) => (
-              <div
-                key={sensor.id}
-                className="flex items-center justify-between p-4 rounded-xl border border-madeira/30 bg-superficie-elevada shadow-sm"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-superficie border border-madeira/50 text-brasa">
-                    <Cpu className="w-4 h-4" />
+              {lot ? (
+                <div className="grid grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <span className="text-texto-secundario block font-medium">Tipo de Madeira</span>
+                    <strong className="text-texto text-sm">{lot.woodType}</strong>
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-texto">{sensor.name}</p>
-                    <p className="text-xs text-texto-secundario">
-                      {sensor.type} • Código: {sensor.code} • Leitura:{" "}
-                      {sensor.lastReading !== undefined ? `${sensor.lastReading}°C` : "Normal"}
-                    </p>
+                    <span className="text-texto-secundario block font-medium">Origem / Talhão</span>
+                    <strong className="text-texto text-sm">{lot.woodOrigin || "Talhão Matriz"}</strong>
+                  </div>
+                  <div>
+                    <span className="text-texto-secundario block font-medium">Volume de Madeira</span>
+                    <strong className="text-texto">{lot.volumeM3} m³</strong>
+                  </div>
+                  <div>
+                    <span className="text-texto-secundario block font-medium">Peso Inicial</span>
+                    <strong className="text-texto">{(lot.initialWeightKg / 1000).toFixed(1)} toneladas</strong>
+                  </div>
+                  <div>
+                    <span className="text-texto-secundario block font-medium">Umidade na Carga</span>
+                    <strong className="text-sky-400">{lot.moisture}%</strong>
+                  </div>
+                  <div>
+                    <span className="text-texto-secundario block font-medium">Fornecedor / Fazenda</span>
+                    <strong className="text-texto">{lot.supplier || "Colheita Própria"}</strong>
+                  </div>
+                  <div>
+                    <span className="text-texto-secundario block font-medium">Data de Entrada</span>
+                    <strong className="text-texto">{lot.entryDate || "Registrada"}</strong>
+                  </div>
+                  <div>
+                    <span className="text-texto-secundario block font-medium">Rendimento Estimado</span>
+                    <strong className="text-verde-ambiental font-bold">~33.5% gravimétrico</strong>
                   </div>
                 </div>
-                <button
-                  onClick={() => handleUnlinkSensor(sensor.id)}
-                  className="p-2 rounded-lg hover:bg-red-500/10 text-texto-secundario hover:text-red-400 transition-colors cursor-pointer"
-                  title="Desvincular sensor"
+              ) : (
+                <div className="py-8 text-center flex flex-col items-center gap-2">
+                  <Boxes className="w-8 h-8 text-texto-secundario/40" />
+                  <p className="text-xs text-texto-secundario">
+                    Nenhum lote de madeira abastecido no momento.
+                  </p>
+                  <button
+                    onClick={() => setIsStartModalOpen(true)}
+                    className="mt-2 text-xs font-bold text-brasa hover:underline cursor-pointer"
+                  >
+                    + Abastecer com Lote Disponível
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Linha do Tempo do Ciclo */}
+          <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-madeira/30 pb-3">
+              <h3 className="text-sm font-bold text-texto flex items-center gap-2">
+                <Clock className="w-4 h-4 text-texto-secundario" />
+                Linha do Tempo da Operação Térmica
+              </h3>
+              <span className="text-xs text-texto-secundario">
+                Início:{" "}
+                <strong className="text-texto">
+                  {furnace.operationStartedAt
+                    ? new Date(furnace.operationStartedAt).toLocaleDateString("pt-BR")
+                    : "—"}
+                </strong>
+              </span>
+            </div>
+
+            <Timeline events={timelineEvents} />
+          </div>
+        </motion.div>
+      )}
+
+      {activeTab === "telemetry" && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="space-y-6"
+        >
+          {/* Gráfico Térmico */}
+          <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-madeira/30 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-texto flex items-center gap-2">
+                  <Thermometer className="w-4 h-4 text-brasa" />
+                  Curva Térmica da Queima (Histórico vs. Setpoint)
+                </h3>
+                <p className="text-xs text-texto-secundario mt-0.5">
+                  Supervisão contínua da rampa de aquecimento, platô de pirólise e resfriamento.
+                </p>
+              </div>
+              <button
+                onClick={() => setIsTempModalOpen(true)}
+                className="text-xs px-3 py-1.5 rounded-lg bg-superficie-elevada border border-madeira/50 text-texto font-semibold hover:text-brasa transition-colors cursor-pointer"
+              >
+                Ajustar Setpoint
+              </button>
+            </div>
+
+            <TemperatureChart
+              data={tempHistory}
+              targetTemperature={furnace.targetTemperature ?? 450}
+            />
+          </div>
+
+          {/* Sensores Vinculados */}
+          <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-madeira/30 pb-3">
+              <h3 className="text-sm font-bold text-texto flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-sky-400" />
+                Instrumentação IoT & Termopares Vinculados
+              </h3>
+              <span className="text-xs text-texto-secundario">
+                {linkedSensors.length} sensores associados
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {linkedSensors.map((sensor) => (
+                <div
+                  key={sensor.id}
+                  className="p-3.5 rounded-xl bg-superficie-elevada border border-madeira/40 flex items-center justify-between text-xs"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <div className="flex items-center gap-2.5">
+                    <Cpu className="w-4 h-4 text-texto-secundario" />
+                    <div>
+                      <strong className="text-texto block">{sensor.name}</strong>
+                      <span className="text-texto-secundario text-[11px]">
+                        {sensor.code} • {sensor.type}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-bold text-texto">
+                      {sensor.lastReading !== null ? `${sensor.lastReading}°C` : "—"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleUnlinkSensor(sensor.id)}
+                      className="p-1 rounded text-red-400 hover:bg-red-500/10 transition-colors"
+                      title="Desvincular sensor"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {linkedSensors.length === 0 && (
+                <p className="text-xs text-texto-secundario col-span-2 py-4 text-center">
+                  Nenhum sensor de temperatura vinculado diretamente a este forno.
+                </p>
+              )}
+            </div>
+
+            {/* Vincular novo sensor */}
+            {availableSensors.length > 0 && (
+              <div className="flex items-center gap-3 pt-3 border-t border-madeira/30">
+                <div className="flex-1">
+                  <ModernSelect
+                    label=""
+                    value={selectedSensorId}
+                    onChange={(val) => setSelectedSensorId(val)}
+                    placeholder="Selecione um sensor disponível para vincular..."
+                    options={availableSensors.map((s) => ({
+                      value: s.id,
+                      label: `${s.name} (${s.code})`,
+                      sublabel: `${s.type} • Leitura: ${s.lastReading ?? "—"}°C`,
+                    }))}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={!selectedSensorId}
+                  onClick={handleLinkSensor}
+                  className="px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold hover:bg-brasa/90 disabled:opacity-40 transition-all cursor-pointer"
+                >
+                  Vincular
                 </button>
               </div>
-            ))}
+            )}
           </div>
-        ) : (
-          <div className="py-6 text-center text-xs text-texto-secundario bg-superficie-elevada/40 rounded-xl border border-madeira/30">
-            Nenhum sensor vinculado diretamente. O forno utiliza a média da bateria.
+        </motion.div>
+      )}
+
+      {activeTab === "maintenance" && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="space-y-6"
+        >
+          {/* Válvulas e Dampers */}
+          <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 space-y-4">
+            <h3 className="text-sm font-bold text-texto flex items-center gap-2 border-b border-madeira/30 pb-3">
+              <Sliders className="w-4 h-4 text-amber-400" />
+              Controle de Admissão de Ar & Dampers de Exaustão
+            </h3>
+            <FurnaceValveControls
+              furnaceId={furnace.id}
+              furnaceName={furnace.name}
+              currentTemp={furnace.currentTemperature ?? 150}
+              onSmotherTriggered={() =>
+                updateFurnace(furnace.id, {
+                  status: "cooling",
+                  currentStage: "Abafamento de Emergência",
+                  targetTemperature: 50,
+                })
+              }
+            />
           </div>
-        )}
-      </div>
+
+          {/* Checklist NR-12/13 */}
+          <div className="bg-superficie rounded-2xl border border-madeira/50 p-5 space-y-4">
+            <h3 className="text-sm font-bold text-texto flex items-center gap-2 border-b border-madeira/30 pb-3">
+              <ShieldCheck className="w-4 h-4 text-verde-ambiental" />
+              Conformidade de Segurança NR-12 e NR-13
+            </h3>
+            <FurnaceSafetyChecklist
+              furnaceId={furnace.id}
+              furnaceName={furnace.name}
+            />
+          </div>
+
+          {/* Ações de Manutenção Preventiva */}
+          <div className="flex justify-end pt-2">
+            <button
+              onClick={() => setIsMaintenanceModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-superficie border border-madeira/50 hover:bg-superficie-elevada text-xs font-bold text-texto transition-all cursor-pointer"
+            >
+              <Wrench className="w-4 h-4 text-ambar" />
+              Registrar Ordem de Manutenção
+            </button>
+          </div>
+        </motion.div>
+      )}
 
       {/* ── MODAL INICIAR BATELADA ── */}
       <AnimatePresence>
         {isStartModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-4"
+              className="relative w-full max-w-lg bg-superficie rounded-3xl border border-madeira/60 p-6 sm:p-7 shadow-2xl flex flex-col gap-5"
             >
-              <h3 className="text-lg font-bold text-texto">Iniciar Carbonização no Forno {furnace.name}</h3>
-              <p className="text-xs text-texto-secundario">
-                Selecione a carga de madeira e defina o operador responsável.
-              </p>
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                    Lote de Madeira Disponível *
-                  </label>
-                  <select
-                    value={selectedLotId}
-                    onChange={(e) => setSelectedLotId(e.target.value)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
-                  >
-                    <option value="">— Selecione um lote —</option>
-                    {availableLots.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.code} ({l.woodType}) - {(l.initialWeightKg / 1000).toFixed(1)}t
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                    Operador Responsável
-                  </label>
-                  <input
-                    type="text"
-                    value={operatorInput}
-                    onChange={(e) => setOperatorInput(e.target.value)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                    Meta de Temperatura (°C)
-                  </label>
-                  <input
-                    type="number"
-                    value={targetTempInput}
-                    onChange={(e) => setTargetTempInput(e.target.value)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
-                  />
-                </div>
+              <div>
+                <h3 className="text-lg font-bold text-texto">Iniciar Carbonização</h3>
+                <p className="text-xs text-texto-secundario mt-0.5">
+                  Abasteça o forno <strong>{furnace.name}</strong> com um lote de madeira disponível.
+                </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-madeira/30">
+              <div>
+                <ModernSelect
+                  label="Lote de Madeira Disponível"
+                  value={selectedLotId}
+                  onChange={(val) => setSelectedLotId(val)}
+                  placeholder="Selecione um lote no pátio..."
+                  options={availableLots.map((l) => ({
+                    value: l.id,
+                    label: `${l.code} — ${l.woodType}`,
+                    sublabel: `${l.volumeM3}m³ • ${(l.initialWeightKg / 1000).toFixed(1)}t • Umidade: ${l.moisture}%`,
+                  }))}
+                  searchable={availableLots.length > 3}
+                />
+                {availableLots.length === 0 && (
+                  <p className="text-xs text-red-400 mt-2">
+                    Não há lotes disponíveis no pátio. Cadastre um novo lote primeiro.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex gap-3 justify-end pt-3 border-t border-madeira/30">
                 <button
                   type="button"
                   onClick={() => setIsStartModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-texto-secundario hover:text-texto bg-superficie-elevada cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-superficie border border-madeira/50 text-xs font-semibold text-texto-secundario hover:text-texto cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
+                  disabled={!selectedLotId}
                   onClick={handleStartBatch}
-                  className="px-4 py-2 rounded-xl text-sm font-bold bg-verde-ambiental text-white hover:bg-verde-ambiental/90 shadow-md cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-verde-ambiental text-white text-xs font-bold shadow-md hover:bg-verde-ambiental/90 disabled:opacity-50 transition-all cursor-pointer"
                 >
-                  Iniciar Batelada
+                  Iniciar Queima
                 </button>
               </div>
             </motion.div>
@@ -1062,125 +1074,60 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
         )}
       </AnimatePresence>
 
-      {/* ── MODAL AJUSTAR SETPOINT TÉRMICO ── */}
+      {/* ── MODAL AJUSTAR SETPOINT ── */}
       <AnimatePresence>
         {isTempModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-4"
+              className="relative w-full max-w-md bg-superficie rounded-3xl border border-madeira/60 p-6 shadow-2xl flex flex-col gap-4"
             >
-              <h3 className="text-lg font-bold text-texto">Ajuste de Temperatura e Setpoint</h3>
-              <p className="text-xs text-texto-secundario">
-                Calibre a leitura do termopar e ajuste a meta térmica do ciclo.
-              </p>
-
-              <form onSubmit={handleSaveTemperature} className="space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                    Temperatura Atual Registrada (°C)
-                  </label>
+              <h3 className="text-base font-bold text-texto">Ajustar Setpoint de Temperatura</h3>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-texto-secundario">Temp. Atual (°C)</label>
                   <input
                     type="number"
                     value={tempInput}
                     onChange={(e) => setTempInput(e.target.value)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
+                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
                   />
                 </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                    Meta de Temperatura Desejada (°C)
-                  </label>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-texto-secundario">Alvo Desejado (°C)</label>
                   <input
                     type="number"
                     value={targetTempInput}
                     onChange={(e) => setTargetTempInput(e.target.value)}
-                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto focus:border-brasa focus:outline-none"
+                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-sm text-texto outline-none focus:border-brasa"
                   />
                 </div>
-
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-madeira/30">
-                  <button
-                    type="button"
-                    onClick={() => setIsTempModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold text-texto-secundario hover:text-texto bg-superficie-elevada cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl text-sm font-bold bg-brasa text-carvao-profundo hover:bg-brasa/90 shadow-md cursor-pointer"
-                  >
-                    Salvar Parâmetros
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ── MODAL AJUSTE FINO DE PROGRESSO ── */}
-      <AnimatePresence>
-        {isProgressModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-superficie border border-madeira/80 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl space-y-4"
-            >
-              <h3 className="text-lg font-bold text-texto">Ajuste de Progresso da Batelada</h3>
-              <p className="text-xs text-texto-secundario">
-                Defina manualmente o estágio de carbonização do forno.
-              </p>
-
-              <div className="space-y-4">
-                <div className="text-center">
-                  <span className="text-3xl font-black text-brasa">{progressSlider}%</span>
-                </div>
-
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value={progressSlider}
-                  onChange={(e) => setProgressSlider(Number(e.target.value))}
-                  className="w-full accent-brasa cursor-pointer"
-                />
-
-                <div className="grid grid-cols-4 gap-2">
-                  {[25, 50, 75, 100].map((val) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setProgressSlider(val)}
-                      className="py-1.5 text-xs font-bold rounded-lg bg-superficie-elevada hover:bg-madeira/30 text-texto transition-colors cursor-pointer"
-                    >
-                      {val}%
-                    </button>
-                  ))}
-                </div>
               </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-madeira/30">
+              <div className="flex gap-3 justify-end pt-2 border-t border-madeira/30">
                 <button
                   type="button"
-                  onClick={() => setIsProgressModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-texto-secundario hover:text-texto bg-superficie-elevada cursor-pointer"
+                  onClick={() => setIsTempModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-superficie border border-madeira/50 text-xs font-semibold text-texto-secundario hover:text-texto cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleSetProgress(progressSlider)}
-                  className="px-4 py-2 rounded-xl text-sm font-bold bg-brasa text-carvao-profundo hover:bg-brasa/90 shadow-md cursor-pointer"
+                  onClick={() => {
+                    const c = Number(tempInput);
+                    const t = Number(targetTempInput);
+                    updateFurnace(furnace.id, {
+                      currentTemperature: isNaN(c) ? furnace.currentTemperature : c,
+                      targetTemperature: isNaN(t) ? furnace.targetTemperature : t,
+                    });
+                    showToast("Parâmetros térmicos atualizados!", "success");
+                    setIsTempModalOpen(false);
+                  }}
+                  className="px-5 py-2 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold shadow-md hover:bg-brasa/90 transition-all cursor-pointer"
                 >
-                  Aplicar Progresso
+                  Salvar
                 </button>
               </div>
             </motion.div>
@@ -1188,14 +1135,15 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
         )}
       </AnimatePresence>
 
-      {/* ── MODAL APONTAMENTO DE MANUTENÇÃO PREVENTIVA ── */}
+      {/* Modal Manutenção */}
       <FurnaceMaintenanceModal
         isOpen={isMaintenanceModalOpen}
         onClose={() => setIsMaintenanceModalOpen(false)}
         furnaceId={furnace.id}
         furnaceName={furnace.name}
         onSuccess={() => {
-          showToast(`Histórico de manutenção atualizado para o forno ${furnace.name}.`, "info");
+          showToast("Ordem de manutenção registrada com sucesso!", "success");
+          setIsMaintenanceModalOpen(false);
         }}
       />
     </div>

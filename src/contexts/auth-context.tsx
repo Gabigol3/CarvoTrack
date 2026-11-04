@@ -10,6 +10,7 @@ import {
   updateUserAction,
   deleteUserAction,
   logoutAction,
+  switchSessionUserAction,
 } from "@/actions/users";
 
 export const INITIAL_SYSTEM_USERS: User[] = [];
@@ -61,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         saveUsersList(dbUsers);
         // Atualiza usuário atual se ele estiver nos usuários do banco
         setUser((prev) => {
-          if (!prev) return dbUsers[0];
+          if (!prev) return null;
           const match = dbUsers.find((u) => u.id === prev.id || u.email.toLowerCase() === prev.email.toLowerCase());
           return match || prev;
         });
@@ -87,13 +88,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const parsedUser = JSON.parse(storedAuth) as User;
         setUser(parsedUser);
         setIsAuthenticated(true);
+        // Garante cookie HttpOnly sincronizado no servidor
+        if (parsedUser.id) {
+          switchSessionUserAction(parsedUser.id).catch(() => {});
+        }
       } else {
-        setUser(INITIAL_SYSTEM_USERS[0]);
-        setIsAuthenticated(true);
+        setUser(null);
+        setIsAuthenticated(false);
       }
     } catch {
-      setUser(INITIAL_SYSTEM_USERS[0]);
-      setIsAuthenticated(true);
+      setUser(null);
+      setIsAuthenticated(false);
     } finally {
       setIsLoading(false);
       // Sincroniza em background com o PostgreSQL Neon
@@ -102,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUsersFromDb]);
 
   const switchUser = useCallback(
-    (userId: string) => {
+    async (userId: string) => {
       const targetUser = users.find((u) => u.id === userId);
       if (!targetUser) {
         showToast("Usuário não encontrado.", "error");
@@ -111,6 +116,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(targetUser);
       setIsAuthenticated(true);
       localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(targetUser));
+
+      // Atualiza cookie HttpOnly no servidor
+      try {
+        await switchSessionUserAction(userId);
+      } catch (err) {
+        console.warn("Aviso ao definir cookie de sessão:", err);
+      }
+
       showToast(`Acesso alterado para: ${targetUser.name} (${targetUser.role.toUpperCase()})`, "success");
     },
     [users]

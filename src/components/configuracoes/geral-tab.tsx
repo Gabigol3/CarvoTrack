@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Save, Building2 } from "lucide-react";
 import { showToast } from "@/lib/toast";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 const STORAGE_KEY = "carvotrack_general_settings_v1";
 
@@ -124,39 +125,39 @@ export function GeralTab() {
           <div className="space-y-4 md:col-span-2">
             <h3 className="text-sm font-bold text-texto border-b border-madeira/30 pb-2">Preferências Globais do Sistema</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-texto-secundario">Unidade de Medida Padrão</label>
-                <select
+              <div>
+                <ModernSelect
+                  label="Unidade de Medida Padrão"
                   value={form.unitMeasure}
-                  onChange={(e) => setForm({ ...form, unitMeasure: e.target.value })}
-                  className="bg-superficie-elevada border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto outline-none focus:border-brasa"
-                >
-                  <option>Quilogramas (kg)</option>
-                  <option>Toneladas (t)</option>
-                  <option>Metros Cúbicos (m³)</option>
-                </select>
+                  onChange={(val) => setForm({ ...form, unitMeasure: val })}
+                  options={[
+                    { value: "Quilogramas (kg)", label: "Quilogramas (kg)" },
+                    { value: "Toneladas (t)", label: "Toneladas (t)" },
+                    { value: "Metros Cúbicos (m³)", label: "Metros Cúbicos (m³)" },
+                  ]}
+                />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-texto-secundario">Fuso Horário</label>
-                <select
+              <div>
+                <ModernSelect
+                  label="Fuso Horário"
                   value={form.timezone}
-                  onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-                  className="bg-superficie-elevada border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto outline-none focus:border-brasa"
-                >
-                  <option>Brasília (BRT/BRST)</option>
-                  <option>Amazonas (AMT)</option>
-                </select>
+                  onChange={(val) => setForm({ ...form, timezone: val })}
+                  options={[
+                    { value: "Brasília (BRT/BRST)", label: "Brasília (BRT/BRST)" },
+                    { value: "Amazonas (AMT)", label: "Amazonas (AMT)" },
+                  ]}
+                />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-texto-secundario">Tema da Interface</label>
-                <select
+              <div>
+                <ModernSelect
+                  label="Tema da Interface"
                   value={form.theme}
-                  onChange={(e) => setForm({ ...form, theme: e.target.value })}
-                  className="bg-superficie-elevada border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto outline-none focus:border-brasa"
-                >
-                  <option>Modo Escuro (Carvão)</option>
-                  <option>Alto Contraste Industrial</option>
-                </select>
+                  onChange={(val) => setForm({ ...form, theme: val })}
+                  options={[
+                    { value: "Modo Escuro (Carvão)", label: "Modo Escuro (Carvão)" },
+                    { value: "Alto Contraste Industrial", label: "Alto Contraste Industrial" },
+                  ]}
+                />
               </div>
             </div>
           </div>

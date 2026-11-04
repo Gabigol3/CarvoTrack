@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Lock, KeyRound, Loader2 } from "lucide-react";
 import { changePasswordAction } from "@/actions/users";
+import { ModernSelect } from "@/components/shared/modern-select";
 
 const ROLE_ICONS: Record<UserRole, React.ElementType> = {
   admin: ShieldAlert,
@@ -464,22 +465,18 @@ export default function PerfilPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold uppercase tracking-wider text-texto-secundario mb-1.5 block">
-                      Gênero *
-                    </label>
-                    <select
+                    <ModernSelect<GenderOption>
+                      label="Gênero *"
                       value={formData.gender}
-                      onChange={(e) =>
-                        setFormData({ ...formData, gender: e.target.value as GenderOption })
-                      }
-                      className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto focus:border-brasa focus:outline-none cursor-pointer"
-                    >
-                      <option value="Masculino">Masculino</option>
-                      <option value="Feminino">Feminino</option>
-                      <option value="Não-binário">Não-binário</option>
-                      <option value="Outro">Outro</option>
-                      <option value="Prefiro não informar">Prefiro não informar</option>
-                    </select>
+                      onChange={(val) => setFormData({ ...formData, gender: val })}
+                      options={[
+                        { value: "Masculino", label: "Masculino" },
+                        { value: "Feminino", label: "Feminino" },
+                        { value: "Não-binário", label: "Não-binário" },
+                        { value: "Outro", label: "Outro" },
+                        { value: "Prefiro não informar", label: "Prefiro não informar" },
+                      ]}
+                    />
                   </div>
 
                   <div>

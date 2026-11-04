@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { ModernSelect } from "@/components/shared/modern-select";
 import { showToast } from "@/lib/toast";
 
 export default function NovoLotePage() {
@@ -38,6 +39,7 @@ export default function NovoLotePage() {
   const [measurementMode, setMeasurementMode] = useState<"m3" | "stereo">("m3");
   const [stereoVolume, setStereoVolume] = useState("");
   const [stackingFactor, setStackingFactor] = useState("0.68");
+  const [autoCode] = useState(() => `LOT-2026-${String(Math.floor(Math.random() * 900) + 100)}`);
 
   const [form, setForm] = useState({
     woodType: "",
@@ -122,8 +124,7 @@ export default function NovoLotePage() {
 
     const now = new Date().toISOString();
     const id = `lot_${Date.now()}`;
-    const count = String(Math.floor(Math.random() * 900) + 100);
-    const code = `LOT-2026-${count}`;
+    const code = autoCode;
 
     const newLot: Lot = {
       id,
@@ -211,31 +212,41 @@ export default function NovoLotePage() {
             Informações da Matéria-Prima
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className={labelClass}>Tipo / Espécie de Madeira *</label>
-              <div className="relative">
-                <select
-                  value={form.woodType}
-                  onChange={set("woodType")}
-                  className={cn(inputClass, errors.woodType && "border-red-500/50", "cursor-pointer")}
-                >
-                  {activeWoodTypes.map((w) => (
-                    <option key={w} value={w}>
-                      {w}
-                    </option>
-                  ))}
-                </select>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className={labelClass}>Código do Lote</label>
+                <span className="text-[10px] text-brasa font-bold bg-brasa/10 px-1.5 py-0.2 rounded">
+                  Gerado pelo Sistema
+                </span>
               </div>
-              {errors.woodType && <p className="text-xs text-red-400 mt-1">{errors.woodType}</p>}
-              <p className="text-[10px] text-texto-secundario mt-1 flex items-center gap-1">
-                <TreePine className="w-3 h-3 text-verde-ambiental" />
-                Espécies sincronizadas com os parâmetros da gerência.
-              </p>
+              <input
+                type="text"
+                value={autoCode}
+                readOnly
+                className={cn(inputClass, "opacity-75 font-mono font-bold cursor-not-allowed")}
+              />
             </div>
 
             <div>
-              <label className={labelClass}>Data de Entrada no Pátio *</label>
+              <ModernSelect
+                label="Tipo / Espécie de Madeira *"
+                value={form.woodType}
+                onChange={(val) => {
+                  setForm((prev) => ({ ...prev, woodType: val }));
+                  setErrors((prev) => ({ ...prev, woodType: "" }));
+                }}
+                options={activeWoodTypes.map((w) => ({
+                  value: w,
+                  label: w,
+                  badge: "Eucalipto",
+                }))}
+                error={errors.woodType}
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>Data de Entrada *</label>
               <input
                 type="date"
                 value={form.entryDate}

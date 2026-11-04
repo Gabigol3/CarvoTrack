@@ -1,14 +1,27 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import { MetricCard } from "@/components/shared/metric-card";
 import { useData } from "@/contexts/data-context";
 import { Area, AreaChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Trees } from "lucide-react";
+import { estimateCo2AvoidedKg } from "@/lib/carbon";
+import { getPeriodRange, isWithinRange, type DashboardPeriod } from "@/lib/dashboard-period";
 
-export function EnvironmentalImpact() {
-  const { metrics, lots } = useData();
+interface EnvironmentalImpactProps {
+  period?: DashboardPeriod;
+}
 
-  const co2Toneladas = (metrics.co2ReducedKg / 1000);
+export const EnvironmentalImpact = memo(function EnvironmentalImpact({
+  period = "mes",
+}: EnvironmentalImpactProps) {
+  const { lots } = useData();
+
+  const range = useMemo(() => getPeriodRange(period), [period]);
+  const co2PeriodKg = lots
+    .filter((l) => l.status === "completed" && isWithinRange(l.completedAt, range))
+    .reduce((acc, l) => acc + estimateCo2AvoidedKg(l.finalWeightKg ?? 0), 0);
+  const co2Toneladas = co2PeriodKg / 1000;
   const co2Formatted = co2Toneladas.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 
   // CO₂ por mês (últimos 4 meses)
@@ -24,7 +37,7 @@ export function EnvironmentalImpact() {
       return d >= month && d <= monthEnd;
     });
 
-    const co2Kg = completedInMonth.reduce((acc, l) => acc + (l.finalWeightKg ?? 0) * 1.4, 0);
+    const co2Kg = completedInMonth.reduce((acc, l) => acc + estimateCo2AvoidedKg(l.finalWeightKg ?? 0), 0);
     return { name: label, value: Math.round(co2Kg / 1000) };
   });
 
@@ -41,12 +54,12 @@ export function EnvironmentalImpact() {
     <MetricCard
       title="CO₂ Reduzido Estimado"
       value={`${co2Formatted} t`}
-      change={hasData ? "estimativa acumulada" : "Finalize lotes para calcular"}
+      change={co2PeriodKg > 0 ? "estimativa no período" : "Sem lotes finalizados no período"}
       changeType="positive"
       action={
-        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-superficie-elevada border border-madeira/50 cursor-pointer text-xs font-medium text-texto-secundario hover:text-texto transition-colors">
-          <span>Acumulado</span>
-        </div>
+        <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-superficie-elevada border border-madeira/50 text-xs font-medium text-texto-secundario">
+          {range.label}
+        </span>
       }
     >
       <div className="relative h-[110px] w-full mt-2 overflow-hidden rounded-xl">
@@ -84,4 +97,4 @@ export function EnvironmentalImpact() {
       </div>
     </MetricCard>
   );
-}
+});

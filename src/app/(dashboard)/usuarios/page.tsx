@@ -40,6 +40,7 @@ import {
 import { showToast } from "@/lib/toast";
 import { ServerPagination } from "@/components/shared/pagination";
 import { toggleUserStatusAction } from "@/actions/users";
+import { ModernSelect } from "@/components/shared/modern-select";
 import { UserX } from "lucide-react";
 
 const ROLE_ICONS: Record<UserRole, React.ElementType> = {
@@ -103,6 +104,10 @@ export default function UsuariosPage() {
   const logisticsCount = users.filter((u) => u.role === "logistica").length;
 
   const handleOpenAdd = () => {
+    if (!isCurrentUserAdmin) {
+      showToast("Apenas administradores podem cadastrar novos usuários.", "warning");
+      return;
+    }
     setEditingUser(null);
     setForm({
       name: "",
@@ -214,13 +219,20 @@ export default function UsuariosPage() {
           title="Gestão de Usuários & Acessos (RBAC)"
           description="Controle de operadores, gerentes, engenheiros e políticas de permissões do sistema CarvoTrack."
         />
-        <button
-          onClick={handleOpenAdd}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Novo Usuário
-        </button>
+        {isCurrentUserAdmin ? (
+          <button
+            onClick={handleOpenAdd}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brasa text-carvao-profundo font-bold text-sm shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Novo Usuário
+          </button>
+        ) : (
+          <div className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-superficie border border-madeira/50 text-xs text-texto-secundario">
+            <Lock className="w-3.5 h-3.5 text-amber-400" />
+            <span>Cadastro de novos usuários exclusivo para Administradores</span>
+          </div>
+        )}
       </div>
 
       {/* Simulator / Active User Bar */}
@@ -261,23 +273,19 @@ export default function UsuariosPage() {
         </div>
 
         {/* Quick Switch Dropdown */}
-        <div className="flex items-center gap-3 bg-carvao-profundo/60 p-2.5 rounded-xl border border-madeira/50">
-          <ArrowRightLeft className="w-4 h-4 text-brasa shrink-0" />
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase font-bold text-texto-secundario">
-              Simular Acesso Como:
-            </span>
-            <select
+        <div className="flex items-center gap-2.5 bg-carvao-profundo/60 p-2 rounded-xl border border-madeira/50 w-full sm:w-80">
+          <ArrowRightLeft className="w-4 h-4 text-brasa shrink-0 ml-1" />
+          <div className="flex-1">
+            <ModernSelect
+              size="sm"
               value={currentUser?.id ?? ""}
-              onChange={(e) => handleSwitchUser(e.target.value)}
-              className="bg-transparent text-xs font-bold text-texto outline-none cursor-pointer hover:text-brasa transition-colors"
-            >
-              {users.map((u) => (
-                <option key={u.id} value={u.id} className="bg-carvao text-texto">
-                  {u.name} — {USER_ROLE_LABELS[u.role]} ({u.unitName.split(" ")[0]})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleSwitchUser(val)}
+              options={users.map((u) => ({
+                value: u.id,
+                label: `${u.name} — ${USER_ROLE_LABELS[u.role]}`,
+                sublabel: u.unitName.split(" ")[0],
+              }))}
+            />
           </div>
         </div>
       </div>
@@ -496,39 +504,43 @@ export default function UsuariosPage() {
                           </button>
                         )}
 
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(u)}
-                          className="p-1.5 hover:bg-superficie-elevada rounded-lg text-texto-secundario hover:text-texto transition-colors cursor-pointer border border-transparent hover:border-madeira/50"
-                          title="Editar cargo e dados do usuário"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isCurrentUserAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(u)}
+                              className="p-1.5 hover:bg-superficie-elevada rounded-lg text-texto-secundario hover:text-texto transition-colors cursor-pointer border border-transparent hover:border-madeira/50"
+                              title="Editar cargo e dados do usuário"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(u.id, u.status, u.name)}
-                          disabled={isCurrent}
-                          className={cn(
-                            "p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed",
-                            u.status === "active"
-                              ? "hover:bg-amber-500/10 text-texto-secundario hover:text-amber-400"
-                              : "hover:bg-verde-ambiental/10 text-amber-400 hover:text-verde-ambiental"
-                          )}
-                          title={u.status === "active" ? "Suspender acesso do colaborador" : "Reativar acesso do colaborador"}
-                        >
-                          {u.status === "active" ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(u.id, u.status, u.name)}
+                              disabled={isCurrent}
+                              className={cn(
+                                "p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed",
+                                u.status === "active"
+                                  ? "hover:bg-amber-500/10 text-texto-secundario hover:text-amber-400"
+                                  : "hover:bg-verde-ambiental/10 text-amber-400 hover:text-verde-ambiental"
+                              )}
+                              title={u.status === "active" ? "Suspender acesso do colaborador" : "Reativar acesso do colaborador"}
+                            >
+                              {u.status === "active" ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteUser(u.id, u.name)}
-                          disabled={isCurrent || (u.role === "admin" && users.filter((x) => x.role === "admin").length <= 1)}
-                          className="p-1.5 hover:bg-red-500/10 rounded-lg text-texto-secundario hover:text-red-400 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                          title="Excluir usuário"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteUser(u.id, u.name)}
+                              disabled={isCurrent || (u.role === "admin" && users.filter((x) => x.role === "admin").length <= 1)}
+                              className="p-1.5 hover:bg-red-500/10 rounded-lg text-texto-secundario hover:text-red-400 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                              title="Excluir usuário"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -801,39 +813,29 @@ export default function UsuariosPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                      Cargo / Função *
-                    </label>
-                    <select
-                      value={form.role}
-                      onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
-                      className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-xs text-texto focus:border-brasa focus:outline-none cursor-pointer"
-                    >
-                      <option value="operador">Operador (Campo)</option>
-                      <option value="gestor">Gestor (Relatórios)</option>
-                      <option value="engenheiro">Engenheiro</option>
-                      <option value="logistica">Logística</option>
-                      <option value="admin">Administrador</option>
-                      <option value="visualizador">Visualizador</option>
-                    </select>
-                  </div>
+                  <ModernSelect
+                    label="Cargo / Função *"
+                    value={form.role}
+                    onChange={(val) => setForm({ ...form, role: val as UserRole })}
+                    options={[
+                      { value: "operador", label: "Operador (Campo)" },
+                      { value: "gestor", label: "Gestor (Relatórios)" },
+                      { value: "engenheiro", label: "Engenheiro" },
+                      { value: "logistica", label: "Logística" },
+                      { value: "admin", label: "Administrador" },
+                      { value: "visualizador", label: "Visualizador" },
+                    ]}
+                  />
 
-                  <div>
-                    <label className="block text-xs font-semibold text-texto-secundario mb-1">
-                      Status do Acesso
-                    </label>
-                    <select
-                      value={form.status}
-                      onChange={(e) =>
-                        setForm({ ...form, status: e.target.value as "active" | "inactive" })
-                      }
-                      className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-3 py-2 text-xs text-texto focus:border-brasa focus:outline-none cursor-pointer"
-                    >
-                      <option value="active">Ativo</option>
-                      <option value="inactive">Inativo</option>
-                    </select>
-                  </div>
+                  <ModernSelect
+                    label="Status do Acesso"
+                    value={form.status}
+                    onChange={(val) => setForm({ ...form, status: val as "active" | "inactive" })}
+                    options={[
+                      { value: "active", label: "Ativo" },
+                      { value: "inactive", label: "Inativo" },
+                    ]}
+                  />
                 </div>
 
                 <div>

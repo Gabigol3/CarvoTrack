@@ -29,6 +29,7 @@ import type { Furnace } from "@/types/furnace";
 import { showToast } from "@/lib/toast";
 import { SynopticMap } from "@/components/monitoring/synoptic-map";
 import { acknowledgeAlarmAction } from "@/actions/furnaces";
+import { calculateNextPyrolysisStage } from "@/domain/pyrolysis";
 
 function RealtimeTimer({ startedAt }: { startedAt: string | null }) {
   const [timeStr, setTimeStr] = useState(() => {
@@ -168,32 +169,12 @@ export default function MonitoramentoPage() {
   const handleAdvanceStage = useCallback(
     (furnace: Furnace) => {
       const lot = lots.find((l) => l.id === furnace.currentLotId);
-      let nextStage = "Secagem e Desidratação";
-      let nextStatus: Furnace["status"] = "drying";
-      let nextPct = 40;
-      let nextTemp = 240;
-
-      if (furnace.progressPercentage < 25) {
-        nextStage = "Secagem e Desidratação";
-        nextStatus = "drying";
-        nextPct = 40;
-        nextTemp = 240;
-      } else if (furnace.progressPercentage < 55) {
-        nextStage = "Carbonização e Pirólise Ativa";
-        nextStatus = "carbonization";
-        nextPct = 70;
-        nextTemp = 465;
-      } else if (furnace.progressPercentage < 85) {
-        nextStage = "Resfriamento e Vedação";
-        nextStatus = "cooling";
-        nextPct = 90;
-        nextTemp = 140;
-      } else {
-        nextStage = "Concluído / Pronto para Descarga";
-        nextStatus = "finished";
-        nextPct = 100;
-        nextTemp = 38;
-      }
+      const {
+        nextStage,
+        nextStatus,
+        nextProgressPercentage: nextPct,
+        nextTargetTemperature: nextTemp,
+      } = calculateNextPyrolysisStage(furnace.progressPercentage);
 
       updateFurnace(furnace.id, {
         status: nextStatus,

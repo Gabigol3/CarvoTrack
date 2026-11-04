@@ -17,7 +17,8 @@ export const STORAGE_KEYS = {
   SUPPLIERS: "carvotrack_suppliers_list_v1",
   FURNACE_PARAMS: "carvotrack_furnace_params",
   GENERAL: "carvotrack_general_settings_v1",
-  TARGETS: "carvotrack_production_targets",
+  // Mesma chave gravada pela aba "Produção" das Configurações (producao-tab.tsx).
+  TARGETS: "carvotrack_production_kpis_v1",
 } as const;
 
 // ─── Default Configurations ────────────────────────────────────────
@@ -131,6 +132,24 @@ export const DEFAULT_FURNACE_CONFIG: FurnaceSystemConfig = {
   preventiveAlertAdvance: 5,
 };
 
+export interface ProductionSystemConfig {
+  dailyTargetKg: number;
+  weeklyTargetKg: number;
+  monthlyTargetKg: number;
+  minYieldPct: number;
+  maxCycleHours: number;
+  minCycleHours: number;
+}
+
+export const DEFAULT_PRODUCTION_CONFIG: ProductionSystemConfig = {
+  dailyTargetKg: 25000,
+  weeklyTargetKg: 175000,
+  monthlyTargetKg: 700000,
+  minYieldPct: 30.0,
+  maxCycleHours: 240,
+  minCycleHours: 168,
+};
+
 export interface GeneralSystemSettings {
   companyName: string;
   cnpj: string;
@@ -207,6 +226,17 @@ export function getStoredFurnaceConfig(): FurnaceSystemConfig {
   return DEFAULT_FURNACE_CONFIG;
 }
 
+export function getStoredProductionConfig(): ProductionSystemConfig {
+  if (typeof window === "undefined") return DEFAULT_PRODUCTION_CONFIG;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.TARGETS);
+    if (raw) return { ...DEFAULT_PRODUCTION_CONFIG, ...JSON.parse(raw) };
+  } catch {
+    // fallback
+  }
+  return DEFAULT_PRODUCTION_CONFIG;
+}
+
 export function getStoredGeneralSettings(): GeneralSystemSettings {
   if (typeof window === "undefined") return DEFAULT_GENERAL_SETTINGS;
   try {
@@ -224,12 +254,14 @@ export function useSystemSettings() {
   const [suppliers, setSuppliers] = useState<Supplier[]>(DEFAULT_SUPPLIERS);
   const [furnaceConfig, setFurnaceConfig] = useState<FurnaceSystemConfig>(DEFAULT_FURNACE_CONFIG);
   const [generalSettings, setGeneralSettings] = useState<GeneralSystemSettings>(DEFAULT_GENERAL_SETTINGS);
+  const [productionConfig, setProductionConfig] = useState<ProductionSystemConfig>(DEFAULT_PRODUCTION_CONFIG);
 
   const loadAll = useCallback(() => {
     setWoods(getStoredWoodSpecies());
     setSuppliers(getStoredSuppliers());
     setFurnaceConfig(getStoredFurnaceConfig());
     setGeneralSettings(getStoredGeneralSettings());
+    setProductionConfig(getStoredProductionConfig());
   }, []);
 
   useEffect(() => {
@@ -241,6 +273,7 @@ export function useSystemSettings() {
         e.key === STORAGE_KEYS.SUPPLIERS ||
         e.key === STORAGE_KEYS.FURNACE_PARAMS ||
         e.key === STORAGE_KEYS.GENERAL ||
+        e.key === STORAGE_KEYS.TARGETS ||
         e.key === "carvotrack_settings_updated"
       ) {
         loadAll();
@@ -270,6 +303,7 @@ export function useSystemSettings() {
     activeSupplierNames: activeSupplierNames.length > 0 ? activeSupplierNames : DEFAULT_SUPPLIERS.map((s) => s.name),
     furnaceConfig,
     generalSettings,
+    productionConfig,
     refreshSettings: loadAll,
   };
 }
