@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma db push --accept-data-loss && npx tsx prisma/seed.ts && npx tsx scripts/apply-views.ts && next build",
+    "vercel-build": "prisma db push --accept-data-loss && npx tsx prisma/seed.ts && npx tsx scripts/apply-views.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate"
@@ -47,6 +48,7 @@
     "eslint-config-next": "16.3.1",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
