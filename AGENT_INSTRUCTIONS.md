@@ -3,7 +3,7 @@
 > **ATENÇÃO AGENTE**: Você DEVE ler este arquivo antes de qualquer modificação no projeto e REESCREVÊ-LO ao final de cada alteração com o resumo do estado atual, decisões tomadas e regras ativas.
 
 ---
-
+  
 ## 📌 Regras Globais e Imutáveis
 1. **DADOS REAIS**: NÃO criar nem injetar dados fictícios/mockados desnecessariamente.
 2. **BOTÕES SEMPRE FUNCIONAIS**: Não criar botões sem `onClick` ou sem funcionalidade completa vinculada.
