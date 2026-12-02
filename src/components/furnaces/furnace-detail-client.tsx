@@ -323,11 +323,21 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
   const handleToggleMaintenance = () => {
     if (furnace.status === "maintenance") {
       updateFurnace(furnace.id, { status: "available" });
-      showToast(`Forno ${furnace.name} liberado de manutenção.`, "success");
+      showToast(`Forno ${furnace.name} liberado de manutenção.`, "success", {
+        title: "Forno Liberado",
+        notifyCenter: true,
+        category: "forno",
+        href: `/fornos/${furnace.id}`,
+      });
     } else {
       if (confirm(`Pausar operação do forno ${furnace.name} e colocá-lo em manutenção preventiva?`)) {
         updateFurnace(furnace.id, { status: "maintenance" });
-        showToast(`Forno ${furnace.name} colocado em manutenção.`, "warning");
+        showToast(`Forno ${furnace.name} colocado em manutenção.`, "warning", {
+          title: "Forno em Manutenção",
+          notifyCenter: true,
+          category: "manutencao",
+          href: `/fornos/${furnace.id}`,
+        });
       }
     }
   };

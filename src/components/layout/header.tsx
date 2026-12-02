@@ -16,6 +16,8 @@ import {
   FileText,
   CheckCircle2,
   Trash2,
+  Search,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useData } from "@/contexts/data-context";
@@ -82,13 +84,29 @@ export function Header() {
   const { toggleSidebar } = useSidebar();
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<SystemNotification[]>([]);
+  const [notifSearch, setNotifSearch] = useState("");
+  const [showNotifSearch, setShowNotifSearch] = useState(false);
+  const [notifCategoryFilter, setNotifCategoryFilter] = useState<string>("all");
   const [showUnitDropdown, setShowUnitDropdown] = useState(false);
   const [units, setUnits] = useState<UnitDetailDTO[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
+  const notifListRef = useRef<HTMLDivElement>(null);
   const alertedFurnacesRef = useRef<Set<string>>(new Set());
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const filteredNotifications = notifications.filter((n) => {
+    const matchesCategory =
+      notifCategoryFilter === "all" ||
+      (notifCategoryFilter === "cadastros"
+        ? n.category === "cadastro" || n.category === "relatorio"
+        : n.category === notifCategoryFilter);
+    const q = notifSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q || n.title.toLowerCase().includes(q) || n.message.toLowerCase().includes(q);
+    return matchesCategory && matchesSearch;
+  });
 
   // Detecta problemas críticos em fornos (alerta / sobreaquecimento) e registra na central
   useEffect(() => {
@@ -277,7 +295,7 @@ export function Header() {
 
             {showNotifications && (
               <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-superficie border border-madeira/70 p-4 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                <div className="flex items-center justify-between border-b border-madeira/40 pb-2.5 mb-3">
+                <div className="flex items-center justify-between border-b border-madeira/40 pb-2.5 mb-2.5">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-texto uppercase tracking-wider">Notificações</span>
                     {unreadCount > 0 && (
@@ -286,62 +304,161 @@ export function Header() {
                       </span>
                     )}
                   </div>
-                  {notifications.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => clearNotifications()}
-                      className="text-[11px] text-texto-secundario hover:text-red-400 flex items-center gap-1 transition-colors cursor-pointer"
-                      title="Limpar histórico de notificações"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Limpar
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {notifications.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowNotifSearch((prev) => !prev);
+                          if (showNotifSearch) setNotifSearch("");
+                        }}
+                        className={cn(
+                          "p-1 rounded-lg transition-colors cursor-pointer",
+                          showNotifSearch
+                            ? "bg-brasa/20 text-brasa"
+                            : "text-texto-secundario hover:text-texto hover:bg-superficie-elevada"
+                        )}
+                        title="Pesquisar notificações"
+                        aria-label="Pesquisar notificações"
+                      >
+                        <Search className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {notifications.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => clearNotifications()}
+                        className="text-[11px] text-texto-secundario hover:text-red-400 flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Limpar histórico de notificações"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Limpar
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                {notifications.length === 0 ? (
+                {/* Barra de pesquisa e filtros quando houver notificações */}
+                {notifications.length > 0 && (
+                  <div className="flex flex-col gap-2 mb-2.5">
+                    {showNotifSearch && (
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-texto-secundario absolute left-2.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={notifSearch}
+                          onChange={(e) => setNotifSearch(e.target.value)}
+                          placeholder="Buscar por forno, lote, manutenção..."
+                          autoFocus
+                          className="w-full bg-superficie-elevada border border-madeira/50 rounded-lg pl-8 pr-7 py-1.5 text-xs text-texto placeholder:text-texto-secundario/60 focus:outline-none focus:border-brasa"
+                        />
+                        {notifSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setNotifSearch("")}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-texto-secundario hover:text-texto cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-1 overflow-x-auto pb-0.5 custom-scrollbar">
+                      {[
+                        { id: "all", label: "Todas" },
+                        { id: "forno", label: "Fornos" },
+                        { id: "manutencao", label: "Manutenção" },
+                        { id: "alerta", label: "Alertas" },
+                        { id: "lote", label: "Lotes" },
+                        { id: "cadastros", label: "Cad./Notas" },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setNotifCategoryFilter(tab.id)}
+                          className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                            notifCategoryFilter === tab.id
+                              ? "bg-brasa text-carvao-profundo font-bold"
+                              : "bg-superficie-elevada text-texto-secundario hover:text-texto"
+                          )}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {filteredNotifications.length === 0 ? (
                   <div className="py-8 text-center">
                     <Bell className="w-8 h-8 text-texto-secundario/30 mx-auto mb-2" />
-                    <p className="text-xs text-texto-secundario">Nenhuma notificação registrada.</p>
+                    <p className="text-xs text-texto-secundario">
+                      {notifications.length === 0
+                        ? "Nenhuma notificação registrada."
+                        : "Nenhuma notificação corresponde ao filtro."}
+                    </p>
                     <p className="text-[11px] text-texto-secundario/70 mt-0.5">
-                      Eventos de fornos, lotes, manutenção e notas aparecerão aqui.
+                      {notifications.length === 0
+                        ? "Eventos de fornos, lotes, manutenção e notas aparecerão aqui."
+                        : "Tente limpar a pesquisa ou selecionar outro filtro."}
                     </p>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
-                    {notifications.map((notif) => (
-                      <button
-                        key={notif.id}
-                        type="button"
-                        onClick={() => {
-                          markNotificationAsRead(notif.id);
-                          if (notif.href) {
-                            setShowNotifications(false);
-                            router.push(notif.href);
-                          }
-                        }}
-                        className={cn(
-                          "w-full text-left p-2.5 rounded-xl border transition-colors flex items-start gap-2.5 cursor-pointer",
-                          notif.read
-                            ? "bg-superficie-elevada/40 border-madeira/25 opacity-75 hover:opacity-100"
-                            : "bg-superficie-elevada border-brasa/35 hover:border-brasa/60"
-                        )}
-                      >
-                        <NotificationIcon category={notif.category} severity={notif.severity} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2 mb-0.5">
-                            <span className="text-xs font-bold text-texto truncate">{notif.title}</span>
-                            <span className="text-[10px] text-texto-secundario shrink-0">
-                              {formatRelativeTime(notif.createdAt)}
-                            </span>
+                  <div className="relative">
+                    <div
+                      ref={notifListRef}
+                      className="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1 custom-scrollbar"
+                    >
+                      {filteredNotifications.map((notif) => (
+                        <button
+                          key={notif.id}
+                          type="button"
+                          onClick={() => {
+                            markNotificationAsRead(notif.id);
+                            if (notif.href) {
+                              setShowNotifications(false);
+                              router.push(notif.href);
+                            }
+                          }}
+                          className={cn(
+                            "w-full text-left p-2.5 rounded-xl border transition-colors flex items-start gap-2.5 cursor-pointer",
+                            notif.read
+                              ? "bg-superficie-elevada/40 border-madeira/25 opacity-75 hover:opacity-100"
+                              : "bg-superficie-elevada border-brasa/35 hover:border-brasa/60"
+                          )}
+                        >
+                          <NotificationIcon category={notif.category} severity={notif.severity} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2 mb-0.5">
+                              <span className="text-xs font-bold text-texto truncate">{notif.title}</span>
+                              <span className="text-[10px] text-texto-secundario shrink-0">
+                                {formatRelativeTime(notif.createdAt)}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-texto-secundario leading-snug break-words">
+                              {notif.message}
+                            </p>
                           </div>
-                          <p className="text-[11px] text-texto-secundario leading-snug break-words">
-                            {notif.message}
-                          </p>
-                        </div>
-                        {!notif.read && <span className="w-2 h-2 rounded-full bg-brasa shrink-0 mt-1.5" />}
+                          {!notif.read && <span className="w-2 h-2 rounded-full bg-brasa shrink-0 mt-1.5" />}
+                        </button>
+                      ))}
+                    </div>
+
+                    {filteredNotifications.length > 4 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          notifListRef.current?.scrollBy({ top: 140, behavior: "smooth" })
+                        }
+                        className="mt-1.5 w-full py-1 rounded-lg bg-superficie-elevada/70 hover:bg-superficie-elevada text-[10px] font-semibold text-texto-secundario hover:text-texto flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                        title="Rolar para ver mais notificações"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                        Ver mais notificações ({filteredNotifications.length})
                       </button>
-                    ))}
+                    )}
                   </div>
                 )}
 

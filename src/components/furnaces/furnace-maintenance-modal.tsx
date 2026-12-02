@@ -53,7 +53,12 @@ export function FurnaceMaintenanceModal({
       });
 
       if (res.success) {
-        showToast(`Manutenção registrada com sucesso para o forno ${furnaceName}!`, "success");
+        showToast(`Manutenção registrada com sucesso para o forno ${furnaceName}!`, "success", {
+          title: "Manutenção Registrada",
+          notifyCenter: true,
+          category: "manutencao",
+          href: `/fornos/${furnaceId}`,
+        });
         setDescription("");
         onSuccess();
         onClose();
