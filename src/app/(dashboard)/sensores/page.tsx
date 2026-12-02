@@ -24,6 +24,8 @@ import {
   Activity,
   Flame,
   Sparkles,
+  X,
+  Link2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Sensor, SensorStatus } from "@/types/sensor";
@@ -47,6 +49,11 @@ export default function SensoresPage() {
   // Modais
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSensor, setEditingSensor] = useState<Sensor | null>(null);
+
+  // Seletor em Lista Pesquisável de Forno
+  const [isFurnacePickerOpen, setIsFurnacePickerOpen] = useState(false);
+  const [furnacePickerSearch, setFurnacePickerSearch] = useState("");
+  const [linkingSensorTarget, setLinkingSensorTarget] = useState<Sensor | null>(null);
 
   // Modal Calibração Metrológica
   const [isCalibModalOpen, setIsCalibModalOpen] = useState(false);
@@ -165,6 +172,40 @@ export default function SensoresPage() {
     setEditingSensor(sensor);
     setFormData(sensor);
     setIsModalOpen(true);
+  };
+
+  const filteredFurnacesForPicker = useMemo(() => {
+    const q = furnacePickerSearch.trim().toLowerCase();
+    if (!q) return furnaces;
+    return furnaces.filter(
+      (f) =>
+        f.name.toLowerCase().includes(q) ||
+        f.code.toLowerCase().includes(q) ||
+        (f.location && f.location.toLowerCase().includes(q))
+    );
+  }, [furnaces, furnacePickerSearch]);
+
+  const openFurnacePicker = (directSensor: Sensor | null = null) => {
+    setLinkingSensorTarget(directSensor);
+    setFurnacePickerSearch("");
+    setIsFurnacePickerOpen(true);
+  };
+
+  const handleSelectFurnaceFromPicker = async (furnaceId: string | null) => {
+    if (linkingSensorTarget) {
+      await updateSensor(linkingSensorTarget.id, { furnaceId });
+      const targetFurnace = furnaces.find((f) => f.id === furnaceId);
+      showToast(
+        targetFurnace
+          ? `Sensor ${linkingSensorTarget.code} vinculado ao forno ${targetFurnace.name}.`
+          : `Sensor ${linkingSensorTarget.code} movido para Pátio Geral.`,
+        "success"
+      );
+    } else {
+      setFormData((prev) => ({ ...prev, furnaceId }));
+    }
+    setIsFurnacePickerOpen(false);
+    setLinkingSensorTarget(null);
   };
 
   const openCalibrationModal = (sensor: Sensor) => {
@@ -451,7 +492,22 @@ export default function SensoresPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            {linkedFurnace ? (
+                            {hasSensorPerm ? (
+                              <button
+                                type="button"
+                                onClick={() => openFurnacePicker(sensor)}
+                                className={cn(
+                                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer",
+                                  linkedFurnace
+                                    ? "bg-brasa/10 border-brasa/30 font-bold text-brasa hover:bg-brasa/20"
+                                    : "bg-superficie-elevada border-madeira/40 text-texto-secundario hover:text-texto hover:border-madeira"
+                                )}
+                                title="Clique para vincular ou alterar o forno"
+                              >
+                                {linkedFurnace ? <Flame className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
+                                {linkedFurnace ? linkedFurnace.name : "Pátio Geral"}
+                              </button>
+                            ) : linkedFurnace ? (
                               <span className="inline-flex items-center gap-1 font-bold text-brasa">
                                 <Flame className="w-3 h-3" />
                                 {linkedFurnace.name}
@@ -776,18 +832,29 @@ export default function SensoresPage() {
                 </div>
 
                 <div>
-                  <ModernSelect
-                    label="Vincular ao Forno (Opcional)"
-                    value={formData.furnaceId || ""}
-                    onChange={(val) => setFormData({ ...formData, furnaceId: val || null })}
-                    options={[
-                      { value: "", label: "Nenhum (Pátio Geral)" },
-                      ...furnaces.map((f) => ({
-                        value: f.id,
-                        label: `${f.name} (${f.code})`,
-                      })),
-                    ]}
-                  />
+                  <label className="text-xs font-semibold text-texto-secundario mb-1 block">
+                    Vincular ao Forno (Opcional)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openFurnacePicker(null)}
+                    className="w-full flex items-center justify-between bg-superficie-elevada border border-madeira/50 hover:border-brasa/60 rounded-xl px-4 py-2.5 text-sm text-texto transition-colors cursor-pointer text-left"
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <Flame className={cn("w-4 h-4 shrink-0", formData.furnaceId ? "text-brasa" : "text-texto-secundario")} />
+                      <span className="truncate">
+                        {formData.furnaceId
+                          ? (() => {
+                              const found = furnaces.find((f) => f.id === formData.furnaceId);
+                              return found ? `${found.name} (${found.code})` : "Forno selecionado";
+                            })()
+                          : "Nenhum (Pátio Geral)"}
+                      </span>
+                    </span>
+                    <span className="text-[11px] font-semibold text-brasa shrink-0 ml-2">
+                      Selecionar
+                    </span>
+                  </button>
                 </div>
 
                 <div>
@@ -818,6 +885,153 @@ export default function SensoresPage() {
                 >
                   Salvar Sensor
                 </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── MODAL CONTAINER EM LISTA PESQUISÁVEL: VINCULAR AO FORNO ── */}
+      <AnimatePresence>
+        {isFurnacePickerOpen && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="relative w-full max-w-lg bg-superficie rounded-3xl shadow-2xl border border-madeira/60 p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-madeira/40 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-brasa/15 border border-brasa/30 text-brasa">
+                    <Flame className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-texto">
+                      {linkingSensorTarget
+                        ? `Vincular ${linkingSensorTarget.code} ao Forno`
+                        : "Selecionar Forno para Vínculo"}
+                    </h3>
+                    <p className="text-xs text-texto-secundario">
+                      Pesquise pelo nome, código ou localização do forno.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsFurnacePickerOpen(false)}
+                  className="p-1.5 rounded-lg text-texto-secundario hover:text-texto hover:bg-superficie-elevada cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Barra de Pesquisa */}
+              <div className="relative">
+                <Search className="w-4 h-4 text-texto-secundario absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={furnacePickerSearch}
+                  onChange={(e) => setFurnacePickerSearch(e.target.value)}
+                  placeholder="Pesquisar forno por nome, código ou unidade..."
+                  autoFocus
+                  className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl pl-10 pr-9 py-2.5 text-sm text-texto placeholder:text-texto-secundario/60 outline-none focus:border-brasa"
+                />
+                {furnacePickerSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setFurnacePickerSearch("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-texto-secundario hover:text-texto cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Container em Lista de Fornos */}
+              <div className="max-h-72 overflow-y-auto custom-scrollbar space-y-2 pr-1">
+                {(() => {
+                  const activeFurnaceId = linkingSensorTarget
+                    ? linkingSensorTarget.furnaceId
+                    : formData.furnaceId;
+
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectFurnaceFromPicker(null)}
+                        className={cn(
+                          "w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer",
+                          !activeFurnaceId
+                            ? "bg-brasa/10 border-brasa/50 text-texto"
+                            : "bg-superficie-elevada/50 border-madeira/40 hover:border-madeira text-texto-secundario hover:text-texto"
+                        )}
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-texto">Nenhum (Pátio Geral)</p>
+                          <p className="text-[11px] text-texto-secundario">
+                            Manter sensor sem vínculo específico de forno
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            "text-xs font-bold px-2.5 py-1 rounded-lg",
+                            !activeFurnaceId
+                              ? "bg-brasa text-carvao-profundo"
+                              : "bg-superficie border border-madeira/50 text-texto-secundario"
+                          )}
+                        >
+                          {!activeFurnaceId ? "Selecionado" : "Selecionar"}
+                        </span>
+                      </button>
+
+                      {filteredFurnacesForPicker.map((f) => {
+                        const isLinked = activeFurnaceId === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => handleSelectFurnaceFromPicker(f.id)}
+                            className={cn(
+                              "w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer",
+                              isLinked
+                                ? "bg-brasa/15 border-brasa/60"
+                                : "bg-superficie-elevada border-madeira/40 hover:border-brasa/40"
+                            )}
+                          >
+                            <div className="min-w-0 pr-3">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-texto truncate">{f.name}</span>
+                                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/30 text-brasa font-bold">
+                                  {f.code}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-texto-secundario truncate mt-0.5">
+                                {f.location || f.unitName} • Capacidade: {(f.capacityKg / 1000).toFixed(1)}t
+                              </p>
+                            </div>
+                            <span
+                              className={cn(
+                                "text-xs font-bold px-3 py-1.5 rounded-lg shrink-0",
+                                isLinked
+                                  ? "bg-brasa text-carvao-profundo"
+                                  : "bg-superficie border border-madeira/50 text-texto hover:border-brasa"
+                              )}
+                            >
+                              {isLinked ? "Vinculado" : "Vincular"}
+                            </span>
+                          </button>
+                        );
+                      })}
+
+                      {filteredFurnacesForPicker.length === 0 && (
+                        <div className="py-8 text-center text-xs text-texto-secundario">
+                          Nenhum forno encontrado para &quot;{furnacePickerSearch}&quot;.
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </motion.div>
           </div>
