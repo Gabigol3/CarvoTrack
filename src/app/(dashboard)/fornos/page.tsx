@@ -136,7 +136,12 @@ export default function FornosPage() {
       progressPercentage: 15,
     });
 
-    showToast(`Carbonização iniciada no forno ${selectedFurnace.name}!`, "success");
+    showToast(`Carbonização iniciada no forno ${selectedFurnace.name} com lote ${lot.code}!`, "success", {
+      title: "Forno Iniciado",
+      notifyCenter: true,
+      category: "forno",
+      href: `/fornos/${selectedFurnace.id}`,
+    });
 
     setIsModalOpen(false);
     setSelectedFurnace(null);
@@ -146,7 +151,12 @@ export default function FornosPage() {
   const handleStopFurnace = (furnace: Furnace) => {
     if (confirm(`Deseja realmente pausar o forno ${furnace.name}? O status mudará para 'Manutenção'.`)) {
       updateFurnace(furnace.id, { status: "maintenance" });
-      showToast(`Forno ${furnace.name} colocado em manutenção.`, "warning");
+      showToast(`Forno ${furnace.name} colocado em manutenção.`, "warning", {
+        title: "Forno em Manutenção",
+        notifyCenter: true,
+        category: "manutencao",
+        href: `/fornos/${furnace.id}`,
+      });
     }
   };
 

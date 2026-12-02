@@ -171,8 +171,14 @@ export default function RelatoriosPage() {
       setIssuedDbReports(updatedList);
 
       showToast(
-        `Relatório "${template.title}" exportado com sucesso em ${format}!`,
-        "success"
+        `Relatório "${template.title}" emitido com sucesso em ${format}!`,
+        "success",
+        {
+          title: "Nota / Relatório Emitido",
+          notifyCenter: true,
+          category: "relatorio",
+          href: "/relatorios",
+        }
       );
     } catch (err) {
       console.error("Erro ao gerar relatório:", err);

@@ -1,20 +1,116 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Bell, ChevronDown, Menu, Check, Factory, Building2, MapPin } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  Bell,
+  ChevronDown,
+  Menu,
+  Check,
+  Factory,
+  MapPin,
+  Flame,
+  Package,
+  Wrench,
+  AlertTriangle,
+  FileText,
+  CheckCircle2,
+  Trash2,
+} from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
+import { useData } from "@/contexts/data-context";
 import { useSidebar } from "@/contexts/sidebar-context";
 import { showToast } from "@/lib/toast";
+import {
+  getNotifications,
+  pushNotification,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  clearNotifications,
+  NOTIFICATIONS_UPDATED_EVENT,
+  type SystemNotification,
+} from "@/lib/notifications";
 import { getUnitsAction, type UnitDetailDTO } from "@/actions/companies";
 import { cn } from "@/lib/utils";
 
+function formatRelativeTime(isoDate: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000));
+  if (diffSec < 60) return "Agora";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `há ${diffHours}h`;
+  return new Date(isoDate).toLocaleDateString("pt-BR");
+}
+
+function NotificationIcon({ category, severity }: { category: SystemNotification["category"]; severity: SystemNotification["severity"] }) {
+  const colorClass =
+    severity === "error"
+      ? "text-red-400 bg-red-500/15 border-red-500/30"
+      : severity === "warning"
+        ? "text-amber-400 bg-amber-500/15 border-amber-500/30"
+        : severity === "success"
+          ? "text-emerald-400 bg-emerald-500/15 border-emerald-500/30"
+          : "text-brasa bg-brasa/15 border-brasa/30";
+
+  const Icon =
+    category === "forno"
+      ? Flame
+      : category === "lote"
+        ? Package
+        : category === "manutencao"
+          ? Wrench
+          : category === "alerta"
+            ? AlertTriangle
+            : category === "relatorio"
+              ? FileText
+              : category === "cadastro"
+                ? CheckCircle2
+                : Bell;
+
+  return (
+    <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border", colorClass)}>
+      <Icon className="w-4 h-4" />
+    </div>
+  );
+}
+
 export function Header() {
+  const router = useRouter();
   const { user, updateUser } = useAuth();
+  const { furnaces } = useData();
   const { toggleSidebar } = useSidebar();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState<SystemNotification[]>([]);
   const [showUnitDropdown, setShowUnitDropdown] = useState(false);
   const [units, setUnits] = useState<UnitDetailDTO[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const alertedFurnacesRef = useRef<Set<string>>(new Set());
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  // Detecta problemas críticos em fornos (alerta / sobreaquecimento) e registra na central
+  useEffect(() => {
+    furnaces.forEach((f) => {
+      const isProblem = f.status === "alert" || (f.currentTemperature !== null && f.currentTemperature >= 520);
+      if (isProblem && !alertedFurnacesRef.current.has(f.id)) {
+        alertedFurnacesRef.current.add(f.id);
+        pushNotification({
+          title: `Alerta no Forno ${f.name}`,
+          message:
+            f.currentTemperature !== null && f.currentTemperature >= 520
+              ? `Temperatura crítica detectada: ${f.currentTemperature}°C (${f.code}).`
+              : `Forno ${f.code} entrou em estado de alerta operacional.`,
+          category: "alerta",
+          severity: "error",
+          href: `/fornos/${f.id}`,
+        });
+      } else if (!isProblem && alertedFurnacesRef.current.has(f.id)) {
+        alertedFurnacesRef.current.delete(f.id);
+      }
+    });
+  }, [furnaces]);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -35,11 +131,26 @@ export function Header() {
     loadUnits();
   }, []);
 
+  // Sincroniza notificações em tempo real
+  useEffect(() => {
+    const sync = () => setNotifications(getNotifications());
+    sync();
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
   // Fecha dropdowns ao clicar fora
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setShowUnitDropdown(false);
+      }
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
+        setShowNotifications(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -149,48 +260,104 @@ export function Header() {
           </div>
 
           {/* Notificações */}
-          <div className="relative">
+          <div className="relative" ref={notificationsRef}>
             <button
-              onClick={() => {
-                setShowNotifications(!showNotifications);
-                if (!showNotifications) {
-                  showToast("Notificações atualizadas", "info");
-                }
-              }}
+              onClick={() => setShowNotifications(!showNotifications)}
               type="button"
               className="relative rounded-full bg-superficie p-2.5 text-texto-secundario hover:text-texto hover:bg-superficie-elevada transition-colors border border-madeira/50 cursor-pointer"
               aria-label="Ver notificações"
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
-              <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-brasa" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brasa text-carvao-profundo text-[10px] font-black flex items-center justify-center shadow-sm">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-superficie border border-madeira/70 p-4 shadow-2xl z-50">
-                <div className="flex items-center justify-between border-b border-madeira/40 pb-2 mb-3">
-                  <span className="text-xs font-bold text-texto uppercase tracking-wider">Notificações</span>
-                  <span className="text-[10px] bg-brasa/20 text-brasa px-2 py-0.5 rounded-full font-bold">1 Nova</span>
-                </div>
-                <div className="flex flex-col gap-2">
-                  <div className="p-2.5 rounded-lg bg-superficie-elevada border border-madeira/30 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-texto mb-1">
-                      <span>Ciclo em andamento</span>
-                      <span className="text-[10px] text-texto-secundario">Agora</span>
-                    </div>
-                    <p className="text-texto-secundario text-[11px]">Sistema de telemetria operacional ativo e monitorando.</p>
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-superficie border border-madeira/70 p-4 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="flex items-center justify-between border-b border-madeira/40 pb-2.5 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-texto uppercase tracking-wider">Notificações</span>
+                    {unreadCount > 0 && (
+                      <span className="text-[10px] bg-brasa/20 text-brasa px-2 py-0.5 rounded-full font-bold">
+                        {unreadCount} {unreadCount === 1 ? "Nova" : "Novas"}
+                      </span>
+                    )}
                   </div>
+                  {notifications.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => clearNotifications()}
+                      className="text-[11px] text-texto-secundario hover:text-red-400 flex items-center gap-1 transition-colors cursor-pointer"
+                      title="Limpar histórico de notificações"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Limpar
+                    </button>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowNotifications(false);
-                    showToast("Todas as notificações foram marcadas como lidas.", "success");
-                  }}
-                  className="mt-3 w-full py-1.5 text-xs text-center text-brasa hover:bg-brasa/10 rounded-lg font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  Marcar como lidas
-                </button>
+
+                {notifications.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <Bell className="w-8 h-8 text-texto-secundario/30 mx-auto mb-2" />
+                    <p className="text-xs text-texto-secundario">Nenhuma notificação registrada.</p>
+                    <p className="text-[11px] text-texto-secundario/70 mt-0.5">
+                      Eventos de fornos, lotes, manutenção e notas aparecerão aqui.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
+                    {notifications.map((notif) => (
+                      <button
+                        key={notif.id}
+                        type="button"
+                        onClick={() => {
+                          markNotificationAsRead(notif.id);
+                          if (notif.href) {
+                            setShowNotifications(false);
+                            router.push(notif.href);
+                          }
+                        }}
+                        className={cn(
+                          "w-full text-left p-2.5 rounded-xl border transition-colors flex items-start gap-2.5 cursor-pointer",
+                          notif.read
+                            ? "bg-superficie-elevada/40 border-madeira/25 opacity-75 hover:opacity-100"
+                            : "bg-superficie-elevada border-brasa/35 hover:border-brasa/60"
+                        )}
+                      >
+                        <NotificationIcon category={notif.category} severity={notif.severity} />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2 mb-0.5">
+                            <span className="text-xs font-bold text-texto truncate">{notif.title}</span>
+                            <span className="text-[10px] text-texto-secundario shrink-0">
+                              {formatRelativeTime(notif.createdAt)}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-texto-secundario leading-snug break-words">
+                            {notif.message}
+                          </p>
+                        </div>
+                        {!notif.read && <span className="w-2 h-2 rounded-full bg-brasa shrink-0 mt-1.5" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markAllNotificationsAsRead();
+                      showToast("Todas as notificações foram marcadas como lidas.", "success");
+                    }}
+                    className="mt-3 w-full py-1.5 text-xs text-center text-brasa hover:bg-brasa/10 rounded-lg font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer border-t border-madeira/25 pt-2.5"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Marcar todas como lidas
+                  </button>
+                )}
               </div>
             )}
           </div>

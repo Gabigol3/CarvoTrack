@@ -138,3 +138,162 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* ─── Animação Foguinho e Faíscas do Mapa Sinóptico ─── */
+.firepit {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.fire {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+
+.fire .flame {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  opacity: 0.9;
+  width: 100%;
+  height: 100%;
+  border-bottom-right-radius: 70%;
+  border-bottom-left-radius: 70%;
+  border-top-left-radius: 70%;
+  transform: rotate(-45deg) skew(-10deg, -10deg);
+  background-color: rgb(255, 34, 0);
+  background-image: linear-gradient(to bottom left, rgba(255, 34, 0, 0.9), rgba(255, 106, 0, 0.7));
+  z-index: 1;
+  animation-iteration-count: infinite;
+  animation-fill-mode: forwards;
+  animation-name: burn-left;
+  animation-duration: 300ms;
+}
+
+.fire .flame:nth-of-type(2n) {
+  animation-name: burn-right;
+  animation-duration: 400ms;
+}
+
+.fire .flame:nth-of-type(2) {
+  height: 80%;
+  width: 80%;
+  left: 10%;
+  background-color: rgb(255, 106, 0);
+  background-image: linear-gradient(to bottom left, rgba(255, 106, 0, 0.9), rgba(255, 200, 0, 0.85));
+  z-index: 2;
+}
+
+.fire .flame:nth-of-type(3) {
+  height: 50%;
+  width: 50%;
+  left: 25%;
+  background-image: linear-gradient(to bottom left, rgb(255, 200, 0), #ffffff);
+  z-index: 3;
+}
+
+.fire .flame:nth-of-type(4) {
+  height: 30%;
+  width: 30%;
+  left: 35%;
+  background-color: #ffffff;
+  background-image: linear-gradient(to bottom left, rgba(255, 255, 255, 0.7), rgba(0, 55, 255, 0.9));
+  opacity: 1;
+  z-index: 4;
+}
+
+.fire .spark {
+  position: absolute;
+  bottom: 46%;
+  left: 15%;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 9999px;
+  background-color: rgba(255, 106, 0, 0.85);
+  animation-name: fly-up-burnout-1;
+  animation-duration: 3.5s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-delay: 0.4s;
+}
+
+.fire .spark:nth-of-type(2n) {
+  animation-name: fly-up-burnout-2;
+  animation-duration: 4.2s;
+  animation-delay: 1s;
+}
+.fire .spark:nth-of-type(3n) {
+  animation-delay: 1.9s;
+  animation-duration: 4s;
+  left: 55%;
+}
+.fire .spark:nth-of-type(4n) {
+  animation-delay: 2.6s;
+  animation-duration: 3.6s;
+  left: 88%;
+}
+.fire .spark:nth-of-type(5n) {
+  animation-delay: 1.4s;
+  animation-duration: 3.8s;
+  left: 22%;
+}
+.fire .spark:nth-of-type(6n) {
+  animation-delay: 2.2s;
+  left: 61%;
+}
+.fire .spark:nth-of-type(7n) {
+  animation-delay: 0.8s;
+  animation-duration: 2.8s;
+  left: 64%;
+}
+.fire .spark:nth-of-type(8n) {
+  animation-delay: 3s;
+  left: 19%;
+}
+.fire .spark:nth-of-type(9n) {
+  animation-delay: 2.4s;
+  animation-duration: 3.4s;
+  left: 22%;
+}
+.fire .spark:nth-of-type(10n) {
+  animation-delay: 3.2s;
+  left: 61%;
+}
+.fire .spark:nth-of-type(11n) {
+  animation-delay: 1.7s;
+  animation-duration: 4s;
+  left: 81%;
+}
+.fire .spark:nth-of-type(12n) {
+  animation-delay: 2s;
+  left: 85%;
+}
+
+@keyframes burn-left {
+  0%, 100% { transform: rotate(-45deg) skew(-10deg, -10deg) scale(1); }
+  30%, 60% { transform: rotate(-44deg) skew(-12deg, -12deg) scale(1.03); }
+}
+
+@keyframes burn-right {
+  0%, 100% { transform: rotate(-45deg) skew(-10deg, -10deg) scale(1); }
+  30%, 60% { transform: rotate(-46deg) skew(-6deg, -6deg) scale(1.03); }
+}
+
+@keyframes fly-up-burnout-1 {
+  0% { transform: translate(0, 0); opacity: 1; }
+  33% { transform: translate(6px, -22px); }
+  66% { transform: translate(0, -44px); opacity: 0.65; }
+  100% { transform: translate(3px, -64px); opacity: 0; }
+}
+
+@keyframes fly-up-burnout-2 {
+  0% { transform: translate(0, 0); opacity: 1; }
+  50% { transform: translate(-5px, -26px); }
+  80% { transform: translate(-2px, -44px); opacity: 0.6; }
+  100% { transform: translate(-3px, -54px); opacity: 0; }
+}

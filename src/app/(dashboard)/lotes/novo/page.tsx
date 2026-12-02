@@ -161,14 +161,18 @@ export default function NovoLotePage() {
     };
 
     const ok = await addLot(newLot);
-    if (ok) {
-      showToast(
-        `Lote ${newLot.code} (${newLot.woodType}) cadastrado e salvo com sucesso no PostgreSQL!`,
-        "success"
-      );
-    } else {
-      showToast(`Lote ${newLot.code} salvo.`, "success");
-    }
+    showToast(
+      ok
+        ? `Lote ${newLot.code} (${newLot.woodType}) cadastrado e salvo com sucesso!`
+        : `Lote ${newLot.code} salvo.`,
+      "success",
+      {
+        title: "Lote Cadastrado",
+        notifyCenter: true,
+        category: "lote",
+        href: "/lotes",
+      }
+    );
     router.push("/lotes");
   };
 

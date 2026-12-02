@@ -204,7 +204,12 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
       progressPercentage: 15,
     });
 
-    showToast(`Batelada iniciada no forno ${furnace.name} com lote ${selectedLot.code}!`, "success");
+    showToast(`Batelada iniciada no forno ${furnace.name} com lote ${selectedLot.code}!`, "success", {
+      title: "Forno Iniciado",
+      notifyCenter: true,
+      category: "forno",
+      href: `/fornos/${furnace.id}`,
+    });
     setIsStartModalOpen(false);
     setSelectedLotId("");
   };

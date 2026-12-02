@@ -116,11 +116,18 @@ export default function NovoFornoPage() {
     };
 
     const ok = await addFurnace(newFurnace);
-    if (ok) {
-      showToast(`Forno ${newFurnace.name} (${newFurnace.code}) cadastrado e salvo com sucesso!`, "success");
-    } else {
-      showToast(`Forno ${newFurnace.name} salvo.`, "success");
-    }
+    showToast(
+      ok
+        ? `Forno ${newFurnace.name} (${newFurnace.code}) cadastrado e salvo com sucesso!`
+        : `Forno ${newFurnace.name} salvo.`,
+      "success",
+      {
+        title: "Forno Cadastrado",
+        notifyCenter: true,
+        category: "cadastro",
+        href: "/fornos",
+      }
+    );
     router.push("/fornos");
   };
 

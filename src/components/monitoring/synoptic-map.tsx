@@ -128,62 +128,15 @@ export function SynopticMap({ furnaces, selectedFurnaceId, onSelectFurnace }: Sy
             Bateria Norte (Fornos 01 a 0{northBattery.length})
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {northBattery.map((furnace) => {
-              const theme = getStatusColor(furnace.status, furnace.currentTemperature);
-              const isSelected = selectedFurnaceId === furnace.id;
-
-              return (
-                <div
-                  key={furnace.id}
-                  onClick={() => onSelectFurnace(furnace)}
-                  className={cn(
-                    "p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-3 relative",
-                    theme.bg,
-                    theme.border,
-                    isSelected ? "ring-2 ring-brasa ring-offset-2 ring-offset-superficie scale-102" : "hover:scale-101",
-                    theme.glow
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-texto">{furnace.code}</span>
-                    <span
-                      className={cn(
-                        "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase",
-                        theme.text,
-                        "bg-black/30"
-                      )}
-                    >
-                      {furnace.status}
-                    </span>
-                  </div>
-
-                  {/* Silhueta Gráfica da Cúpula do Forno */}
-                  <div className="flex items-center justify-center py-2">
-                    <svg viewBox="0 0 100 65" className="w-20 h-14">
-                      {/* Cúpula de alvenaria */}
-                      <path
-                        d="M 10 55 C 10 20, 90 20, 90 55 Z"
-                        className={cn(theme.fill, "opacity-75")}
-                      />
-                      {/* Chaminé central */}
-                      <rect x="44" y="5" width="12" height="20" rx="2" className={cn(theme.fill, "opacity-90")} />
-                      {/* Fumaça/gás se produzindo */}
-                      {["carbonization", "drying", "producing"].includes(furnace.status) && (
-                        <circle cx="50" cy="4" r="3" className="fill-amber-400 animate-ping opacity-60" />
-                      )}
-                    </svg>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
-                    <span className="text-texto-secundario flex items-center gap-1">
-                      <Thermometer className="w-3.5 h-3.5" />
-                      {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "Amb."}
-                    </span>
-                    <span className="font-bold text-texto">{furnace.progressPercentage}%</span>
-                  </div>
-                </div>
-              );
-            })}
+            {northBattery.map((furnace) => (
+              <SynopticFurnaceCard
+                key={furnace.id}
+                furnace={furnace}
+                theme={getStatusColor(furnace.status, furnace.currentTemperature)}
+                isSelected={selectedFurnaceId === furnace.id}
+                onSelect={onSelectFurnace}
+              />
+            ))}
           </div>
         </div>
 
@@ -206,61 +159,129 @@ export function SynopticMap({ furnaces, selectedFurnaceId, onSelectFurnace }: Sy
               Bateria Sul (Fornos {String(northBattery.length + 1).padStart(2, "0")} em diante)
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {southBattery.map((furnace) => {
-                const theme = getStatusColor(furnace.status, furnace.currentTemperature);
-                const isSelected = selectedFurnaceId === furnace.id;
-
-                return (
-                  <div
-                    key={furnace.id}
-                    onClick={() => onSelectFurnace(furnace)}
-                    className={cn(
-                      "p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-3 relative",
-                      theme.bg,
-                      theme.border,
-                      isSelected ? "ring-2 ring-brasa ring-offset-2 ring-offset-superficie scale-102" : "hover:scale-101",
-                      theme.glow
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-texto">{furnace.code}</span>
-                      <span
-                        className={cn(
-                          "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase",
-                          theme.text,
-                          "bg-black/30"
-                        )}
-                      >
-                        {furnace.status}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-center py-2">
-                      <svg viewBox="0 0 100 65" className="w-20 h-14">
-                        <path
-                          d="M 10 55 C 10 20, 90 20, 90 55 Z"
-                          className={cn(theme.fill, "opacity-75")}
-                        />
-                        <rect x="44" y="5" width="12" height="20" rx="2" className={cn(theme.fill, "opacity-90")} />
-                        {["carbonization", "drying", "producing"].includes(furnace.status) && (
-                          <circle cx="50" cy="4" r="3" className="fill-amber-400 animate-ping opacity-60" />
-                        )}
-                      </svg>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
-                      <span className="text-texto-secundario flex items-center gap-1">
-                        <Thermometer className="w-3.5 h-3.5" />
-                        {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "Amb."}
-                      </span>
-                      <span className="font-bold text-texto">{furnace.progressPercentage}%</span>
-                    </div>
-                  </div>
-                );
-              })}
+              {southBattery.map((furnace) => (
+                <SynopticFurnaceCard
+                  key={furnace.id}
+                  furnace={furnace}
+                  theme={getStatusColor(furnace.status, furnace.currentTemperature)}
+                  isSelected={selectedFurnaceId === furnace.id}
+                  onSelect={onSelectFurnace}
+                />
+              ))}
             </div>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+function SynopticFurnaceCard({
+  furnace,
+  theme,
+  isSelected,
+  onSelect,
+}: {
+  furnace: Furnace;
+  theme: { fill: string; stroke: string; bg: string; border: string; glow: string; text: string };
+  isSelected: boolean;
+  onSelect: (furnace: Furnace) => void;
+}) {
+  const isBurning = ["carbonization", "drying", "producing", "alert"].includes(furnace.status);
+  const hasWoodInside = isBurning || ["loading", "cooling", "finished"].includes(furnace.status);
+
+  return (
+    <div
+      onClick={() => onSelect(furnace)}
+      className={cn(
+        "p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-3 relative",
+        theme.bg,
+        theme.border,
+        isSelected ? "ring-2 ring-brasa ring-offset-2 ring-offset-superficie scale-102" : "hover:scale-101",
+        theme.glow
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-extrabold text-texto">{furnace.code}</span>
+        <span
+          className={cn(
+            "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase",
+            theme.text,
+            "bg-black/30"
+          )}
+        >
+          {furnace.status}
+        </span>
+      </div>
+
+      {/* Silhueta Gráfica da Cúpula do Forno com Foguinho no Topo e Madeiras Internas */}
+      <div className="flex items-center justify-center pt-5 pb-1">
+        <div className="relative w-24 h-16 flex items-end justify-center">
+          {isBurning && (
+            <div className="firepit" aria-hidden="true">
+              <div className="fire">
+                <div className="flame" />
+                <div className="flame" />
+                <div className="flame" />
+                <div className="flame" />
+                {Array.from({ length: 12 }).map((_, idx) => (
+                  <div key={idx} className="spark" />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <svg viewBox="0 0 110 70" className="w-24 h-16 overflow-visible">
+            {/* Chaminé central no topo */}
+            <rect x="49" y="4" width="12" height="18" rx="2" className={cn(theme.fill, "opacity-90")} />
+
+            {/* Cúpula externa do forno */}
+            <path
+              d="M 10 64 C 10 20, 100 20, 100 64 Z"
+              className={cn(theme.fill, "opacity-75")}
+            />
+
+            {/* Câmara interna (corte frontal) com madeiras empilhadas */}
+            <path
+              d="M 24 64 C 24 36, 86 36, 86 64 Z"
+              className="fill-[#140e0a]/90 stroke-black/40"
+              strokeWidth="1"
+            />
+
+            {hasWoodInside && (
+              <g>
+                {/* Brilho de brasa na base quando em combustão */}
+                {isBurning && (
+                  <ellipse
+                    cx="55"
+                    cy="61"
+                    rx="24"
+                    ry="4"
+                    className="fill-orange-500/45 animate-pulse"
+                  />
+                )}
+                {/* Pilha de toras de madeira dentro do forno */}
+                {/* Fileira inferior */}
+                <rect x="33" y="55" width="14" height="5.5" rx="2.5" className="fill-[#7c4d2b] stroke-[#4a2b14]" strokeWidth="0.8" />
+                <rect x="48" y="55" width="14" height="5.5" rx="2.5" className="fill-[#8b5a34] stroke-[#4a2b14]" strokeWidth="0.8" />
+                <rect x="63" y="55" width="14" height="5.5" rx="2.5" className="fill-[#6e4222] stroke-[#4a2b14]" strokeWidth="0.8" />
+                {/* Fileira do meio */}
+                <rect x="40" y="49.5" width="14" height="5.5" rx="2.5" className="fill-[#9a673f] stroke-[#4a2b14]" strokeWidth="0.8" />
+                <rect x="55" y="49.5" width="14" height="5.5" rx="2.5" className="fill-[#7c4d2b] stroke-[#4a2b14]" strokeWidth="0.8" />
+                {/* Tora do topo */}
+                <rect x="48" y="44" width="14" height="5.5" rx="2.5" className="fill-[#a87449] stroke-[#4a2b14]" strokeWidth="0.8" />
+              </g>
+            )}
+          </svg>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+        <span className="text-texto-secundario flex items-center gap-1">
+          <Thermometer className="w-3.5 h-3.5" />
+          {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "Amb."}
+        </span>
+        <span className="font-bold text-texto">{furnace.progressPercentage}%</span>
       </div>
     </div>
   );

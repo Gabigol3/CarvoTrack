@@ -209,7 +209,12 @@ export default function MonitoramentoPage() {
       updateFurnace(furnace.id, {
         status: "maintenance",
       });
-      showToast(`Forno ${furnace.name} alterado para Manutenção.`, "warning");
+      showToast(`Forno ${furnace.name} alterado para Manutenção.`, "warning", {
+        title: "Forno em Manutenção",
+        notifyCenter: true,
+        category: "manutencao",
+        href: `/fornos/${furnace.id}`,
+      });
     },
     [updateFurnace]
   );

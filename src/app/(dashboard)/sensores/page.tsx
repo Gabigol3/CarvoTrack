@@ -207,7 +207,12 @@ export default function SensoresPage() {
         createdAt: new Date().toISOString(),
       };
       await addSensor(newSensor);
-      showToast(`Sensor ${newSensor.code} cadastrado com sucesso!`, "success");
+      showToast(`Sensor ${newSensor.code} (${newSensor.name}) cadastrado com sucesso!`, "success", {
+        title: "Sensor Cadastrado",
+        notifyCenter: true,
+        category: "cadastro",
+        href: "/sensores",
+      });
     }
     setIsModalOpen(false);
   };
