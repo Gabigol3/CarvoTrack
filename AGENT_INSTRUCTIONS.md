@@ -7,7 +7,7 @@
 ## 📌 Regras Globais e Imutáveis
 1. **DADOS REAIS**: NÃO criar nem injetar dados fictícios/mockados desnecessariamente.
 2. **BOTÕES SEMPRE FUNCIONAIS**: Não criar botões sem `onClick` ou sem funcionalidade completa vinculada.
-3. **TEXTOS E ACENTUAÇÃO UTF-8**: Todo o código fonte e strings em português devem estar com codificação UTF-8 válida, sem caracteres corrompidos (`ç`, `ã`, `é`, `ó`, etc.).
+3. **TEXTOS E ACENTUAÇÃO UTF-8**: Todo o código fonte e strings em português devem estar com codificação UTF-8 válida, sem caracteres corrompidos (`ç`, `ã`, `é`, `ó`, etc.). 
 4. **LOGOMARCA REAL**: Utilizar sempre a imagem real da logo (`/logo.png` em `public/logo.png`) para a identidade visual do sistema, tanto no estado recolhido quanto no expandido, evitando divs de texto substitutas.
 5. **BANCO DE DADOS E PRISMA**: O projeto utiliza PostgreSQL na nuvem (Neon/Supabase) gerenciado via Prisma ORM v6 (`prisma/schema.prisma`). O client singleton reside em `src/lib/prisma.ts`.
 
