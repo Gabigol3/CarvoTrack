@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   X,
   RefreshCw,
+  Edit2,
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -31,6 +32,11 @@ import { showToast } from "@/lib/toast";
 import { SynopticMap } from "@/components/monitoring/synoptic-map";
 import { acknowledgeAlarmAction } from "@/actions/furnaces";
 import { calculateNextPyrolysisStage } from "@/domain/pyrolysis";
+import {
+  computeTimedCarbonizationState,
+  getPlannedBurnDays,
+  estimatePeakTemperatureForDays,
+} from "@/lib/furnace-validation";
 
 function RealtimeTimer({ startedAt, className }: { startedAt: string | null; className?: string }) {
   const [timeStr, setTimeStr] = useState(() => {
@@ -89,6 +95,10 @@ export default function MonitoramentoPage() {
   const [ackJustification, setAckJustification] = useState("");
   const [isSubmittingAck, setIsSubmittingAck] = useState(false);
 
+  // Modal Editar Dias de Queima
+  const [editingDaysFurnace, setEditingDaysFurnace] = useState<Furnace | null>(null);
+  const [editDaysValue, setEditDaysValue] = useState<number>(3);
+
   // Fornos em condição de alarme (> 520°C ou status ALERTA)
   const alarmFurnaces = useMemo(() => {
     return furnaces.filter(
@@ -117,7 +127,7 @@ export default function MonitoramentoPage() {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.35);
-    } catch {}
+    } catch { }
   }, [soundEnabled]);
 
   useEffect(() => {
@@ -152,9 +162,9 @@ export default function MonitoramentoPage() {
               }
             });
           }
-        } catch {}
+        } catch { }
       };
-    } catch {}
+    } catch { }
 
     return () => {
       if (es) es.close();
@@ -166,6 +176,85 @@ export default function MonitoramentoPage() {
   const availableFurnaces = furnaces.filter((f) => f.status === "available");
   const finishedFurnaces = furnaces.filter((f) => f.status === "finished");
   const maintenanceFurnaces = furnaces.filter((f) => f.status === "maintenance");
+
+  // Avanço automático de etapa & simulação relativa de temperatura com base no timer
+  useEffect(() => {
+    const syncTimedStages = () => {
+      const nowMs = Date.now();
+      furnaces.forEach((f) => {
+        if (!activeStatuses.includes(f.status) || !f.operationStartedAt) return;
+        const nextState = computeTimedCarbonizationState({
+          operationStartedAt: f.operationStartedAt,
+          estimatedCompletionAt: f.estimatedCompletionAt,
+          maxTemperature: f.maxTemperature,
+          nowMs,
+        });
+
+        const hasChanges =
+          nextState.progressPercentage !== f.progressPercentage ||
+          nextState.status !== f.status ||
+          nextState.stage !== f.currentStage ||
+          nextState.simulatedTemperature !== f.currentTemperature;
+
+        if (hasChanges) {
+          updateFurnace(f.id, {
+            progressPercentage: nextState.progressPercentage,
+            status: nextState.status,
+            currentStage: nextState.stage,
+            currentTemperature: nextState.simulatedTemperature,
+          });
+        }
+      });
+    };
+
+    syncTimedStages();
+    const timer = setInterval(syncTimedStages, 15000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [furnaces, updateFurnace]);
+
+  const openEditDaysModal = (furnace: Furnace) => {
+    setEditingDaysFurnace(furnace);
+    setEditDaysValue(getPlannedBurnDays(furnace.operationStartedAt, furnace.estimatedCompletionAt));
+  };
+
+  const handleSaveBurnDays = () => {
+    if (!editingDaysFurnace) return;
+    const safeDays = Math.max(1, Math.min(15, Number(editDaysValue) || 3));
+    const startMs = editingDaysFurnace.operationStartedAt
+      ? new Date(editingDaysFurnace.operationStartedAt).getTime()
+      : Date.now();
+    const newEndIso = new Date(startMs + safeDays * 24 * 3600 * 1000).toISOString();
+
+    const nextState = computeTimedCarbonizationState({
+      operationStartedAt: editingDaysFurnace.operationStartedAt || new Date(startMs).toISOString(),
+      estimatedCompletionAt: newEndIso,
+      maxTemperature: editingDaysFurnace.maxTemperature,
+    });
+
+    updateFurnace(editingDaysFurnace.id, {
+      estimatedCompletionAt: newEndIso,
+      progressPercentage: nextState.progressPercentage,
+      status: nextState.status,
+      currentStage: nextState.stage,
+      currentTemperature: nextState.simulatedTemperature,
+    });
+
+    const thermal = estimatePeakTemperatureForDays(safeDays, editingDaysFurnace.maxTemperature);
+    showToast(
+      thermal.isOverheating
+        ? `Duração ajustada para ${safeDays} dias — Atenção: risco de superaquecimento (~${thermal.peakTemp}°C > ${thermal.maxTemp}°C)!`
+        : `Duração da queima atualizada para ${safeDays} dias (${editingDaysFurnace.name}).`,
+      thermal.isOverheating ? "warning" : "success",
+      {
+        title: thermal.isOverheating ? "Alerta Térmico de Duração" : "Duração Atualizada",
+        notifyCenter: thermal.isOverheating,
+        category: thermal.isOverheating ? "alerta" : "forno",
+        href: `/fornos/${editingDaysFurnace.id}`,
+      }
+    );
+    setEditingDaysFurnace(null);
+  };
 
   const handleAdvanceStage = useCallback(
     (furnace: Furnace) => {
@@ -550,7 +639,18 @@ export default function MonitoramentoPage() {
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <RealtimeTimer startedAt={furnace.operationStartedAt} className="text-xs" />
+                            <div className="flex items-center gap-1.5">
+                              <RealtimeTimer startedAt={furnace.operationStartedAt} className="text-xs" />
+                              <button
+                                type="button"
+                                onClick={() => openEditDaysModal(furnace)}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-superficie-elevada border border-madeira/50 text-[10px] font-bold text-brasa hover:bg-brasa/10 cursor-pointer"
+                                title="Editar dias programados"
+                              >
+                                {getPlannedBurnDays(furnace.operationStartedAt, furnace.estimatedCompletionAt)}d
+                                <Edit2 className="w-2.5 h-2.5" />
+                              </button>
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             <span className="font-mono font-bold text-sm text-brasa">
@@ -655,16 +755,35 @@ export default function MonitoramentoPage() {
                           <span className="text-[9px] uppercase tracking-wider text-texto-secundario font-bold flex items-center gap-1 mb-0.5">
                             <Clock className="w-3 h-3 text-ambar" />
                             Tempo Ativo
+                            <button
+                              type="button"
+                              onClick={() => openEditDaysModal(furnace)}
+                              className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-superficie border border-madeira/60 text-[9px] font-bold text-brasa hover:border-brasa cursor-pointer"
+                              title="Editar dias de queima"
+                            >
+                              {getPlannedBurnDays(furnace.operationStartedAt, furnace.estimatedCompletionAt)}d
+                              <Edit2 className="w-2.5 h-2.5" />
+                            </button>
                           </span>
                           <RealtimeTimer startedAt={furnace.operationStartedAt} className="text-sm" />
                         </div>
 
                         <div className="flex flex-col items-end">
                           <span className="text-[9px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5">
-                            Temp. Interna
+                            Temp. / Limite
                           </span>
-                          <span className="text-base font-bold font-mono text-brasa">
+                          <span
+                            className={cn(
+                              "text-base font-bold font-mono",
+                              (furnace.currentTemperature ?? 0) > (furnace.maxTemperature ?? 500)
+                                ? "text-red-400"
+                                : "text-brasa"
+                            )}
+                          >
                             {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "—"}
+                            <span className="text-[10px] text-texto-secundario font-normal ml-1">
+                              / {furnace.maxTemperature ?? 500}°C
+                            </span>
                           </span>
                         </div>
                       </div>
@@ -723,6 +842,106 @@ export default function MonitoramentoPage() {
           )}
         </div>
       )}
+
+      {/* Modal Editar Dias de Queima do Forno em Carbonização */}
+      <AnimatePresence>
+        {editingDaysFurnace && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md bg-superficie rounded-3xl border border-madeira/60 p-6 shadow-2xl space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-madeira/30 pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-texto">
+                    Ajustar Dias de Queima — {editingDaysFurnace.name}
+                  </h3>
+                  <p className="text-xs text-texto-secundario mt-0.5">
+                    O timer e a temperatura simulada serão recalculados automaticamente.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingDaysFurnace(null)}
+                  className="p-1 rounded-lg text-texto-secundario hover:text-texto cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {(() => {
+                const thermal = estimatePeakTemperatureForDays(editDaysValue, editingDaysFurnace.maxTemperature);
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between bg-superficie-elevada rounded-2xl p-4 border border-madeira/50">
+                      <span className="text-xs font-bold text-texto">Duração Total (Dias)</span>
+                      <div className="flex items-center gap-2 bg-carvao-profundo/70 border border-madeira/60 rounded-xl p-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditDaysValue((d) => Math.max(1, d - 1))}
+                          className="w-8 h-8 rounded-lg bg-superficie hover:bg-madeira/40 text-texto font-bold cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={15}
+                          value={editDaysValue}
+                          onChange={(e) => setEditDaysValue(Math.max(1, Math.min(15, Number(e.target.value) || 1)))}
+                          className="w-12 text-center bg-transparent text-base font-black text-brasa outline-none font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setEditDaysValue((d) => Math.min(15, d + 1))}
+                          className="w-8 h-8 rounded-lg bg-superficie hover:bg-madeira/40 text-texto font-bold cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs px-1">
+                      <span className="text-texto-secundario">Pico estimado / Limite do forno:</span>
+                      <span className={cn("font-bold font-mono", thermal.isOverheating ? "text-red-400" : "text-emerald-400")}>
+                        ~{thermal.peakTemp}°C / {thermal.maxTemp}°C
+                      </span>
+                    </div>
+
+                    {thermal.isOverheating && (
+                      <div className="flex items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-400">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                          Atenção: {editDaysValue} dias podem gerar superaquecimento acima do limite de {thermal.maxTemp}°C!
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div className="flex gap-3 justify-end pt-2 border-t border-madeira/30">
+                <button
+                  type="button"
+                  onClick={() => setEditingDaysFurnace(null)}
+                  className="px-4 py-2 rounded-xl bg-superficie-elevada border border-madeira/50 text-xs font-semibold text-texto-secundario hover:text-texto cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveBurnDays}
+                  className="px-5 py-2 rounded-xl bg-brasa text-carvao-profundo text-xs font-bold hover:bg-brasa/90 cursor-pointer"
+                >
+                  Salvar Dias
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Drawer / Painel Lateral de Forno Selecionado no Mapa Sinóptico */}
       <AnimatePresence>

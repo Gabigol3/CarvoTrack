@@ -49,6 +49,7 @@ export default function NovoFornoPage() {
     name: "",
     unitId: "unit_001",
     capacityKg: String(furnaceConfig.defaultCapacityKg || "45000"),
+    maxTemperature: "500",
     model: FURNACE_MODELS[0],
     type: FURNACE_TYPES[0],
   });
@@ -70,6 +71,7 @@ export default function NovoFornoPage() {
     const errs: Record<string, string> = {};
     if (!form.name.trim()) errs.name = "Informe o nome do forno";
     if (!form.capacityKg || Number(form.capacityKg) <= 0) errs.capacityKg = "Informe a capacidade em kg";
+    if (!form.maxTemperature || Number(form.maxTemperature) < 100) errs.maxTemperature = "Informe o limite térmico (mín. 100°C)";
     return errs;
   };
 
@@ -101,6 +103,7 @@ export default function NovoFornoPage() {
       status: "available",
       currentTemperature: 28,
       targetTemperature: null,
+      maxTemperature: Number(form.maxTemperature) || 500,
       currentBatchCode: null,
       currentLotId: null,
       progressPercentage: 0,
@@ -244,6 +247,24 @@ export default function NovoFornoPage() {
               onChange={(val) => setField("type", val)}
               options={FURNACE_TYPES.map((t) => ({ value: t, label: t }))}
             />
+          </div>
+
+          <div>
+            <label className={labelClass}>Limite Máximo de Temperatura (°C) *</label>
+            <input
+              type="number"
+              min="100"
+              max="1200"
+              step="10"
+              value={form.maxTemperature}
+              onChange={(e) => setField("maxTemperature", e.target.value)}
+              placeholder="Ex: 500"
+              className={cn(inputClass, errors.maxTemperature && "border-red-500/50")}
+            />
+            {errors.maxTemperature && <p className="text-xs text-red-400 mt-1">{errors.maxTemperature}</p>}
+            <p className="text-[10px] text-texto-secundario mt-1">
+              Usado para monitorar risco de superaquecimento conforme a duração da carbonização.
+            </p>
           </div>
         </div>
 

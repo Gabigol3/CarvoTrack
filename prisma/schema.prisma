@@ -151,6 +151,7 @@ model Forno {
   status                  StatusForno @default(LIVRE)
   temperaturaAtual        Decimal?    @map("temperatura_atual") @db.Decimal(6, 2)
   temperaturaAlvo         Decimal?    @map("temperatura_alvo") @db.Decimal(6, 2)
+  temperaturaMaxima       Decimal?    @map("temperatura_maxima") @db.Decimal(6, 2)
   percentualProgresso     Decimal     @default(0) @map("percentual_progresso") @db.Decimal(5, 2)
   etapaAtual              String?     @map("etapa_atual")
   inicioOperacao          DateTime?   @map("inicio_operacao")

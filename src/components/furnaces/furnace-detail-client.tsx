@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import { canManageFurnaces } from "@/lib/permissions";
 import { deleteFurnaceAction } from "@/actions/furnaces";
-import { validateFurnaceLotCapacity } from "@/lib/furnace-validation";
+import { validateFurnaceLotCapacity, estimatePeakTemperatureForDays } from "@/lib/furnace-validation";
 import {
   ArrowLeft,
   Flame,
@@ -93,6 +93,7 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
 
   // Form states
   const [selectedLotId, setSelectedLotId] = useState("");
+  const [burnDays, setBurnDays] = useState(3);
   const [selectedSensorId, setSelectedSensorId] = useState("");
   const [tempInput, setTempInput] = useState(
     furnace?.currentTemperature ? String(furnace.currentTemperature) : "450"
@@ -182,17 +183,19 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
     }
 
     const now = new Date().toISOString();
+    const safeDays = Math.max(1, Math.min(15, Number(burnDays) || 3));
+    const thermal = estimatePeakTemperatureForDays(safeDays, furnace.maxTemperature);
 
     updateFurnace(furnace.id, {
-      status: "producing",
+      status: "loading",
       currentBatchCode: selectedLot.code,
       currentLotId: selectedLot.id,
       currentStage: "Carregamento e Ignição",
       progressPercentage: 15,
       currentTemperature: 150,
-      targetTemperature: 450,
+      targetTemperature: Math.min(thermal.maxTemp, 450),
       operationStartedAt: now,
-      estimatedCompletionAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+      estimatedCompletionAt: new Date(Date.now() + safeDays * 24 * 3600 * 1000).toISOString(),
       operatorName: "Operador de Turno",
     });
 
@@ -1094,6 +1097,56 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
                   </p>
                 )}
               </div>
+
+              {/* Display Box de Dias de Queima */}
+              {(() => {
+                const thermal = estimatePeakTemperatureForDays(burnDays, furnace.maxTemperature);
+                return (
+                  <div className="rounded-2xl bg-superficie-elevada/80 border border-madeira/50 p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-bold text-texto block">Duração da Queima (Dias)</span>
+                        <span className="text-[11px] text-texto-secundario">Avanço automático por timer</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 bg-carvao-profundo/70 border border-madeira/60 rounded-xl p-1">
+                        <button
+                          type="button"
+                          onClick={() => setBurnDays((d) => Math.max(1, d - 1))}
+                          className="w-7 h-7 rounded-lg bg-superficie hover:bg-madeira/40 text-texto font-bold text-sm cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={15}
+                          value={burnDays}
+                          onChange={(e) => setBurnDays(Math.max(1, Math.min(15, Number(e.target.value) || 1)))}
+                          className="w-10 text-center bg-transparent text-sm font-black text-brasa outline-none font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setBurnDays((d) => Math.min(15, d + 1))}
+                          className="w-7 h-7 rounded-lg bg-superficie hover:bg-madeira/40 text-texto font-bold text-sm cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] pt-2 border-t border-madeira/30">
+                      <span className="text-texto-secundario">Pico estimado / Limite do forno:</span>
+                      <span className={cn("font-bold font-mono", thermal.isOverheating ? "text-red-400" : "text-emerald-400")}>
+                        ~{thermal.peakTemp}°C / {thermal.maxTemp}°C
+                      </span>
+                    </div>
+                    {thermal.isOverheating && (
+                      <p className="text-[11px] text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-2">
+                        Risco de superaquecimento: {burnDays} dias podem ultrapassar o limite de {thermal.maxTemp}°C.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="flex gap-3 justify-end pt-3 border-t border-madeira/30">
                 <button

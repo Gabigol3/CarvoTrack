@@ -51,6 +51,7 @@ export interface Furnace {
   status: FurnaceOperationalStatus;
   currentTemperature: number | null;
   targetTemperature: number | null;
+  maxTemperature?: number | null;
   currentBatchCode: string | null;
   currentLotId: string | null;
   progressPercentage: number;

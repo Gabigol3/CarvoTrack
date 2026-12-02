@@ -30,7 +30,10 @@ import { showToast } from "@/lib/toast";
 import { ServerPagination } from "@/components/shared/pagination";
 import { ModernSelect } from "@/components/shared/modern-select";
 import type { Furnace } from "@/types/furnace";
-import { validateFurnaceLotCapacity } from "@/lib/furnace-validation";
+import {
+  validateFurnaceLotCapacity,
+  estimatePeakTemperatureForDays,
+} from "@/lib/furnace-validation";
 
 const FURNACE_MODELS = [
   "Tradicional Superfície",
@@ -53,12 +56,14 @@ export default function FornosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedFurnace, setSelectedFurnace] = useState<Furnace | null>(null);
   const [selectedLotId, setSelectedLotId] = useState("");
+  const [burnDays, setBurnDays] = useState<number>(3);
 
   // Modal Alterar / Editar Forno
   const [editingFurnace, setEditingFurnace] = useState<Furnace | null>(null);
   const [editForm, setEditForm] = useState({
     name: "",
     capacityKg: 45000,
+    maxTemperature: 500,
     model: "Tradicional Superfície",
     type: "Alvenaria",
     location: "Unidade Matriz",
@@ -112,18 +117,20 @@ export default function FornosPage() {
     }
 
     const now = new Date().toISOString();
+    const safeDays = Math.max(1, Math.min(15, Number(burnDays) || 3));
+    const thermalPreview = estimatePeakTemperatureForDays(safeDays, selectedFurnace.maxTemperature);
 
-    // Atualiza Forno iniciando na 1ª fase com telemetria
+    // Atualiza Forno iniciando na 1ª fase com telemetria e timer programado
     updateFurnace(selectedFurnace.id, {
-      status: "producing",
+      status: "loading",
       currentBatchCode: lot.code,
       currentLotId: lot.id,
       currentStage: "Carregamento e Ignição",
       progressPercentage: 15,
       currentTemperature: 150,
-      targetTemperature: 450,
+      targetTemperature: Math.min(thermalPreview.maxTemp, 450),
       operationStartedAt: now,
-      estimatedCompletionAt: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+      estimatedCompletionAt: new Date(Date.now() + safeDays * 24 * 3600 * 1000).toISOString(),
       operatorName: user?.name || "Operador de Turno",
     });
 
@@ -220,6 +227,7 @@ export default function FornosPage() {
   const openModal = (furnace: Furnace) => {
     setSelectedFurnace(furnace);
     setSelectedLotId("");
+    setBurnDays(3);
     setIsModalOpen(true);
   };
 
@@ -229,6 +237,7 @@ export default function FornosPage() {
     setEditForm({
       name: furnace.name,
       capacityKg: furnace.capacityKg,
+      maxTemperature: furnace.maxTemperature ?? 500,
       model: furnace.model || "Tradicional Superfície",
       type: furnace.type || "Alvenaria",
       location: furnace.location || "Unidade Matriz",
@@ -249,6 +258,7 @@ export default function FornosPage() {
       const res = await updateFurnaceAction(editingFurnace.id, {
         name: editForm.name.trim(),
         capacityKg: Number(editForm.capacityKg),
+        maxTemperature: Number(editForm.maxTemperature) || 500,
         model: editForm.model,
         type: editForm.type,
         location: editForm.location.trim(),
@@ -258,6 +268,7 @@ export default function FornosPage() {
         updateFurnace(editingFurnace.id, {
           name: editForm.name.trim(),
           capacityKg: Number(editForm.capacityKg),
+          maxTemperature: Number(editForm.maxTemperature) || 500,
           model: editForm.model,
           type: editForm.type,
           location: editForm.location.trim(),
@@ -534,6 +545,76 @@ export default function FornosPage() {
                 )}
               </div>
 
+              {/* Display Box de Dias de Queima + Simulação de Temperatura */}
+              {(() => {
+                const thermal = estimatePeakTemperatureForDays(burnDays, selectedFurnace.maxTemperature);
+                const endDate = new Date(Date.now() + burnDays * 24 * 3600 * 1000);
+                return (
+                  <div className="rounded-2xl bg-superficie-elevada/80 border border-madeira/50 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-bold text-texto block">Tempo de Queima (Dias)</span>
+                        <span className="text-[11px] text-texto-secundario">
+                          As etapas avançam automaticamente pelo timer
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 bg-carvao-profundo/70 border border-madeira/60 rounded-xl p-1">
+                        <button
+                          type="button"
+                          onClick={() => setBurnDays((d) => Math.max(1, d - 1))}
+                          className="w-7 h-7 rounded-lg bg-superficie hover:bg-madeira/40 text-texto font-bold text-sm cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={15}
+                          value={burnDays}
+                          onChange={(e) => setBurnDays(Math.max(1, Math.min(15, Number(e.target.value) || 1)))}
+                          className="w-12 text-center bg-transparent text-sm font-black text-brasa outline-none font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setBurnDays((d) => Math.min(15, d + 1))}
+                          className="w-7 h-7 rounded-lg bg-superficie hover:bg-madeira/40 text-texto font-bold text-sm cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-madeira/30 text-xs">
+                      <div>
+                        <span className="text-[10px] uppercase text-texto-secundario font-bold block">
+                          Previsão de Término
+                        </span>
+                        <span className="font-semibold text-texto">
+                          {endDate.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} ({burnDays * 24}h)
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] uppercase text-texto-secundario font-bold block">
+                          Pico Estimado / Limite
+                        </span>
+                        <span className={cn("font-bold font-mono", thermal.isOverheating ? "text-red-400" : "text-emerald-400")}>
+                          ~{thermal.peakTemp}°C / {thermal.maxTemp}°C
+                        </span>
+                      </div>
+                    </div>
+
+                    {thermal.isOverheating && (
+                      <div className="flex items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/30 p-2.5 text-[11px] text-red-400">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                          Atenção: permanecer {burnDays} dias pode causar superaquecimento acima do limite ({thermal.maxTemp}°C) do forno.
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               <div className="flex gap-3 pt-4">
                 <button
                   type="button"
@@ -631,6 +712,20 @@ export default function FornosPage() {
                   </div>
 
                   <div className="space-y-1">
+                    <label className="text-xs font-bold text-texto-secundario">Limite Máx. Temperatura (°C)</label>
+                    <input
+                      type="number"
+                      required
+                      min={100}
+                      max={1200}
+                      step={10}
+                      value={editForm.maxTemperature}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, maxTemperature: Number(e.target.value) }))}
+                      className="w-full bg-carvao-profundo/60 border border-madeira/50 rounded-xl px-3.5 py-2.5 text-sm text-texto outline-none focus:border-brasa transition-colors font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1 sm:col-span-2">
                     <label className="text-xs font-bold text-texto-secundario">Localização / Bateria</label>
                     <input
                       type="text"
