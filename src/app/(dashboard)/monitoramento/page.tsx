@@ -14,6 +14,7 @@ import {
   Info,
   FastForward,
   LayoutGrid,
+  List,
   Map as MapIcon,
   Volume2,
   VolumeX,
@@ -31,7 +32,7 @@ import { SynopticMap } from "@/components/monitoring/synoptic-map";
 import { acknowledgeAlarmAction } from "@/actions/furnaces";
 import { calculateNextPyrolysisStage } from "@/domain/pyrolysis";
 
-function RealtimeTimer({ startedAt }: { startedAt: string | null }) {
+function RealtimeTimer({ startedAt, className }: { startedAt: string | null; className?: string }) {
   const [timeStr, setTimeStr] = useState(() => {
     if (!startedAt) return "—";
     const start = new Date(startedAt).getTime();
@@ -68,14 +69,14 @@ function RealtimeTimer({ startedAt }: { startedAt: string | null }) {
     return () => clearInterval(interval);
   }, [startedAt]);
 
-  return <span className="text-xl font-bold font-mono tracking-tight text-texto">{timeStr}</span>;
+  return <span className={cn("text-sm font-bold font-mono tracking-tight text-texto", className)}>{timeStr}</span>;
 }
 
 export default function MonitoramentoPage() {
   const { furnaces, lots, updateFurnace, updateLot, addHistory } = useData();
 
-  // Modo de visualização: Cartões vs Mapa Sinóptico
-  const [viewMode, setViewMode] = useState<"cards" | "synoptic">("cards");
+  // Modo de visualização: Cartões vs Lista vs Mapa Sinóptico
+  const [viewMode, setViewMode] = useState<"cards" | "list" | "synoptic">("cards");
   const [selectedFurnace, setSelectedFurnace] = useState<Furnace | null>(null);
 
   // Alarme Sonoro via Web Audio API
@@ -352,6 +353,19 @@ export default function MonitoramentoPage() {
             </button>
             <button
               type="button"
+              onClick={() => setViewMode("list")}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                viewMode === "list"
+                  ? "bg-brasa text-carvao-profundo shadow-xs font-bold"
+                  : "text-texto-secundario hover:text-texto"
+              )}
+            >
+              <List className="w-3.5 h-3.5" />
+              Lista
+            </button>
+            <button
+              type="button"
               onClick={() => setViewMode("synoptic")}
               className={cn(
                 "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
@@ -488,8 +502,112 @@ export default function MonitoramentoPage() {
                 Ver Fornos Livres
               </Link>
             </div>
+          ) : viewMode === "list" ? (
+            <div className="bg-superficie rounded-2xl border border-madeira/50 overflow-hidden shadow-md">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-madeira/50 bg-superficie-elevada/50 text-[10px] uppercase tracking-wider text-texto-secundario font-bold">
+                      <th className="px-4 py-3">Forno / Etapa</th>
+                      <th className="px-4 py-3">Lote</th>
+                      <th className="px-4 py-3">Tempo Ativo</th>
+                      <th className="px-4 py-3">Temp. Interna</th>
+                      <th className="px-4 py-3 min-w-[160px]">Progresso</th>
+                      <th className="px-4 py-3 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-madeira/30">
+                    {producingFurnaces.map((furnace) => {
+                      const lot = lots.find((l) => l.id === furnace.currentLotId);
+                      return (
+                        <tr key={furnace.id} className="hover:bg-madeira/10 transition-colors">
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brasa/15 border border-brasa/30">
+                                <Flame className="w-4 h-4 text-brasa animate-pulse" />
+                              </div>
+                              <div>
+                                <p className="font-bold text-texto text-sm leading-tight">{furnace.name}</p>
+                                <p className="text-[11px] text-brasa font-semibold">
+                                  {furnace.code} • {furnace.currentStage || "Produzindo"}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            {lot ? (
+                              <div>
+                                <p className="font-bold text-texto">{lot.code}</p>
+                                <p className="text-[11px] text-texto-secundario">{lot.woodType}</p>
+                              </div>
+                            ) : (
+                              <span className="text-texto-secundario">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <RealtimeTimer startedAt={furnace.operationStartedAt} className="text-xs" />
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="font-mono font-bold text-sm text-brasa">
+                              {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "—"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1">
+                                <ProgressBar value={furnace.progressPercentage} />
+                              </div>
+                              <span className="font-bold text-brasa w-9 text-right">
+                                {furnace.progressPercentage}%
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleAdvanceStage(furnace)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brasa text-carvao-profundo font-bold hover:bg-brasa/90 transition-colors cursor-pointer"
+                                title="Avançar etapa"
+                              >
+                                <FastForward className="w-3.5 h-3.5" />
+                                Avançar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleFinishProcess(furnace)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-verde-ambiental text-white font-bold hover:bg-verde-ambiental/90 transition-colors cursor-pointer"
+                                title="Finalizar carbonização"
+                              >
+                                <CheckCircle className="w-3.5 h-3.5" />
+                                Finalizar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleStopFurnace(furnace)}
+                                className="p-1.5 rounded-lg bg-superficie-elevada border border-madeira/60 text-texto-secundario hover:text-ambar hover:border-ambar/50 transition-colors cursor-pointer"
+                                title="Pausar forno"
+                              >
+                                <StopCircle className="w-3.5 h-3.5" />
+                              </button>
+                              <Link
+                                href={`/fornos/${furnace.id}`}
+                                className="p-1.5 rounded-lg bg-superficie-elevada border border-madeira/60 text-texto-secundario hover:text-texto hover:bg-madeira/20 transition-colors cursor-pointer"
+                                title="Ver detalhes"
+                              >
+                                <Info className="w-3.5 h-3.5" />
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {producingFurnaces.map((furnace, i) => {
                 const lot = lots.find((l) => l.id === furnace.currentLotId);
 
@@ -498,58 +616,58 @@ export default function MonitoramentoPage() {
                     key={furnace.id}
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.4, delay: i * 0.08 }}
-                    className="bg-superficie/90 backdrop-blur-xl rounded-3xl border border-brasa/30 p-6 shadow-2xl shadow-brasa/5 flex flex-col gap-6 relative overflow-hidden"
+                    transition={{ duration: 0.35, delay: i * 0.05 }}
+                    className="bg-superficie/90 backdrop-blur-xl rounded-2xl border border-brasa/30 p-4 shadow-lg shadow-brasa/5 flex flex-col gap-3.5 relative overflow-hidden"
                   >
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-brasa/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none" />
+                    <div className="absolute top-0 right-0 w-24 h-24 bg-brasa/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
 
-                    <div className="flex items-start justify-between relative z-10">
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brasa/15 border border-brasa/30 shadow-inner">
-                          <Flame className="w-7 h-7 text-brasa animate-pulse" />
+                    <div className="flex items-start justify-between gap-2 relative z-10">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brasa/15 border border-brasa/30 shadow-inner">
+                          <Flame className="w-5 h-5 text-brasa animate-pulse" />
                         </div>
-                        <div>
-                          <h3 className="text-xl font-black text-texto mb-0.5">{furnace.name}</h3>
-                          <p className="text-xs font-semibold text-brasa bg-brasa/10 px-2.5 py-0.5 rounded-full inline-block">
+                        <div className="min-w-0">
+                          <h3 className="text-base font-black text-texto truncate">{furnace.name}</h3>
+                          <p className="text-[11px] font-semibold text-brasa bg-brasa/10 px-2 py-0.5 rounded-full inline-block truncate max-w-full">
                             {furnace.code} • {furnace.currentStage || "Produzindo"}
                           </p>
                         </div>
                       </div>
                       {lot && (
-                        <div className="text-right">
-                          <p className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5">
-                            Lote Utilizado
+                        <div className="text-right shrink-0">
+                          <p className="text-[9px] uppercase tracking-wider text-texto-secundario font-bold">
+                            Lote
                           </p>
-                          <p className="text-sm font-bold text-texto">{lot.code}</p>
-                          <p className="text-xs text-texto-secundario">{lot.woodType}</p>
+                          <p className="text-xs font-bold text-texto">{lot.code}</p>
+                          <p className="text-[10px] text-texto-secundario truncate max-w-[90px]">{lot.woodType}</p>
                         </div>
                       )}
                     </div>
 
-                    <div className="bg-superficie-elevada rounded-2xl p-5 border border-madeira/50 flex flex-col gap-4 relative z-10">
-                      <div className="flex items-center justify-between">
+                    <div className="bg-superficie-elevada rounded-xl p-3.5 border border-madeira/50 flex flex-col gap-2.5 relative z-10">
+                      <div className="flex items-center justify-between gap-2">
                         <div className="flex flex-col">
-                          <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold flex items-center gap-1.5 mb-1">
-                            <Clock className="w-3.5 h-3.5 text-ambar" />
+                          <span className="text-[9px] uppercase tracking-wider text-texto-secundario font-bold flex items-center gap-1 mb-0.5">
+                            <Clock className="w-3 h-3 text-ambar" />
                             Tempo Ativo
                           </span>
-                          <RealtimeTimer startedAt={furnace.operationStartedAt} />
+                          <RealtimeTimer startedAt={furnace.operationStartedAt} className="text-sm" />
                         </div>
 
                         <div className="flex flex-col items-end">
-                          <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-1">
-                            Temperatura Interna
+                          <span className="text-[9px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5">
+                            Temp. Interna
                           </span>
-                          <span className="text-lg font-bold text-brasa">
+                          <span className="text-base font-bold font-mono text-brasa">
                             {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "—"}
                           </span>
                         </div>
                       </div>
 
                       <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-bold text-texto">Progresso do Ciclo</span>
-                          <span className="text-xs font-black text-brasa">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-[11px] font-bold text-texto">Progresso do Ciclo</span>
+                          <span className="text-[11px] font-black text-brasa">
                             {furnace.progressPercentage}%
                           </span>
                         </div>
@@ -557,37 +675,40 @@ export default function MonitoramentoPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 relative z-10 pt-2 border-t border-madeira/30">
+                    <div className="flex items-center gap-2 relative z-10 pt-2 border-t border-madeira/30">
                       <button
+                        type="button"
                         onClick={() => handleAdvanceStage(furnace)}
-                        className="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-brasa text-carvao-profundo text-sm font-bold shadow-lg shadow-brasa/20 hover:bg-brasa/90 transition-all cursor-pointer"
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-brasa text-carvao-profundo text-xs font-bold shadow-sm hover:bg-brasa/90 transition-all cursor-pointer"
                       >
-                        <FastForward className="w-4 h-4" />
+                        <FastForward className="w-3.5 h-3.5" />
                         Avançar ({furnace.progressPercentage}%)
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => handleFinishProcess(furnace)}
-                        className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-verde-ambiental text-white text-sm font-bold shadow-lg shadow-verde-ambiental/20 hover:bg-verde-ambiental/90 transition-all cursor-pointer"
+                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-verde-ambiental text-white text-xs font-bold shadow-sm hover:bg-verde-ambiental/90 transition-all cursor-pointer"
                       >
-                        <CheckCircle className="w-4 h-4" />
+                        <CheckCircle className="w-3.5 h-3.5" />
                         Finalizar
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => handleStopFurnace(furnace)}
-                        className="flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl bg-superficie-elevada border border-madeira/80 text-texto-secundario text-sm font-bold hover:text-ambar hover:border-ambar/50 transition-all cursor-pointer"
+                        className="flex items-center justify-center p-2 rounded-lg bg-superficie-elevada border border-madeira/80 text-texto-secundario hover:text-ambar hover:border-ambar/50 transition-all cursor-pointer"
                         title="Pausar forno"
                       >
-                        <StopCircle className="w-4 h-4" />
+                        <StopCircle className="w-3.5 h-3.5" />
                       </button>
 
                       <Link
                         href={`/fornos/${furnace.id}`}
-                        className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-superficie-elevada border border-madeira/80 text-texto-secundario text-sm font-bold hover:text-texto hover:bg-madeira/20 transition-all cursor-pointer"
+                        className="flex items-center justify-center p-2 rounded-lg bg-superficie-elevada border border-madeira/80 text-texto-secundario hover:text-texto hover:bg-madeira/20 transition-all cursor-pointer"
+                        title="Detalhes do forno"
                       >
-                        <Info className="w-4 h-4" />
-                        Detalhes
+                        <Info className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </motion.div>
