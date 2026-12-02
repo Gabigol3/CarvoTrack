@@ -98,28 +98,28 @@ export function FurnaceCard({ furnace, index = 0, onEdit, onDelete }: FurnaceCar
         {/* Metrics row: Informações Gerais do Forno e do Lote */}
         <div className="grid grid-cols-3 gap-2.5 mb-4 p-2.5 rounded-xl bg-superficie-elevada/60 border border-madeira/30 text-xs">
           {/* Temperature */}
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5">Temp.</span>
-            <div className="flex items-center gap-1">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5 truncate">Temp.</span>
+            <div className="flex items-center gap-1 min-w-0">
               <Thermometer className="w-3 h-3 text-brasa shrink-0" />
-              <span className="text-xs font-bold text-texto">
+              <span className="text-xs font-bold text-texto truncate">
                 {furnace.currentTemperature !== null ? `${furnace.currentTemperature}°C` : "—"}
               </span>
             </div>
           </div>
 
           {/* Lote Associado */}
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5">Lote</span>
-            <span className={cn("text-xs font-bold truncate", furnace.currentBatchCode ? "text-amber-400" : "text-texto-secundario")}>
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5 truncate">Lote</span>
+            <span className={cn("text-xs font-bold truncate block", furnace.currentBatchCode ? "text-amber-400" : "text-texto-secundario")}>
               {furnace.currentBatchCode ?? "Livre"}
             </span>
           </div>
 
           {/* Capacidade do Forno */}
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5">Capacidade</span>
-            <span className="text-xs font-bold text-texto">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[10px] uppercase tracking-wider text-texto-secundario font-bold mb-0.5 truncate">Capacidade</span>
+            <span className="text-xs font-bold text-texto truncate">
               {(furnace.capacityKg / 1000).toFixed(0)}t
             </span>
           </div>

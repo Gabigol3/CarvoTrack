@@ -393,49 +393,53 @@ export default function EncomendasPage() {
                     className="flex flex-col justify-between bg-superficie rounded-2xl border border-madeira/50 p-5 hover:border-madeira-clara hover:bg-superficie-elevada/40 transition-all gap-4"
                   >
                     <div>
-                      <div className="flex items-start justify-between gap-3 mb-3">
-                        <div className="flex items-center gap-2.5">
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-superficie-elevada border border-madeira/50 shrink-0">
                             <ClipboardList className="w-4 h-4 text-brasa" />
                           </div>
-                          <div>
-                            <h3 className="text-sm font-bold text-texto">{order.code}</h3>
-                            <p className="text-[11px] text-texto-secundario">{order.clientName}</p>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-sm font-bold text-texto truncate">{order.code}</h3>
+                            <p className="text-[11px] text-texto-secundario truncate">{order.clientName}</p>
                           </div>
                         </div>
 
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 whitespace-nowrap",
                             statusStyle.bg,
                             statusStyle.text,
                             "border-current/20"
                           )}
                         >
-                          <span className={cn("h-1.5 w-1.5 rounded-full", statusStyle.dot)} />
+                          <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", statusStyle.dot)} />
                           {ORDER_STATUS_LABELS[order.status as OrderStatus]}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 text-xs py-2 border-y border-madeira/30 my-2">
-                        <div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs py-2.5 border-y border-madeira/30 my-2">
+                        <div className="min-w-0">
                           <span className="text-[10px] text-texto-secundario uppercase tracking-wider block">Produto</span>
-                          <span className="font-semibold text-texto truncate">{order.productType}</span>
+                          <span className="font-semibold text-texto block truncate" title={order.productType}>
+                            {order.productType}
+                          </span>
                         </div>
-                        <div>
+                        <div className="min-w-0 sm:text-right">
                           <span className="text-[10px] text-texto-secundario uppercase tracking-wider block">Volume</span>
-                          <span className="font-bold text-texto">
+                          <span className="font-bold text-texto block">
                             {(order.weightKg / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1 })} t
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs mt-2">
-                        <span className="text-texto-secundario text-[11px] flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {new Date(order.deliveryDeadline).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
+                      <div className="flex items-center justify-between gap-2 text-xs mt-2">
+                        <span className="text-texto-secundario text-[11px] flex items-center gap-1 min-w-0 truncate">
+                          <Calendar className="w-3 h-3 shrink-0" />
+                          {order.deliveryDeadline && !isNaN(new Date(order.deliveryDeadline).getTime())
+                            ? new Date(order.deliveryDeadline).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+                            : "Sem prazo"}
                         </span>
-                        <span className="font-bold text-ambar">
+                        <span className="font-bold text-ambar shrink-0">
                           R$ {totalValue.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}
                         </span>
                       </div>
