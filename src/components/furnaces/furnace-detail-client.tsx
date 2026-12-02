@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import { canManageFurnaces } from "@/lib/permissions";
 import { deleteFurnaceAction } from "@/actions/furnaces";
+import { validateFurnaceLotCapacity } from "@/lib/furnace-validation";
 import {
   ArrowLeft,
   Flame,
@@ -162,10 +163,23 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
   );
 
   // Ações Operacionais
+  const selectedLotCapacityCheck = useMemo(() => {
+    if (!selectedLotId) return { valid: true };
+    const selectedLot = lots.find((l) => l.id === selectedLotId);
+    if (!selectedLot) return { valid: true };
+    return validateFurnaceLotCapacity(furnace.capacityKg, selectedLot.initialWeightKg);
+  }, [selectedLotId, lots, furnace.capacityKg]);
+
   const handleStartBatch = () => {
     if (!selectedLotId) return;
     const selectedLot = lots.find((l) => l.id === selectedLotId);
     if (!selectedLot) return;
+
+    const check = validateFurnaceLotCapacity(furnace.capacityKg, selectedLot.initialWeightKg);
+    if (!check.valid) {
+      showToast(check.message || "O lote excede a capacidade máxima do forno.", "error");
+      return;
+    }
 
     const now = new Date().toISOString();
 
@@ -1028,7 +1042,11 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
               <div>
                 <h3 className="text-lg font-bold text-texto">Iniciar Carbonização</h3>
                 <p className="text-xs text-texto-secundario mt-0.5">
-                  Abasteça o forno <strong>{furnace.name}</strong> com um lote de madeira disponível.
+                  Abasteça o forno <strong>{furnace.name}</strong>{" "}
+                  <span className="text-texto-secundario/80">
+                    (Capacidade máx: {(furnace.capacityKg / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}t)
+                  </span>{" "}
+                  com um lote de madeira disponível.
                 </p>
               </div>
 
@@ -1038,13 +1056,23 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
                   value={selectedLotId}
                   onChange={(val) => setSelectedLotId(val)}
                   placeholder="Selecione um lote no pátio..."
-                  options={availableLots.map((l) => ({
-                    value: l.id,
-                    label: `${l.code} — ${l.woodType}`,
-                    sublabel: `${l.volumeM3}m³ • ${(l.initialWeightKg / 1000).toFixed(1)}t • Umidade: ${l.moisture}%`,
-                  }))}
+                  options={availableLots.map((l) => {
+                    const fits = validateFurnaceLotCapacity(furnace.capacityKg, l.initialWeightKg).valid;
+                    return {
+                      value: l.id,
+                      label: `${l.code} — ${l.woodType}`,
+                      sublabel: `${l.volumeM3}m³ • ${(l.initialWeightKg / 1000).toFixed(1)}t • Umidade: ${l.moisture}%`,
+                      badge: fits ? undefined : "Excede capacidade",
+                    };
+                  })}
                   searchable={availableLots.length > 3}
                 />
+                {!selectedLotCapacityCheck.valid && (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-400">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{selectedLotCapacityCheck.message}</span>
+                  </div>
+                )}
                 {availableLots.length === 0 && (
                   <p className="text-xs text-red-400 mt-2">
                     Não há lotes disponíveis no pátio. Cadastre um novo lote primeiro.
@@ -1062,9 +1090,9 @@ export function FurnaceDetailClient({ params }: { params: Promise<{ id: string }
                 </button>
                 <button
                   type="button"
-                  disabled={!selectedLotId}
+                  disabled={!selectedLotId || !selectedLotCapacityCheck.valid}
                   onClick={handleStartBatch}
-                  className="px-5 py-2.5 rounded-xl bg-verde-ambiental text-white text-xs font-bold shadow-md hover:bg-verde-ambiental/90 disabled:opacity-50 transition-all cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-verde-ambiental text-white text-xs font-bold shadow-md hover:bg-verde-ambiental/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                 >
                   Iniciar Queima
                 </button>

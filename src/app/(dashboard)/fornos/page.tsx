@@ -30,6 +30,7 @@ import { showToast } from "@/lib/toast";
 import { ServerPagination } from "@/components/shared/pagination";
 import { ModernSelect } from "@/components/shared/modern-select";
 import type { Furnace } from "@/types/furnace";
+import { validateFurnaceLotCapacity } from "@/lib/furnace-validation";
 
 const FURNACE_MODELS = [
   "Tradicional Superfície",
@@ -91,11 +92,24 @@ export default function FornosPage() {
 
   const availableLots = useMemo(() => lots.filter((l) => l.status === "available"), [lots]);
 
+  const selectedLotCapacityCheck = useMemo(() => {
+    if (!selectedFurnace || !selectedLotId) return { valid: true };
+    const lot = lots.find((l) => l.id === selectedLotId);
+    if (!lot) return { valid: true };
+    return validateFurnaceLotCapacity(selectedFurnace.capacityKg, lot.initialWeightKg);
+  }, [selectedFurnace, selectedLotId, lots]);
+
   const handleStartProcess = () => {
     if (!selectedFurnace || !selectedLotId) return;
 
     const lot = lots.find((l) => l.id === selectedLotId);
     if (!lot) return;
+
+    const check = validateFurnaceLotCapacity(selectedFurnace.capacityKg, lot.initialWeightKg);
+    if (!check.valid) {
+      showToast(check.message || "O lote excede a capacidade máxima do forno.", "error");
+      return;
+    }
 
     const now = new Date().toISOString();
 
@@ -471,7 +485,11 @@ export default function FornosPage() {
               <div>
                 <h2 className="text-xl font-bold text-texto">Iniciar Carbonização</h2>
                 <p className="text-sm text-texto-secundario mt-1">
-                  Selecione um lote de madeira disponível para abastecer o forno <strong>{selectedFurnace.name}</strong>.
+                  Selecione um lote de madeira disponível para abastecer o forno{" "}
+                  <strong>{selectedFurnace.name}</strong>{" "}
+                  <span className="text-xs text-texto-secundario/80">
+                    (Capacidade máx: {(selectedFurnace.capacityKg / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}t)
+                  </span>.
                 </p>
               </div>
 
@@ -481,14 +499,23 @@ export default function FornosPage() {
                   value={selectedLotId}
                   onChange={(val) => setSelectedLotId(val)}
                   placeholder="Selecione um lote apto para abastecer..."
-                  options={availableLots.map((lot) => ({
-                    value: lot.id,
-                    label: `${lot.code} (${lot.woodType})`,
-                    sublabel: `${lot.volumeM3}m³ • ${(lot.initialWeightKg / 1000).toFixed(1)} toneladas`,
-                    badge: `${lot.woodType.split(" ")[0]}`,
-                  }))}
+                  options={availableLots.map((lot) => {
+                    const fits = validateFurnaceLotCapacity(selectedFurnace.capacityKg, lot.initialWeightKg).valid;
+                    return {
+                      value: lot.id,
+                      label: `${lot.code} (${lot.woodType})`,
+                      sublabel: `${lot.volumeM3}m³ • ${(lot.initialWeightKg / 1000).toFixed(1)} toneladas`,
+                      badge: fits ? lot.woodType.split(" ")[0] : "Excede capacidade",
+                    };
+                  })}
                   searchable={availableLots.length > 3}
                 />
+                {!selectedLotCapacityCheck.valid && (
+                  <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-400">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{selectedLotCapacityCheck.message}</span>
+                  </div>
+                )}
                 {availableLots.length === 0 && (
                   <p className="text-xs text-red-400 mt-2 flex items-center gap-1">
                     <Info className="w-3.5 h-3.5" />
@@ -508,8 +535,8 @@ export default function FornosPage() {
                 <button
                   type="button"
                   onClick={handleStartProcess}
-                  disabled={!selectedLotId}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-bold shadow-lg shadow-brasa/20 hover:bg-brasa/90 disabled:opacity-50 transition-all cursor-pointer"
+                  disabled={!selectedLotId || !selectedLotCapacityCheck.valid}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-brasa text-white text-sm font-bold shadow-lg shadow-brasa/20 hover:bg-brasa/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   Iniciar

@@ -5,6 +5,7 @@ import { $Enums } from "@prisma/client";
 import type { Furnace, FurnaceOperationalStatus } from "@/types/furnace";
 import { getOrCreateDefaultUnit } from "./unit";
 import { getSession } from "@/lib/session";
+import { validateFurnaceLotCapacity } from "@/lib/furnace-validation";
 
 type StatusForno = $Enums.StatusForno;
 
@@ -135,6 +136,20 @@ export async function createFurnaceAction(furnace: Furnace): Promise<{ success: 
 
 export async function updateFurnaceAction(id: string, patch: Partial<Furnace>): Promise<{ success: boolean; error?: string }> {
   try {
+    if (patch.currentLotId) {
+      const [furnaceDb, lotDb] = await Promise.all([
+        prisma.forno.findUnique({ where: { id }, select: { capacidadeKg: true } }),
+        prisma.loteMadeira.findUnique({ where: { id: patch.currentLotId }, select: { pesoInicialKg: true } }),
+      ]);
+
+      if (furnaceDb && lotDb) {
+        const validation = validateFurnaceLotCapacity(Number(furnaceDb.capacidadeKg), Number(lotDb.pesoInicialKg));
+        if (!validation.valid) {
+          return { success: false, error: validation.message };
+        }
+      }
+    }
+
     await prisma.forno.update({
       where: { id },
       data: {

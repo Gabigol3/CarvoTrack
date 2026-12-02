@@ -14,6 +14,15 @@ export const SENSOR_STATUS_COLORS: Record<SensorStatus, { bg: string; text: stri
   defect: { bg: "bg-red-500/10", text: "text-red-500", dot: "bg-red-500" },
 };
 
+export const SENSOR_UNIT_OPTIONS = [
+  { value: "°C", label: "Celsius (°C)" },
+  { value: "°F", label: "Fahrenheit (°F)" },
+  { value: "K", label: "Kelvin (K)" },
+  { value: "%", label: "Umidade / Percentual (%)" },
+  { value: "bar", label: "Pressão (bar)" },
+  { value: "ppm", label: "Concentração de Gases (ppm)" },
+] as const;
+
 export interface Sensor {
   id: string;
   name: string;
@@ -23,6 +32,7 @@ export interface Sensor {
   model: string;
   serialNumber: string;
   unit: string;
+  maxTemperature?: number | null;
   precision: string;
   status: SensorStatus;
   notes: string;

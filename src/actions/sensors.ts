@@ -31,6 +31,7 @@ export async function getSensorsAction(): Promise<Sensor[]> {
         model: s.modelo ?? "",
         serialNumber: s.numeroSerie ?? "",
         unit: s.unidadeMedida,
+        maxTemperature: s.temperaturaMaxima !== null && s.temperaturaMaxima !== undefined ? Number(s.temperaturaMaxima) : null,
         precision: s.precisao ?? "±1°C",
         status: (s.status as SensorStatus) ?? "active",
         notes,
@@ -76,6 +77,7 @@ export async function createSensorAction(sensor: Sensor): Promise<{ success: boo
         modelo: sensor.model,
         numeroSerie: sensor.serialNumber || `SN-${Date.now()}`,
         unidadeMedida: sensor.unit || "°C",
+        temperaturaMaxima: sensor.maxTemperature ?? null,
         precisao: sensor.precision,
         status: sensor.status,
         observacoes: serializedNotes,
@@ -89,6 +91,7 @@ export async function createSensorAction(sensor: Sensor): Promise<{ success: boo
       sensor: {
         ...sensor,
         id: created.id,
+        maxTemperature: created.temperaturaMaxima !== null && created.temperaturaMaxima !== undefined ? Number(created.temperaturaMaxima) : null,
         tempOffset: meta.tempOffset,
       },
     };
@@ -144,6 +147,7 @@ export async function updateSensorAction(id: string, patch: Partial<Sensor>): Pr
         modelo: patch.model,
         numeroSerie: patch.serialNumber,
         unidadeMedida: patch.unit,
+        temperaturaMaxima: patch.maxTemperature !== undefined ? patch.maxTemperature : undefined,
         precisao: patch.precision,
         status: patch.status,
         observacoes: serializedNotes,

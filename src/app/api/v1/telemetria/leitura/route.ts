@@ -78,14 +78,31 @@ export async function POST(req: NextRequest) {
 
       // 3. Atualiza temperatura instantânea do forno vinculado
       if (sensor.fornoId) {
+        const maxTemp = sensor.temperaturaMaxima !== null && sensor.temperaturaMaxima !== undefined
+          ? Number(sensor.temperaturaMaxima)
+          : null;
+        const exceededMaxTemp = maxTemp !== null && calibratedTemp > maxTemp;
+
         await prisma.forno.update({
           where: { id: sensor.fornoId },
           data: {
             temperaturaAtual: calibratedTemp,
             sensorOnline: true,
             ultimaAtualizacaoSensor: readDate,
+            ...(exceededMaxTemp && { status: "ALERTA" }),
           },
         });
+
+        if (exceededMaxTemp) {
+          await prisma.eventoForno.create({
+            data: {
+              fornoId: sensor.fornoId,
+              titulo: `Alerta de Temperatura Máxima (${sensor.codigo})`,
+              descricao: `Leitura de ${calibratedTemp}${sensor.unidadeMedida} ultrapassou o limite máximo configurado de ${maxTemp}${sensor.unidadeMedida}.`,
+              tipo: "alerta",
+            },
+          });
+        }
       }
 
       processedCount++;

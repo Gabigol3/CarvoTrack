@@ -183,6 +183,7 @@ model Sensor {
   modelo            String?
   numeroSerie       String?   @unique @map("numero_serie")
   unidadeMedida     String    @default("°C") @map("unidade_medida")
+  temperaturaMaxima Decimal?  @map("temperatura_maxima") @db.Decimal(6, 2)
   precisao          String?
   status            String    @default("ativo") // "ativo" | "inativo" | "manutencao" | "defeituoso"
   observacoes       String?

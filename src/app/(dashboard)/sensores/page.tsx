@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Sensor, SensorStatus } from "@/types/sensor";
-import { SENSOR_STATUS_COLORS, SENSOR_STATUS_LABELS } from "@/types/sensor";
+import { SENSOR_STATUS_COLORS, SENSOR_STATUS_LABELS, SENSOR_UNIT_OPTIONS } from "@/types/sensor";
 import { ServerPagination } from "@/components/shared/pagination";
 import { ViewToggle } from "@/components/shared/view-toggle";
 import { ModernSelect } from "@/components/shared/modern-select";
@@ -74,6 +74,7 @@ export default function SensoresPage() {
     model: "TX-Mini / N322",
     serialNumber: "",
     unit: "°C",
+    maxTemperature: 500,
     precision: "±0.5°C",
     status: "active",
     notes: "",
@@ -150,6 +151,7 @@ export default function SensoresPage() {
       model: "TX-Mini / N322",
       serialNumber: `SN-${Date.now().toString().slice(-6)}`,
       unit: "°C",
+      maxTemperature: 500,
       precision: "±0.5°C",
       status: "active",
       notes: "",
@@ -182,7 +184,7 @@ export default function SensoresPage() {
     }
 
     if (editingSensor) {
-      updateSensor(editingSensor.id, formData);
+      await updateSensor(editingSensor.id, formData);
       showToast(`Sensor ${editingSensor.code} atualizado com sucesso!`, "success");
     } else {
       const newSensor: Sensor = {
@@ -194,6 +196,7 @@ export default function SensoresPage() {
         model: formData.model || "TX-Mini",
         serialNumber: formData.serialNumber || `SN-${Date.now().toString().slice(-6)}`,
         unit: formData.unit || "°C",
+        maxTemperature: formData.maxTemperature !== undefined && formData.maxTemperature !== null ? Number(formData.maxTemperature) : null,
         precision: formData.precision || "±0.5°C",
         status: (formData.status as SensorStatus) || "active",
         lastReading: 28.5,
@@ -456,7 +459,16 @@ export default function SensoresPage() {
                             <span className="text-texto font-medium">{sensor.type}</span> • {sensor.manufacturer}
                           </td>
                           <td className="px-4 py-3">
-                            <div className="flex items-center gap-1.5 font-mono font-bold text-sm text-texto">
+                            <div
+                              className={cn(
+                                "flex items-center gap-1.5 font-mono font-bold text-sm",
+                                sensor.maxTemperature != null &&
+                                  sensor.lastReading != null &&
+                                  sensor.lastReading > sensor.maxTemperature
+                                  ? "text-red-400"
+                                  : "text-texto"
+                              )}
+                            >
                               {sensor.status === "active" ? (
                                 <Wifi className="w-3.5 h-3.5 text-verde-ambiental" />
                               ) : (
@@ -464,10 +476,15 @@ export default function SensoresPage() {
                               )}
                               {sensor.lastReading !== null ? `${sensor.lastReading}${sensor.unit}` : "—"}
                             </div>
+                            {sensor.maxTemperature != null && (
+                              <span className="text-[10px] text-texto-secundario font-mono block mt-0.5">
+                                Máx: {sensor.maxTemperature}{sensor.unit}
+                              </span>
+                            )}
                           </td>
                           <td className="px-4 py-3">
                             <span className="text-amber-400 font-mono font-semibold">
-                              {(sensor.tempOffset ?? 0) > 0 ? `+${sensor.tempOffset}` : sensor.tempOffset ?? 0}°C
+                              {(sensor.tempOffset ?? 0) > 0 ? `+${sensor.tempOffset}` : sensor.tempOffset ?? 0}{sensor.unit}
                             </span>
                           </td>
                           <td className="px-4 py-3">
@@ -574,14 +591,19 @@ export default function SensoresPage() {
                           <p className="text-texto font-semibold">{linkedFurnace ? linkedFurnace.name : "Nenhum"}</p>
                         </div>
                         <div>
-                          <p className="text-[10px] uppercase text-texto-secundario font-bold">Leitura</p>
+                          <p className="text-[10px] uppercase text-texto-secundario font-bold">Leitura / Limite</p>
                           <p className="text-texto font-bold">
                             {sensor.lastReading !== null ? `${sensor.lastReading}${sensor.unit}` : "—"}
+                            {sensor.maxTemperature != null && (
+                              <span className="text-[10px] text-texto-secundario font-normal ml-1">
+                                (Máx: {sensor.maxTemperature}{sensor.unit})
+                              </span>
+                            )}
                           </p>
                         </div>
                         <div>
                           <p className="text-[10px] uppercase text-texto-secundario font-bold">Offset</p>
-                          <p className="text-amber-400 font-semibold">{sensor.tempOffset ?? 0}°C</p>
+                          <p className="text-amber-400 font-semibold">{sensor.tempOffset ?? 0}{sensor.unit}</p>
                         </div>
                         <div>
                           <p className="text-[10px] uppercase text-texto-secundario font-bold">Laudo Metrológico</p>
@@ -702,6 +724,37 @@ export default function SensoresPage() {
                     value={formData.type}
                     onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                     className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto outline-none focus:border-brasa"
+                  />
+                </div>
+
+                <div>
+                  <ModernSelect
+                    label="Unidade de Medida *"
+                    value={formData.unit || "°C"}
+                    onChange={(val) => setFormData({ ...formData, unit: val })}
+                    options={SENSOR_UNIT_OPTIONS.map((u) => ({
+                      value: u.value,
+                      label: u.label,
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-texto-secundario mb-1 block">
+                    Temperatura / Limite Máximo ({formData.unit || "°C"})
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={formData.maxTemperature ?? ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        maxTemperature: e.target.value === "" ? null : Number(e.target.value),
+                      })
+                    }
+                    className="w-full bg-superficie-elevada border border-madeira/50 rounded-xl px-4 py-2.5 text-sm text-texto outline-none focus:border-brasa font-mono"
+                    placeholder="Ex: 550"
                   />
                 </div>
 
